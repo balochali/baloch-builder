@@ -689,7 +689,9 @@ mod tests {
             .join(format!("desktop-smoke-{}", random()));
         let mut r = Runtime::new_at(resources, data.clone()).unwrap();
         if let Err(e) = r.start() {
-            panic!("{e}; log: {}", data.join("logs/desktop.log").display());
+            let log = data.join("logs/desktop.log");
+            let text = fs::read_to_string(&log).unwrap_or_default();
+            panic!("{e}; log: {}\n{text}", log.display());
         }
         let client = reqwest::blocking::Client::new();
         let base = format!("http://127.0.0.1:{}", r.api_port);
