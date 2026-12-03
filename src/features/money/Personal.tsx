@@ -1,3 +1,4 @@
+import { Wallet } from "lucide-react";
 import { useState } from "react";
 import { type EntryKind, type MoneyAccount, type Role } from "@baloch/shared";
 import { api } from "@/data/api";
@@ -130,7 +131,9 @@ export function Personal({
   return (
     <section className="builder-projects money-page">
       <PageHeader
-        eyebrow="PERSONAL"
+        eyebrow="PERSONAL BOOK"
+        icon={<Wallet size={16} />}
+        art="personal"
         title="Personal"
         description="The builder's own money, kept in a separate book. It never appears in company profit or the balance sheet."
       />

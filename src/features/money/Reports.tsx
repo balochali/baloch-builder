@@ -1,3 +1,4 @@
+import { ChartColumn } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { balanceSheet, profitAndLoss, trialBalance, type AccountTotal } from "@baloch/shared";
@@ -306,9 +307,15 @@ export function Reports({ tab }: { tab: Tab }) {
     <section className="builder-projects money-page">
       <PageHeader
         eyebrow="REPORTS"
+        icon={<ChartColumn size={16} />}
+        art="reports"
         title="Reports"
         description="Company books only. Personal money is reported in the Personal tab."
-        action={<button onClick={() => window.print()}>Print</button>}
+        action={
+          <button className="projects-secondary" onClick={() => window.print()}>
+            Print
+          </button>
+        }
       />
       <SectionTabs to="/reports" />
       <div className="money-filters">

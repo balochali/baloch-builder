@@ -1,4 +1,3 @@
-import towers from "@/assets/auth/residential-towers.png";
 import { useEffect, useState } from "react";
 import { Building2, HardHat, Plus, RefreshCw } from "lucide-react";
 import { can, projectStatuses, type Project, type Role } from "@baloch/shared";
@@ -9,6 +8,7 @@ import { BuildingDrawing } from "./BuildingDrawing";
 import { ProjectWizard } from "./ProjectWizard";
 import { ProjectFigures } from "./ProjectFigures";
 import "./projects.css";
+import { PageHero } from "@/components/PageHero";
 
 export function ProjectsPage({ role }: { role: Role }) {
   const [projects, setProjects] = useState<Project[]>([]);
@@ -42,31 +42,36 @@ export function ProjectsPage({ role }: { role: Role }) {
       active = false;
     };
   }, [reload]);
+  const [figures, setFigures] = useState<Record<string, { revenue?: number; costs?: number }>>({});
+  useEffect(() => {
+    let active = true;
+    api<{ projects: { code: string; revenue?: number; costs?: number }[] }>("dashboard")
+      .then((d) => {
+        if (active) setFigures(Object.fromEntries(d.projects.map((p) => [p.code, p])));
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, [reload]);
   const start = () => setOpen(true);
   return (
     <section className="builder-projects" aria-labelledby="projects-heading">
-      <header className="projects-heading">
-        <div>
-          <span className="projects-eyebrow">BALOCH BUILDERS & DEVELOPERS</span>
-          <h1 id="projects-heading">Projects</h1>
-          <p>View saved projects and start new developments.</p>
-        </div>
-        {can(role, "manageProjects") && (
-          <button className="projects-primary" onClick={start} disabled={loading}>
-            <Plus size={18} /> New project
-          </button>
-        )}
-      </header>
-      <div className="projects-banner">
-        <img className="projects-hero-photo" src={towers} alt="" />
-        <div>
-          <span className="projects-banner-kicker">
-            <HardHat size={16} /> DEVELOPMENT PORTFOLIO
-          </span>
-          <h2>Build what’s next.</h2>
-          <p>Give each development a place to take shape.</p>
-        </div>
-      </div>
+      <PageHero
+        art="photo"
+        headingId="projects-heading"
+        icon={<HardHat size={16} />}
+        eyebrow="Development portfolio"
+        title="Build what’s next."
+        description="Give each development a place to take shape."
+        actions={
+          can(role, "manageProjects") && (
+            <button className="projects-primary" onClick={start} disabled={loading}>
+              <Plus size={18} /> New project
+            </button>
+          )
+        }
+      />
       <div className="projects-section-title">
         <h2>
           Your projects <span>{loading ? "—" : projects.length}</span>
@@ -137,7 +142,7 @@ export function ProjectsPage({ role }: { role: Role }) {
                 <p>
                   {project.id} · {project.type ?? "Type not set"} · {project.city || "City not set"}
                 </p>
-                <ProjectFigures labels={["Total received", "Total spent", "Profit"]} />
+                <ProjectFigures {...figures[project.id]} />
               </div>
             </Link>
           ))}

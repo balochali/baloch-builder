@@ -1,0 +1,203 @@
+/*
+ * One look for every page, taken from the Projects page: a navy banner with a gold
+ * eyebrow and a bold title, then white rounded cards on the light background.
+ */
+
+.page-hero {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  min-height: clamp(170px, 15vw, 214px);
+  margin: 0 0 28px;
+  padding: clamp(22px, 2.5vw, 32px) clamp(24px, 4vw, 56px);
+  border: 1px solid #cfad5f40;
+  border-radius: 18px;
+  color: #f2f4f7;
+  background: linear-gradient(110deg, #0b1927 0%, #0f2133 55%, #172b3d 100%);
+}
+.page-hero::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image:
+    linear-gradient(#d7b87910 1px, transparent 1px),
+    linear-gradient(90deg, #d7b87910 1px, transparent 1px);
+  background-size: 28px 28px;
+}
+.page-hero-photo::before {
+  background: linear-gradient(
+    90deg,
+    #0b1927 9%,
+    #0b1927 25%,
+    #0b1927db 40%,
+    #0b192740 75%,
+    #0b192722
+  );
+}
+.page-hero-img {
+  position: absolute;
+  z-index: -2;
+  inset: 0 0 0 auto;
+  width: 76%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 58%;
+}
+.page-hero-art {
+  position: absolute;
+  z-index: -1;
+  right: clamp(8px, 4vw, 60px);
+  top: 50%;
+  width: min(42%, 430px);
+  height: auto;
+  transform: translateY(-50%);
+  color: #d7b879;
+  opacity: 0.9;
+}
+.page-hero-copy {
+  position: relative;
+  max-width: min(640px, 62%);
+}
+.page-hero-eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: #e0bf77;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+.page-hero h1 {
+  margin: 12px 0 9px;
+  color: #fff7e7;
+  font-size: clamp(30px, 3.4vw, 50px);
+  font-weight: 650;
+  letter-spacing: -0.055em;
+  line-height: 1.04;
+  overflow-wrap: anywhere;
+}
+.page-hero p {
+  margin: 0;
+  color: #d4dfeb;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.page-hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 18px;
+}
+.page-hero-actions .projects-secondary,
+.money-page .page-hero-actions button.projects-secondary {
+  min-height: 44px;
+  padding: 11px 18px;
+  border: 1px solid #ffffff30;
+  border-radius: 10px;
+  background: #ffffff10;
+  color: #f2f4f7;
+}
+.page-hero-actions .projects-secondary:hover:not(:disabled),
+.money-page .page-hero-actions button.projects-secondary:hover:not(:disabled) {
+  background: #ffffff1c;
+}
+.page-hero .project-status {
+  display: inline-flex;
+  margin-top: 12px;
+  border: 1px solid #d7b87950;
+  background: #09121d70;
+  color: #edd5a1;
+}
+@media (max-width: 760px) {
+  .page-hero-copy {
+    max-width: none;
+  }
+  .page-hero-art {
+    width: 70%;
+    right: -40px;
+    opacity: 0.22;
+  }
+  .page-hero-img {
+    width: 100%;
+  }
+  .page-hero-photo::before {
+    background: linear-gradient(90deg, #0b1927f5, #0b19277a);
+  }
+}
+
+/* Rounded white cards, matching the project cards */
+.money-stat,
+.money-card,
+.project-figures > div,
+.project-detail-panel,
+.feasibility-metrics > div {
+  border: 1px solid var(--border);
+  border-radius: 15px;
+  background: var(--card);
+  box-shadow: 0 4px 16px #091a3010;
+}
+.money-stat {
+  padding: 16px 17px;
+}
+.money-stat span,
+.feasibility-metrics dt {
+  font-size: 12px;
+  color: var(--muted-foreground);
+}
+.money-stat strong {
+  font-size: 21px;
+  letter-spacing: -0.02em;
+}
+.money-stats {
+  gap: 16px;
+}
+.money-section h2,
+.projects-section-title h2,
+.project-section-heading h2 {
+  font-size: 18px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+.money-table-scroll {
+  border-radius: 15px;
+}
+.dark .page-hero {
+  border-color: #cfad5f30;
+}
+.project-card-body .project-figures > div {
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+.project-figures .good dd {
+  color: #15803d;
+}
+.project-figures .bad dd {
+  color: #b91c1c;
+}
+.dark .project-figures .good dd {
+  color: #86efac;
+}
+.dark .project-figures .bad dd {
+  color: #fca5a5;
+}
+.project-card-body .project-figures {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.project-card-body .project-figures dd {
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+@media print {
+  .page-hero {
+    display: none;
+  }
+}

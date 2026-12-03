@@ -1,3 +1,4 @@
+import { Settings as SettingsIcon } from "lucide-react";
 import { useState } from "react";
 import { can, roles, type Role } from "@baloch/shared";
 import { api } from "@/data/api";
@@ -285,8 +286,10 @@ export function Settings({ role, tab }: { role: Role; tab: SettingsTab }) {
     <section className="builder-projects money-page">
       <PageHeader
         eyebrow="SETUP"
+        icon={<SettingsIcon size={16} />}
+        art="settings"
         title="Settings"
-        description="Company, users, security and data."
+        description="Company details, users, passwords, closing the books and backups."
       />
       <SectionTabs to="/settings" />
       {tab === "profile" && <Profile admin={admin} />}

@@ -1,3 +1,4 @@
+import { MapPin } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { can, type Role } from "@baloch/shared";
@@ -562,9 +563,11 @@ export function Lands({
   return (
     <section className="builder-projects money-page">
       <PageHeader
-        eyebrow="WORKSPACE"
+        eyebrow="LAND BANK"
+        icon={<MapPin size={16} />}
+        art="land"
         title="Lands"
-        description="All land across projects: what it cost, what is held, and what was sold as-is."
+        description="Every plot across your projects: what it cost, what you still hold, and what was sold as-is."
       />
       <SectionTabs to="/land" />
       {tab === "land-list" ? (

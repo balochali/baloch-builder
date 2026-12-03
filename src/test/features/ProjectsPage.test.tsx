@@ -5,17 +5,29 @@ import { ProjectsPage } from "@/features/projects/ProjectsPage";
 import { api } from "@/data/api";
 vi.mock("@/data/api", () => ({ api: vi.fn() }));
 afterEach(() => vi.resetAllMocks());
+const figures = { projects: [{ code: "1", revenue: 9_900_000, costs: 500_000 }] };
+/** Answers the card figures request, then the given responses in order. */
+function answers(...values: unknown[]) {
+  vi.mocked(api).mockImplementation(async (url) => {
+    if (url === "dashboard") return figures;
+    const value = values.shift();
+    if (value instanceof Error) throw value;
+    return value;
+  });
+}
 it("lists saved projects and saves the trimmed name as a new card", async () => {
-  vi.mocked(api)
-    .mockResolvedValueOnce([{ id: "1", name: "Existing Heights", created_at: "2026-11-06" }])
-    .mockResolvedValueOnce({ id: "P-002" })
-    .mockResolvedValueOnce({ id: "P-002", name: "Baloch Heights", draft: true });
+  answers(
+    [{ id: "1", name: "Existing Heights", created_at: "2026-11-06" }],
+    { id: "P-002" },
+    { id: "P-002", name: "Baloch Heights", draft: true },
+  );
   render(
     <MemoryRouter>
       <ProjectsPage role="admin" />
     </MemoryRouter>,
   );
   expect(await screen.findByRole("heading", { name: "Existing Heights" })).toBeInTheDocument();
+  expect(await screen.findByText("9,400,000")).toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: "New project" }));
   expect(screen.getByRole("button", { name: "Next" })).toBeDisabled();
   fireEvent.change(screen.getByLabelText("Project name"), {
@@ -33,10 +45,7 @@ it("lists saved projects and saves the trimmed name as a new card", async () => 
   );
 });
 it("preserves the name and keeps the modal open after a failed save", async () => {
-  vi.mocked(api)
-    .mockResolvedValueOnce([])
-    .mockResolvedValueOnce({ id: "P-002" })
-    .mockRejectedValueOnce(new Error("Unable to save"));
+  answers([], { id: "P-002" }, new Error("Unable to save"));
   render(
     <MemoryRouter>
       <ProjectsPage role="admin" />
@@ -51,7 +60,7 @@ it("preserves the name and keeps the modal open after a failed save", async () =
   expect(screen.getByLabelText("Project name")).toHaveValue("New Tower");
 });
 it("allows construction users to view projects without creating them", async () => {
-  vi.mocked(api).mockResolvedValueOnce([]);
+  answers([]);
   render(
     <MemoryRouter>
       <ProjectsPage role="construction" />

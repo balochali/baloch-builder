@@ -1,3 +1,5 @@
+import { ListTree } from "lucide-react";
+import { PageHero } from "@/components/PageHero";
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import type { AccountRow } from "@baloch/shared";
@@ -33,13 +35,13 @@ export function ChartAccounts() {
   ]);
   return (
     <section className="builder-projects">
-      <header className="projects-heading">
-        <div>
-          <span className="projects-eyebrow">ACCOUNTING SETUP</span>
-          <h1>Chart of Accounts</h1>
-          <p>Balances calculated from the journal. Open an account to see its entries.</p>
-        </div>
-      </header>
+      <PageHero
+        art="accounts"
+        icon={<ListTree size={16} />}
+        eyebrow="Setup"
+        title="Chart of Accounts"
+        description="Every account in your books with its balance. Open an account to see its entries."
+      />
       {error ? (
         <p role="alert">{error}</p>
       ) : !accounts ? (

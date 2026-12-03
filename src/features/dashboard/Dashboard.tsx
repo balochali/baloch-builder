@@ -1,3 +1,4 @@
+import { LayoutDashboard } from "lucide-react";
 import { Link } from "react-router-dom";
 import { can, type Role } from "@baloch/shared";
 import { DataGrid, whole } from "@/components/grid/DataGrid";
@@ -47,7 +48,9 @@ export function Dashboard({ role }: { role: Role }) {
   return (
     <section className="builder-projects money-page">
       <PageHeader
-        eyebrow="YOUR WORKSPACE, AT A GLANCE"
+        eyebrow="YOUR BUSINESS AT A GLANCE"
+        icon={<LayoutDashboard size={16} />}
+        art="photo"
         title="Dashboard"
         description="Money, sales and projects, calculated live from the journal."
         action={
