@@ -21,16 +21,7 @@ it("shows a titled work-in-progress page for every sidebar item", async () => {
   );
   render(<AppRouter />);
   await screen.findByRole("heading", { name: "Dashboard" });
-  for (const name of [
-    "Lands (overview of all land)",
-    "Add Entry",
-    "Bank Accounts",
-    "Personal",
-    "Parties",
-    "Reports",
-    "Settings",
-    "Dashboard",
-  ]) {
+  for (const name of ["Settings", "Dashboard"]) {
     fireEvent.click(
       within(screen.getByRole("navigation", { name: "Main navigation" })).getByRole("link", {
         name,

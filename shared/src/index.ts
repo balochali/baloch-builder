@@ -13,6 +13,8 @@ export const permissions = {
   periods: ["admin", "accountant"],
   audit: ["admin"],
   settings: ["admin"],
+  postEntries: ["admin", "accountant"],
+  personal: ["admin"],
 } satisfies Record<string, Role[]>;
 export type Permission = keyof typeof permissions;
 export function can(role: Role, permission: Permission): boolean {
@@ -30,3 +32,4 @@ export * from "./funding";
 export * from "./journal";
 export * from "./land";
 export * from "./sales";
+export * from "./money";

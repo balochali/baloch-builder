@@ -1,0 +1,866 @@
+import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { NavLink } from "react-router-dom";
+import {
+  depositCategories,
+  entryKindLabels,
+  personalCategories,
+  udhaarActions,
+  udhaarLabels,
+  type Book,
+  type EntryKind,
+  type GeneralEntry,
+} from "@baloch/shared";
+import { api } from "@/data/api";
+import { DataGrid, whole, type GridColumn } from "@/components/grid/DataGrid";
+import { MoneyInput, SalesDialog, friendlyError } from "@/features/projects/Sales";
+import { navigation } from "@/app/navigation";
+import "@/features/projects/sales.css";
+import "@/features/projects/projects.css";
+import "./money.css";
+
+export const today = () => new Date().toLocaleDateString("en-CA");
+export const pkr = (n: number) =>
+  (n < 0 ? "-" : "") + "PKR " + (n === 0 ? "0" : whole(Math.abs(n)));
+
+export type Option = { id: string; name: string; type?: string; code?: string };
+export type MoneyOption = { code: string; name: string; book: Book; kind: "cash" | "bank" };
+export type EntryOptions = {
+  accounts: { code: string; name: string; class: string }[];
+  parties: Option[];
+  projects: Option[];
+  moneyAccounts: MoneyOption[];
+};
+
+/** Loads data from the API and reloads when `refresh()` is called. */
+export function useApi<T>(url: string | null) {
+  const [data, setData] = useState<T>(),
+    [error, setError] = useState(""),
+    [revision, setRevision] = useState(0);
+  useEffect(() => {
+    if (!url) return;
+    let live = true;
+    api<T>(url)
+      .then((d) => {
+        if (live) {
+          setData(d);
+          setError("");
+        }
+      })
+      .catch((e) => {
+        if (live) setError(friendlyError(e));
+      });
+    return () => {
+      live = false;
+    };
+  }, [url, revision]);
+  const refresh = useCallback(() => setRevision((n) => n + 1), []);
+  return { data, error, refresh };
+}
+
+export function PageHeader({
+  eyebrow,
+  title,
+  description,
+  action,
+}: {
+  eyebrow: string;
+  title: string;
+  description: string;
+  action?: ReactNode;
+}) {
+  return (
+    <header className="projects-heading">
+      <div>
+        <span className="projects-eyebrow">{eyebrow}</span>
+        <h1>{title}</h1>
+        <p>{description}</p>
+      </div>
+      {action && <div className="money-header-actions">{action}</div>}
+    </header>
+  );
+}
+
+/** The section tabs defined for a screen in the sidebar navigation. */
+export function SectionTabs({ to }: { to: string }) {
+  const item = navigation.flatMap((g) => [...g.items]).find((i) => i.to === to);
+  if (!item || !item.tabs.length) return null;
+  return (
+    <nav aria-label={item.label + " sections"} className="money-tabs">
+      {item.tabs.map((tab, index) => (
+        <NavLink
+          key={tab.slug}
+          end
+          to={index === 0 ? item.to : item.to + "/" + tab.slug}
+          className={({ isActive }) => (isActive ? "active" : "")}
+        >
+          {tab.label}
+        </NavLink>
+      ))}
+    </nav>
+  );
+}
+
+export function Stat({ label, value, tone }: { label: string; value: ReactNode; tone?: string }) {
+  return (
+    <div className={"money-stat" + (tone ? " " + tone : "")}>
+      <span>{label}</span>
+      <strong>{value}</strong>
+    </div>
+  );
+}
+
+export function Select({
+  label,
+  value,
+  onChange,
+  children,
+  required = false,
+}: {
+  label: string;
+  value: string;
+  onChange: (v: string) => void;
+  children: ReactNode;
+  required?: boolean;
+}) {
+  return (
+    <label>
+      {label}
+      <select value={value} required={required} onChange={(e) => onChange(e.target.value)}>
+        {children}
+      </select>
+    </label>
+  );
+}
+export function Text({
+  label,
+  value,
+  onChange,
+  type = "text",
+}: {
+  label: string;
+  value: string;
+  onChange: (v: string) => void;
+  type?: string;
+}) {
+  return (
+    <label>
+      {label}
+      <input type={type} value={value} onChange={(e) => onChange(e.target.value)} />
+    </label>
+  );
+}
+
+export function MoneyAccountOptions({ accounts, book }: { accounts: MoneyOption[]; book?: Book }) {
+  const list = accounts.filter((a) => !book || a.book === book);
+  const groups = (["company", "personal"] as const).filter((b) => list.some((a) => a.book === b));
+  return (
+    <>
+      <option value="">Select account</option>
+      {groups.map((b) => (
+        <optgroup key={b} label={b === "company" ? "Business" : "Personal"}>
+          {list
+            .filter((a) => a.book === b)
+            .map((a) => (
+              <option key={a.code} value={a.code}>
+                {a.name} ({a.kind === "cash" ? "cash" : "bank"})
+              </option>
+            ))}
+        </optgroup>
+      ))}
+    </>
+  );
+}
+
+export function PartyOptions({ parties, types }: { parties: Option[]; types?: string[] }) {
+  return (
+    <>
+      <option value="">Select party</option>
+      {parties
+        .filter((p) => !types || types.includes(p.type ?? ""))
+        .map((p) => (
+          <option key={p.id} value={p.id}>
+            {p.name}
+            {p.type ? ` · ${p.type}` : ""}
+          </option>
+        ))}
+    </>
+  );
+}
+
+type JournalLine = {
+  accountCode: string;
+  debit: number;
+  credit: number;
+  projectId: string;
+  partyId: string;
+  memo: string;
+};
+type Draft = { [key: string]: string | number | JournalLine[] | undefined; lines?: JournalLine[] };
+const blankLine = (): JournalLine => ({
+  accountCode: "",
+  debit: 0,
+  credit: 0,
+  projectId: "",
+  partyId: "",
+  memo: "",
+});
+
+function payload(kind: EntryKind, d: Draft) {
+  const base: Record<string, unknown> = { kind, date: d.date, memo: d.memo ?? "" };
+  const keep = (...keys: string[]) => keys.forEach((k) => (base[k] = d[k] === "" ? null : d[k]));
+  const optional = (...keys: string[]) =>
+    keys.forEach((k) => {
+      if (d[k]) base[k] = d[k];
+    });
+  if (kind !== "journal") base.amount = Number(d.amount) || 0;
+  if (!["opening", "udhaar"].includes(kind)) base.reference = d.reference ?? "";
+  switch (kind) {
+    case "expense":
+      keep("expenseAccount", "paidFrom", "projectId", "partyId");
+      break;
+    case "bill":
+      keep("expenseAccount", "partyId", "projectId");
+      break;
+    case "pay_party":
+      keep("partyId", "paidFrom", "projectId");
+      break;
+    case "receive":
+      keep("depositTo", "against", "partyId", "projectId");
+      break;
+    case "transfer":
+      keep("from", "to", "projectId");
+      break;
+    case "opening":
+      base.target = d.target;
+      optional(d.target === "money" ? "account" : "partyId");
+      break;
+    case "journal":
+      base.reference = d.reference ?? "";
+      base.lines = (d.lines ?? []).map((l) => ({
+        ...l,
+        projectId: l.projectId || null,
+        partyId: l.partyId || null,
+      }));
+      break;
+    case "personal_expense":
+      keep("category", "paidFrom");
+      break;
+    case "personal_deposit":
+      keep("source", "category", "depositTo");
+      break;
+    case "udhaar":
+      keep("action", "partyId", "account");
+      break;
+  }
+  return base;
+}
+
+const defaults: Draft = {
+  date: today(),
+  amount: 0,
+  memo: "",
+  reference: "",
+  expenseAccount: "",
+  paidFrom: "",
+  depositTo: "",
+  partyId: "",
+  projectId: "",
+  against: "receivable",
+  from: "",
+  to: "",
+  target: "money",
+  account: "",
+  category: "",
+  source: "income",
+  action: "given",
+};
+
+/** One form for every general entry. Posting is balanced and journal-backed on the server. */
+export function EntryForm({
+  kind,
+  options,
+  initial,
+  editId,
+  onSaved,
+  onCancel,
+}: {
+  kind: EntryKind;
+  options: EntryOptions;
+  initial?: Record<string, unknown>;
+  editId?: string;
+  onSaved: (message: string) => void;
+  onCancel?: () => void;
+}) {
+  const [d, setD] = useState<Draft>(() => ({
+    ...defaults,
+    category:
+      kind === "personal_expense"
+        ? personalCategories[0]
+        : kind === "personal_deposit"
+          ? depositCategories[0]
+          : "",
+    lines: [blankLine(), blankLine()],
+    ...(initial as Draft),
+  }));
+  const [error, setError] = useState(""),
+    [busy, setBusy] = useState(false);
+  const set = (key: string) => (value: string | number) => setD((v) => ({ ...v, [key]: value }));
+  const s = (key: string) => String(d[key] ?? "");
+  const expenseAccounts = options.accounts.filter((a) =>
+    ["Expense", "Cost of Sales"].includes(a.class),
+  );
+  const lines = d.lines ?? [];
+  const debit = lines.reduce((t, l) => t + l.debit, 0),
+    credit = lines.reduce((t, l) => t + l.credit, 0);
+  const setLine = (i: number, patch: Partial<JournalLine>) =>
+    setD((v) => ({ ...v, lines: lines.map((l, n) => (n === i ? { ...l, ...patch } : l)) }));
+  const projectSelect = (
+    <Select label="Project (optional)" value={s("projectId")} onChange={set("projectId")}>
+      <option value="">General / no project</option>
+      {options.projects.map((p) => (
+        <option key={p.id} value={p.id}>
+          {p.name}
+        </option>
+      ))}
+    </Select>
+  );
+  const amount = (
+    <MoneyInput label="Amount (PKR)" value={Number(d.amount) || 0} onChange={set("amount")} />
+  );
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    if (busy) return;
+    setBusy(true);
+    setError("");
+    try {
+      const body = payload(kind, d);
+      if (editId) await api(`entries/${editId}`, "PUT", { entry: body });
+      else await api("entries", "POST", body);
+      onSaved(editId ? "Entry updated. The old voucher was reversed." : "Entry posted.");
+      if (!editId)
+        setD((v) => ({
+          ...v,
+          amount: 0,
+          memo: "",
+          reference: "",
+          lines: [blankLine(), blankLine()],
+        }));
+    } catch (err) {
+      setError(friendlyError(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <form className="money-form" onSubmit={submit}>
+      <div className="sales-fields">
+        <Text label="Date" type="date" value={s("date")} onChange={set("date")} />
+        {kind !== "journal" && amount}
+        {kind === "expense" && (
+          <>
+            <Select
+              label="Expense account"
+              value={s("expenseAccount")}
+              onChange={set("expenseAccount")}
+            >
+              <option value="">Select expense</option>
+              {expenseAccounts.map((a) => (
+                <option key={a.code} value={a.code}>
+                  {a.code} {a.name}
+                </option>
+              ))}
+            </Select>
+            <Select label="Paid from" value={s("paidFrom")} onChange={set("paidFrom")}>
+              <MoneyAccountOptions accounts={options.moneyAccounts} book="company" />
+            </Select>
+            <Select label="Paid to (optional)" value={s("partyId")} onChange={set("partyId")}>
+              <PartyOptions parties={options.parties} />
+            </Select>
+            {projectSelect}
+          </>
+        )}
+        {kind === "bill" && (
+          <>
+            <Select
+              label="Expense account"
+              value={s("expenseAccount")}
+              onChange={set("expenseAccount")}
+            >
+              <option value="">Select expense</option>
+              {expenseAccounts.map((a) => (
+                <option key={a.code} value={a.code}>
+                  {a.code} {a.name}
+                </option>
+              ))}
+            </Select>
+            <Select label="Supplier or contractor" value={s("partyId")} onChange={set("partyId")}>
+              <PartyOptions parties={options.parties} types={["supplier", "contractor", "other"]} />
+            </Select>
+            {projectSelect}
+          </>
+        )}
+        {kind === "pay_party" && (
+          <>
+            <Select label="Pay to" value={s("partyId")} onChange={set("partyId")}>
+              <PartyOptions parties={options.parties} />
+            </Select>
+            <Select label="Paid from" value={s("paidFrom")} onChange={set("paidFrom")}>
+              <MoneyAccountOptions accounts={options.moneyAccounts} book="company" />
+            </Select>
+            {projectSelect}
+          </>
+        )}
+        {kind === "receive" && (
+          <>
+            <Select label="Money is for" value={s("against")} onChange={set("against")}>
+              <option value="receivable">Amount a party owes us</option>
+              <option value="other_income">Other income</option>
+            </Select>
+            <Select
+              label={s("against") === "receivable" ? "Received from" : "Received from (optional)"}
+              value={s("partyId")}
+              onChange={set("partyId")}
+            >
+              <PartyOptions parties={options.parties} />
+            </Select>
+            <Select label="Deposited to" value={s("depositTo")} onChange={set("depositTo")}>
+              <MoneyAccountOptions accounts={options.moneyAccounts} book="company" />
+            </Select>
+            {projectSelect}
+          </>
+        )}
+        {kind === "transfer" && (
+          <>
+            <Select label="From account" value={s("from")} onChange={set("from")}>
+              <MoneyAccountOptions accounts={options.moneyAccounts} />
+            </Select>
+            <Select label="To account" value={s("to")} onChange={set("to")}>
+              <MoneyAccountOptions accounts={options.moneyAccounts} />
+            </Select>
+            {projectSelect}
+          </>
+        )}
+        {kind === "opening" && (
+          <>
+            <Select label="Opening balance for" value={s("target")} onChange={set("target")}>
+              <option value="money">Cash or bank account</option>
+              <option value="receivable">A party that owes us</option>
+              <option value="payable">A party we owe</option>
+            </Select>
+            {s("target") === "money" ? (
+              <Select label="Account" value={s("account")} onChange={set("account")}>
+                <MoneyAccountOptions accounts={options.moneyAccounts} />
+              </Select>
+            ) : (
+              <Select label="Party" value={s("partyId")} onChange={set("partyId")}>
+                <PartyOptions parties={options.parties} />
+              </Select>
+            )}
+          </>
+        )}
+        {kind === "personal_expense" && (
+          <>
+            <Select label="Category" value={s("category")} onChange={set("category")}>
+              {personalCategories.map((c) => (
+                <option key={c}>{c}</option>
+              ))}
+            </Select>
+            <Select label="Paid from" value={s("paidFrom")} onChange={set("paidFrom")}>
+              <MoneyAccountOptions accounts={options.moneyAccounts} />
+            </Select>
+          </>
+        )}
+        {kind === "personal_deposit" && (
+          <>
+            <Select label="Type" value={s("source")} onChange={set("source")}>
+              <option value="income">Income</option>
+              <option value="opening">Opening balance / own savings</option>
+            </Select>
+            {s("source") === "income" && (
+              <Select label="Category" value={s("category")} onChange={set("category")}>
+                {depositCategories.map((c) => (
+                  <option key={c}>{c}</option>
+                ))}
+              </Select>
+            )}
+            <Select label="Deposited to" value={s("depositTo")} onChange={set("depositTo")}>
+              <MoneyAccountOptions accounts={options.moneyAccounts} book="personal" />
+            </Select>
+          </>
+        )}
+        {kind === "udhaar" && (
+          <>
+            <Select label="What happened" value={s("action")} onChange={set("action")}>
+              {udhaarActions.map((a) => (
+                <option key={a} value={a}>
+                  {udhaarLabels[a]}
+                </option>
+              ))}
+            </Select>
+            <Select label="Person" value={s("partyId")} onChange={set("partyId")}>
+              <PartyOptions parties={options.parties} />
+            </Select>
+            <Select
+              label={["given", "repaid"].includes(s("action")) ? "Paid from" : "Received into"}
+              value={s("account")}
+              onChange={set("account")}
+            >
+              <MoneyAccountOptions accounts={options.moneyAccounts} book="personal" />
+            </Select>
+          </>
+        )}
+        {kind !== "opening" && kind !== "udhaar" && (
+          <Text label="Reference (optional)" value={s("reference")} onChange={set("reference")} />
+        )}
+        <Text
+          label={kind === "journal" ? "Description" : "Note (optional)"}
+          value={s("memo")}
+          onChange={set("memo")}
+        />
+      </div>
+      {kind === "journal" && (
+        <div className="money-journal">
+          <table>
+            <thead>
+              <tr>
+                <th>Account</th>
+                <th>Project</th>
+                <th>Party</th>
+                <th className="num">Debit</th>
+                <th className="num">Credit</th>
+                <th />
+              </tr>
+            </thead>
+            <tbody>
+              {lines.map((l, i) => (
+                <tr key={i}>
+                  <td>
+                    <select
+                      aria-label={`Line ${i + 1} account`}
+                      value={l.accountCode}
+                      onChange={(e) => setLine(i, { accountCode: e.target.value })}
+                    >
+                      <option value="">Select account</option>
+                      {options.accounts.map((a) => (
+                        <option key={a.code} value={a.code}>
+                          {a.code} {a.name}
+                        </option>
+                      ))}
+                    </select>
+                  </td>
+                  <td>
+                    <select
+                      aria-label={`Line ${i + 1} project`}
+                      value={l.projectId}
+                      onChange={(e) => setLine(i, { projectId: e.target.value })}
+                    >
+                      <option value="">—</option>
+                      {options.projects.map((p) => (
+                        <option key={p.id} value={p.id}>
+                          {p.name}
+                        </option>
+                      ))}
+                    </select>
+                  </td>
+                  <td>
+                    <select
+                      aria-label={`Line ${i + 1} party`}
+                      value={l.partyId}
+                      onChange={(e) => setLine(i, { partyId: e.target.value })}
+                    >
+                      <option value="">—</option>
+                      {options.parties.map((p) => (
+                        <option key={p.id} value={p.id}>
+                          {p.name}
+                        </option>
+                      ))}
+                    </select>
+                  </td>
+                  {(["debit", "credit"] as const).map((side) => (
+                    <td key={side}>
+                      <input
+                        aria-label={`Line ${i + 1} ${side}`}
+                        inputMode="numeric"
+                        value={l[side] ? whole(l[side]) : ""}
+                        onChange={(e) => {
+                          const v = e.target.value.replace(/,/g, "");
+                          if (/^\d*$/.test(v))
+                            setLine(i, {
+                              [side]: Number(v),
+                              [side === "debit" ? "credit" : "debit"]: 0,
+                            });
+                        }}
+                      />
+                    </td>
+                  ))}
+                  <td>
+                    {lines.length > 2 && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setD((v) => ({ ...v, lines: lines.filter((_, n) => n !== i) }))
+                        }
+                      >
+                        Remove
+                      </button>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+            <tfoot>
+              <tr>
+                <td colSpan={3}>
+                  <button
+                    type="button"
+                    onClick={() => setD((v) => ({ ...v, lines: [...lines, blankLine()] }))}
+                  >
+                    Add line
+                  </button>
+                </td>
+                <td className="num">{whole(debit)}</td>
+                <td className="num">{whole(credit)}</td>
+                <td className={debit === credit && debit > 0 ? "money-ok" : "money-warn"}>
+                  {debit === credit && debit > 0
+                    ? "Balanced"
+                    : `Difference ${whole(Math.abs(debit - credit))}`}
+                </td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+      )}
+      {error && (
+        <p role="alert" className="money-error">
+          {error}
+        </p>
+      )}
+      <div className="sales-actions">
+        <button className="projects-primary" disabled={busy}>
+          {busy
+            ? "Saving…"
+            : editId
+              ? "Save changes"
+              : `Post ${entryKindLabels[kind].toLowerCase()}`}
+        </button>
+        {onCancel && (
+          <button type="button" onClick={onCancel}>
+            Cancel
+          </button>
+        )}
+      </div>
+    </form>
+  );
+}
+
+/** Entries list with edit and void. */
+export function EntryList({
+  book,
+  kinds,
+  options,
+  revision,
+  title = "Recent entries",
+  canWrite,
+}: {
+  book: Book;
+  kinds?: EntryKind[];
+  options?: EntryOptions;
+  revision?: number;
+  title?: string;
+  canWrite: boolean;
+}) {
+  const { data, error, refresh } = useApi<GeneralEntry[]>(
+    `entries?book=${book}&r=${revision ?? 0}`,
+  );
+  const [showVoid, setShowVoid] = useState(false),
+    [editing, setEditing] = useState<GeneralEntry>(),
+    [voiding, setVoiding] = useState<GeneralEntry>(),
+    [reason, setReason] = useState(""),
+    [notice, setNotice] = useState(""),
+    [busy, setBusy] = useState(false),
+    [actionError, setActionError] = useState("");
+  if (!data) return <p role={error ? "alert" : "status"}>{error || "Loading entries…"}</p>;
+  const rows = data.filter(
+    (e) => (!kinds || kinds.includes(e.kind)) && (showVoid || e.status === "posted"),
+  );
+  const columns: GridColumn<GeneralEntry>[] = [
+    { key: "date", label: "Date", value: (e) => e.date },
+    { key: "kind", label: "Type", value: (e) => entryKindLabels[e.kind] },
+    {
+      key: "description",
+      label: "Details",
+      value: (e) => e.description,
+      render: (e) => (
+        <span className={e.status === "void" ? "sales-void" : ""}>
+          {e.description}
+          {e.data.memo && e.kind !== "journal" ? <small> · {e.data.memo}</small> : null}
+        </span>
+      ),
+    },
+    { key: "project", label: "Project", value: (e) => e.projectName ?? "" },
+    { key: "amount", label: "Amount", value: (e) => e.amount, numeric: true, total: true },
+    { key: "voucher", label: "Voucher", value: (e) => e.voucherId },
+    ...(canWrite
+      ? [
+          {
+            key: "actions",
+            label: "Actions",
+            value: () => "",
+            render: (e: GeneralEntry) =>
+              e.status === "posted" ? (
+                <span className="money-row-actions">
+                  {options && <button onClick={() => setEditing(e)}>Edit</button>}
+                  <button onClick={() => setVoiding(e)}>Void</button>
+                </span>
+              ) : (
+                <small>Voided</small>
+              ),
+          },
+        ]
+      : []),
+  ];
+  return (
+    <section className="money-section">
+      <div className="money-section-head">
+        <h2>{title}</h2>
+        <label>
+          <input
+            type="checkbox"
+            checked={showVoid}
+            onChange={(e) => setShowVoid(e.target.checked)}
+          />{" "}
+          Show voided
+        </label>
+      </div>
+      {notice && <p role="status">{notice}</p>}
+      <DataGrid name={`Entries ${book} ${title}`} columns={columns} rows={rows} />
+      {editing && options && (
+        <SalesDialog
+          title={`Edit ${entryKindLabels[editing.kind].toLowerCase()}`}
+          close={() => setEditing(undefined)}
+          money
+        >
+          <EntryForm
+            kind={editing.kind}
+            options={options}
+            editId={editing.id}
+            initial={{
+              ...Object.fromEntries(
+                Object.entries(editing.data).map(([k, v]) => [k, v === null ? "" : v]),
+              ),
+              ...(editing.data.kind === "journal"
+                ? {
+                    lines: editing.data.lines.map((l) => ({
+                      ...l,
+                      projectId: l.projectId ?? "",
+                      partyId: l.partyId ?? "",
+                    })),
+                  }
+                : {}),
+            }}
+            onSaved={(m) => {
+              setEditing(undefined);
+              setNotice(m);
+              refresh();
+            }}
+            onCancel={() => setEditing(undefined)}
+          />
+        </SalesDialog>
+      )}
+      {voiding && (
+        <SalesDialog title="Void entry" close={() => setVoiding(undefined)}>
+          <p>
+            {voiding.description} · {pkr(voiding.amount)}. A reversing voucher will be posted and
+            the original stays in history.
+          </p>
+          <Text label="Reason" value={reason} onChange={setReason} />
+          {actionError && <p role="alert">{actionError}</p>}
+          <div className="sales-actions">
+            <button
+              className="projects-primary"
+              disabled={!reason.trim() || busy}
+              onClick={async () => {
+                setBusy(true);
+                setActionError("");
+                try {
+                  await api(`entries/${voiding.id}/void`, "POST", { reason });
+                  setVoiding(undefined);
+                  setReason("");
+                  setNotice("Entry voided. A reversal was posted.");
+                  refresh();
+                } catch (e) {
+                  setActionError(friendlyError(e));
+                } finally {
+                  setBusy(false);
+                }
+              }}
+            >
+              Void entry
+            </button>
+          </div>
+        </SalesDialog>
+      )}
+    </section>
+  );
+}
+
+export function StatementTable({
+  lines,
+  showAccount = false,
+}: {
+  lines: {
+    id: string;
+    voucherId: string;
+    date: string;
+    narration: string;
+    memo?: string;
+    accountName?: string;
+    debit: number;
+    credit: number;
+    balance?: number;
+  }[];
+  showAccount?: boolean;
+}) {
+  const rows = lines.reduce<((typeof lines)[number] & { running: number })[]>((list, l) => {
+    const previous = list.length ? list[list.length - 1].running : 0;
+    return [...list, { ...l, running: l.balance ?? previous + l.debit - l.credit }];
+  }, []);
+  return (
+    <div className="money-table-scroll">
+      <table className="money-table">
+        <thead>
+          <tr>
+            <th>Date</th>
+            <th>Voucher</th>
+            <th>Details</th>
+            {showAccount && <th>Account</th>}
+            <th className="num">Debit</th>
+            <th className="num">Credit</th>
+            <th className="num">Balance</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.length === 0 && (
+            <tr>
+              <td colSpan={showAccount ? 7 : 6}>No transactions yet.</td>
+            </tr>
+          )}
+          {rows.map((l) => (
+            <tr key={l.id}>
+              <td>{l.date}</td>
+              <td>{l.voucherId}</td>
+              <td>
+                {l.narration}
+                {l.memo && l.memo !== l.narration ? <small> · {l.memo}</small> : null}
+              </td>
+              {showAccount && <td>{l.accountName}</td>}
+              <td className="num">{whole(l.debit)}</td>
+              <td className="num">{whole(l.credit)}</td>
+              <td className="num">{whole(l.running)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}

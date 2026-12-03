@@ -66,7 +66,7 @@ export const parcelSchema = z
   );
 export const partySchema = z.object({
   name,
-  type: z.enum(["seller", "client", "supplier", "contractor", "lender", "other"]),
+  type: z.enum(["seller", "client", "supplier", "contractor", "lender", "person", "other"]),
   phone: text,
   address: text,
   notes: text,

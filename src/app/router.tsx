@@ -1,4 +1,10 @@
 import { FirstRunSetup } from "@/features/auth/FirstRunSetup";
+import { AddEntry } from "@/features/money/AddEntry";
+import { BankAccounts } from "@/features/money/BankAccounts";
+import { Personal } from "@/features/money/Personal";
+import { Parties } from "@/features/money/Parties";
+import { Reports } from "@/features/money/Reports";
+import { Lands } from "@/features/money/Lands";
 import { DesktopData } from "@/features/settings/DesktopData";
 import { GlobalLedger } from "@/features/projects/LedgerGrid";
 import { ChartAccounts } from "@/features/projects/ChartAccounts";
@@ -152,11 +158,76 @@ function ServerRouter() {
           )}
           {can(user.role, "accounts") && <Route path="/accounts" element={<ChartAccounts />} />}
           {can(user.role, "ledger") && <Route path="/ledger/*" element={<GlobalLedger />} />}
+          {can(user.role, "projects") && (
+            <>
+              <Route path="/land" element={<Lands role={user.role} tab="land-list" />} />
+              <Route path="/land/land-list" element={<Navigate to="/land" replace />} />
+              {(["purchases-payments", "documents"] as const).map((tab) => (
+                <Route
+                  key={tab}
+                  path={"/land/" + tab}
+                  element={<Lands role={user.role} tab={tab} />}
+                />
+              ))}
+            </>
+          )}
+          {can(user.role, "ledger") && (
+            <>
+              <Route path="/add-entry" element={<AddEntry role={user.role} />} />
+              <Route path="/bank" element={<BankAccounts role={user.role} tab="builder" />} />
+              <Route path="/bank/builder" element={<Navigate to="/bank" replace />} />
+              {(["personal", "transfers"] as const).map((tab) => (
+                <Route
+                  key={tab}
+                  path={"/bank/" + tab}
+                  element={<BankAccounts role={user.role} tab={tab} />}
+                />
+              ))}
+              <Route path="/parties" element={<Parties role={user.role} tab="clients" />} />
+              <Route path="/parties/clients" element={<Navigate to="/parties" replace />} />
+              {(["suppliers", "contractors"] as const).map((tab) => (
+                <Route
+                  key={tab}
+                  path={"/parties/" + tab}
+                  element={<Parties role={user.role} tab={tab} />}
+                />
+              ))}
+              <Route path="/reports" element={<Reports tab="trial-balance" />} />
+              <Route path="/reports/trial-balance" element={<Navigate to="/reports" replace />} />
+              {(["profit-loss", "balance-sheet", "by-project"] as const).map((tab) => (
+                <Route key={tab} path={"/reports/" + tab} element={<Reports tab={tab} />} />
+              ))}
+            </>
+          )}
+          {can(user.role, "personal") && (
+            <>
+              <Route path="/personal" element={<Personal role={user.role} tab="expenses" />} />
+              <Route path="/personal/expenses" element={<Navigate to="/personal" replace />} />
+              {(["deposits", "udhaar", "summary"] as const).map((tab) => (
+                <Route
+                  key={tab}
+                  path={"/personal/" + tab}
+                  element={<Personal role={user.role} tab={tab} />}
+                />
+              ))}
+            </>
+          )}
           {screens
             .filter(
               (item) =>
-                !["/", "/projects", "/partners", "/accounts", "/ledger"].includes(item.to) &&
-                can(user.role, item.permission),
+                ![
+                  "/",
+                  "/projects",
+                  "/partners",
+                  "/accounts",
+                  "/ledger",
+                  "/land",
+                  "/add-entry",
+                  "/bank",
+                  "/parties",
+                  "/reports",
+                  "/personal",
+                ].includes(item.to) && can(user.role, item.permission),
             )
             .flatMap((item) => {
               const tabs = [...item.tabs];
