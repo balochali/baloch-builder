@@ -143,6 +143,11 @@ export async function testMoneyPostgres(
   await call("POST", `/api/entries/${transfer.id}/void`, { reason: "Would overdraw cash" }, 409);
 
   // Personal book: business-to-personal transfer, expenses, deposits and Udhaar.
+  const medical = async () =>
+    (await call("GET", "/api/reports/personal")).spending.find(
+      (s: { category: string }) => s.category === "Medical",
+    )?.amount ?? 0;
+  const medicalBefore = await medical();
   const drawings = await entry({
     kind: "transfer",
     date: "2026-11-05",
@@ -210,10 +215,7 @@ export async function testMoneyPostgres(
       taken: 0,
     },
   );
-  assert.equal(
-    personal.spending.find((s: { category: string }) => s.category === "Medical").amount,
-    5000,
-  );
+  assert.equal((await medical()) - medicalBefore, 5000);
   const ledger = await call("GET", "/api/ledger");
   assert.ok(ledger.every((l: { accountCode: string }) => !l.accountCode.startsWith("8")));
   const drawingLine = ledger.find(

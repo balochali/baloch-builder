@@ -163,13 +163,15 @@ export function registerSales(app: FastifyInstance) {
     read,
     async () => (await pool.query("SELECT * FROM parties ORDER BY name")).rows,
   );
-  app.post("/api/parties", write, async (r) => {
+  app.post("/api/parties", { config: { permission: "postEntries" } }, async (r) => {
     const d = partySchema
       .extend({
         cnic: z.string().trim().max(40).default(""),
         second_contact: z.string().trim().max(120).default(""),
       })
       .parse(r.body);
+    if (d.type === "person" && !can(r.actor!.role, "personal"))
+      throw fail("Only the administrator can add personal contacts.", 403);
     return transaction(r.actor!.id, async (c) => {
       const row = (
         await c.query(

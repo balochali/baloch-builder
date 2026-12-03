@@ -112,7 +112,7 @@ export async function seedSales(c: pg.PoolClient, projectId: string, plan: Feasi
   };
   const actual = (
     await c.query(
-      "SELECT l.account_code,sum(l.credit-l.debit)::text AS amount FROM journal_lines l JOIN journal_vouchers v ON v.id=l.voucher_id WHERE l.project_id=$1 AND v.status='posted' AND v.reversal_of IS NULL AND l.account_code IN ('2200','1100','4000') GROUP BY l.account_code",
+      "SELECT l.account_code,sum(l.credit-l.debit)::text AS amount FROM journal_lines l JOIN journal_vouchers v ON v.id=l.voucher_id WHERE l.project_id=$1 AND v.status='posted' AND v.reversal_of IS NULL AND v.source->>'module' IN ('sale_payment','sale_handover','sale_cancel') AND l.account_code IN ('2200','1100','4000') GROUP BY l.account_code",
       [projectId],
     )
   ).rows;

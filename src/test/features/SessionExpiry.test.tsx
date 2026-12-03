@@ -5,7 +5,7 @@ import { AuthPage } from "@/features/auth/AuthPage";
 import { AppRouter } from "@/app/router";
 
 beforeEach(() => {
-  window.location.hash = "#/land";
+  window.location.hash = "#/";
   vi.stubGlobal(
     "matchMedia",
     vi.fn(() => ({ matches: false })),
@@ -28,9 +28,7 @@ it("returns from a working page to unchanged login on 401 and clears the message
   const loginStructure = baseline.container.firstElementChild!.outerHTML;
   baseline.unmount();
   const rendered = render(<AppRouter />);
-  expect(
-    await screen.findByRole("heading", { name: "Lands (overview of all land)" }),
-  ).toBeInTheDocument();
+  expect(await screen.findByRole("heading", { name: "Dashboard" })).toBeInTheDocument();
   await act(async () => {
     await api("accounts").catch(() => {});
   });

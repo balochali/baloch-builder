@@ -55,3 +55,17 @@ The Sales tab includes unit generation, customer creation, full/instalment/custo
 Routes: `/api/projects/:id/sales` plus `/generate-units`, `/units`, `/units/:recordId`, `/units/:recordId/deactivate`, `/units/bulk-price`, `/agreements`, `/agreements/:recordId`, `/agreements/:recordId/cancel`, `/agreements/:recordId/handover`, `/agreements/:recordId/handover/void`, `/payments`, `/payments/:recordId`, `/payments/:recordId/void`, and `/payments/:recordId/receipt`. Shared contacts use `/api/parties`; search uses `/api/search?q=`; cross-project drill-down uses `/api/ledger`.
 
 `npm run seed:demo` generates units and four idempotent sales scenarios in Baloch Heights, using real postings and checking the advances/receivables/revenue reconciliation. Use an intended demo database. `npm run test:postgres` includes `scripts/testSalesPostgres.ts` and rolls back its verification records. Screenshot evidence stays outside Git in `var/sales-evidence/`.
+
+## Version 2: money flows
+
+Apply migration `026_money_flows.sql` with the usual migrate command. Migrations 001-025 are unchanged and existing data is kept.
+
+- **Books.** Every account now belongs to the `company` or `personal` book. The database rejects any voucher that does not balance inside each book it touches. Company reports, the Ledger and the Chart of Accounts show only the company book. Personal accounts use the 8000 range: 8000 Personal Cash, 8010 Personal Bank, 8100 Udhaar Given, 8200 Udhaar Taken, 8300 Personal Capital, 8400 Personal Income, 8500 Personal Expenses.
+- **Bank Accounts.** Add business or personal bank and cash accounts with an optional opening balance. Business banks take codes 1011-1099, business cash 1001-1009, personal banks 8011-8099 and personal cash 8001-8009. Accounts are created and closed only through guarded database functions; an account closes only at a zero balance. Cash accounts cannot go below zero. Transfers between a business and a personal account post an owner drawing (3100) or owner capital (3000) on the company side and Personal Capital (8300) on the personal side.
+- **Add Entry.** Expense paid, bill on credit (2000 Trade Payables), payment to a party, money received (against 1100 or as 4900 Other Income), transfer, opening balance (3900 Opening Balance Equity) and manual journal. Editing reverses the old voucher and posts a new one; voiding posts a reversal. Accountants may post business entries.
+- **Personal.** Expenses, deposits and Udhaar, administrator only. A personal expense paid from a business account is recorded as the owner's drawing.
+- **Parties.** Clients, suppliers and contractors with journal balances and statements. Personal contacts for Udhaar use the `person` party type.
+- **Land sold as-is.** From Lands, an acquired parcel can be sold with no building: Dr 1100 buyer / Cr 4200 Land Sale Revenue, and Dr 5400 Cost of Land Sold / Cr 1400 at the parcel's cost (posted purchase price, its linked costs and any contributed value). Buyer payments clear 1100. A sale is voided only after its payments are voided.
+- **Reports.** Trial Balance, Profit & Loss (with project filter), Balance Sheet (profit to date shown in equity) and By Project, all from the journal.
+
+`npm run test:postgres` now also runs `scripts/testMoneyPostgres.ts`.

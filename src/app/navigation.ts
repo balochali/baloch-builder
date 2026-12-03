@@ -91,7 +91,7 @@ export const navigation = [
         to: "/personal",
         label: "Personal",
         icon: Wallet,
-        permission: "settings",
+        permission: "personal",
         tabs: [
           { label: "Expenses", slug: "expenses" },
           { label: "Deposits", slug: "deposits" },
