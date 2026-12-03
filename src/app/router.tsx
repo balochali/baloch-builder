@@ -5,23 +5,22 @@ import { Personal } from "@/features/money/Personal";
 import { Parties } from "@/features/money/Parties";
 import { Reports } from "@/features/money/Reports";
 import { Lands } from "@/features/money/Lands";
-import { DesktopData } from "@/features/settings/DesktopData";
+import { Settings } from "@/features/settings/Settings";
+import { PartnersSection } from "@/features/money/PartnersSection";
 import { GlobalLedger } from "@/features/projects/LedgerGrid";
 import { ChartAccounts } from "@/features/projects/ChartAccounts";
 import { PartnersMaster } from "@/features/projects/PartnersMaster";
 import { ProjectDetail } from "@/features/projects/ProjectDetail";
 import { ProjectsPage } from "@/features/projects/ProjectsPage";
 import { useEffect, useState, useRef } from "react";
-import { HashRouter, Routes, Route, Navigate, NavLink } from "react-router-dom";
+import { HashRouter, Routes, Route, Navigate } from "react-router-dom";
 import { can } from "@baloch/shared";
 import { api, SESSION_EXPIRED_EVENT, SESSION_EXPIRED_MESSAGE } from "@/data/api";
 import { useSessionLock, waitForSessionLogout } from "@/features/auth/useSessionLock";
 import type { SessionUser } from "@/data/session";
 import { AuthPage } from "@/features/auth/AuthPage";
-import { DashboardWelcome } from "@/features/dashboard/DashboardWelcome";
+import { Dashboard } from "@/features/dashboard/Dashboard";
 import { AppShell } from "./layout/AppShell";
-import { navigation } from "./navigation";
-const screens = navigation.flatMap((group) => [...group.items]);
 function ServerRouter() {
   const [user, setUser] = useState<SessionUser | null>(null);
   const [setup, setSetup] = useState(false);
@@ -143,7 +142,7 @@ function ServerRouter() {
             />
           }
         >
-          <Route path="/" element={<DashboardWelcome />} />
+          <Route path="/" element={<Dashboard role={user.role} />} />
           {can(user.role, "projects") && (
             <>
               <Route path="/projects" element={<ProjectsPage role={user.role} />} />
@@ -152,7 +151,18 @@ function ServerRouter() {
           )}
           {can(user.role, "ledger") && (
             <>
-              <Route path="/partners" element={<PartnersMaster role={user.role} />} />
+              <Route
+                path="/partners"
+                element={<PartnersSection role={user.role} tab="partner-list" />}
+              />
+              <Route path="/partners/partner-list" element={<Navigate to="/partners" replace />} />
+              {(["investments", "profit-share", "statement"] as const).map((tab) => (
+                <Route
+                  key={tab}
+                  path={"/partners/" + tab}
+                  element={<PartnersSection role={user.role} tab={tab} />}
+                />
+              ))}
               <Route path="/partners/:partnerId" element={<PartnersMaster role={user.role} />} />
             </>
           )}
@@ -212,64 +222,15 @@ function ServerRouter() {
               ))}
             </>
           )}
-          {screens
-            .filter(
-              (item) =>
-                ![
-                  "/",
-                  "/projects",
-                  "/partners",
-                  "/accounts",
-                  "/ledger",
-                  "/land",
-                  "/add-entry",
-                  "/bank",
-                  "/parties",
-                  "/reports",
-                  "/personal",
-                ].includes(item.to) && can(user.role, item.permission),
-            )
-            .flatMap((item) => {
-              const tabs = [...item.tabs];
-              const render = (label: string) => (
-                <>
-                  {tabs.length > 0 && (
-                    <nav
-                      aria-label={item.label + " sections"}
-                      className="mb-5 flex flex-wrap gap-2 border-b border-border pb-3"
-                    >
-                      {tabs.map((tab, index) => (
-                        <NavLink
-                          key={tab.slug}
-                          end
-                          to={index === 0 ? item.to : item.to + "/" + tab.slug}
-                          className={({ isActive }) =>
-                            "rounded-lg px-3 py-2 text-sm font-semibold " +
-                            (isActive
-                              ? "bg-primary text-primary-foreground"
-                              : "text-muted-foreground hover:bg-muted")
-                          }
-                        >
-                          {tab.label}
-                        </NavLink>
-                      ))}
-                    </nav>
-                  )}
-                  <DashboardWelcome title={label} />
-                  {item.to === "/settings" && user.role === "admin" && <DesktopData />}
-                </>
-              );
-              return [
-                <Route key={item.to} path={item.to} element={render(item.label)} />,
-                ...tabs.map((tab, index) => (
-                  <Route
-                    key={item.to + tab.slug}
-                    path={item.to + "/" + tab.slug}
-                    element={index === 0 ? <Navigate to={item.to} replace /> : render(tab.label)}
-                  />
-                )),
-              ];
-            })}
+          <Route path="/settings" element={<Settings role={user.role} tab="profile" />} />
+          <Route path="/settings/profile" element={<Navigate to="/settings" replace />} />
+          {(["password", "users", "closing", "backup", "preferences"] as const).map((tab) => (
+            <Route
+              key={tab}
+              path={"/settings/" + tab}
+              element={<Settings role={user.role} tab={tab} />}
+            />
+          ))}
           <Route path="/personal-expense" element={<Navigate to="/personal" replace />} />
           <Route path="/personal-deposit" element={<Navigate to="/personal/deposits" replace />} />
           <Route path="/credit-udhaar" element={<Navigate to="/personal/udhaar" replace />} />

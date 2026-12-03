@@ -1,6 +1,7 @@
 import { testSalesPostgres } from "./testSalesPostgres";
 import { testLandPostgres } from "./testLandPostgres";
 import { testMoneyPostgres } from "./testMoneyPostgres";
+import { testSystemPostgres } from "./testSystemPostgres";
 import assert from "node:assert/strict";
 import { createHash, randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
@@ -30,10 +31,14 @@ if (!partnerOnly) {
     "money_entries",
     "land_sales",
     "land_sale_receipts",
+    "documents",
   ]) {
     await assert.rejects(pool.query(`UPDATE ${table} SET id=id WHERE false`), { code: "42501" });
     await assert.rejects(pool.query(`DELETE FROM ${table} WHERE false`), { code: "42501" });
   }
+  await assert.rejects(pool.query("DELETE FROM accounting_settings WHERE false"), {
+    code: "42501",
+  });
   await assert.rejects(pool.query("UPDATE money_accounts SET code=code WHERE false"), {
     code: "42501",
   });
@@ -229,6 +234,7 @@ try {
         await testLandPostgres(client, app, headers, code, master.id);
         await testSalesPostgres(client, app, headers, code);
         await testMoneyPostgres(client, app, headers, code);
+        await testSystemPostgres(client, app, headers, code);
         console.log(
           "PostgreSQL ledger checks passed: runtime privileges, deferred balance, post, edit, void and repeated void.",
         );

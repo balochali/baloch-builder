@@ -138,10 +138,19 @@ it("opens each detail tab and saves, approves and unlocks the plan", async () =>
   let stored = defaultFeasibility();
   vi.mocked(api).mockImplementation(async (url, method, data) => {
     if (url === "projects/partner-options") return [];
-    if(url.endsWith("/site"))return {parcels:[],building:emptyBuilding("Harbour Plaza"),partners:[],sellers:[]};
-    if(url.endsWith("/land"))return {totals:{agreedPrice:0,totalPaid:0,remaining:0}};
-    if(url.endsWith("/sales"))return {units:[],agreements:[],payments:[],customers:[],totals:salesTotals([],[])};
-    if(url.endsWith("/funding"))return {plan:stored,lines:[],links:[],partners:[]};
+    if (url.endsWith("/parties") || url.startsWith("documents")) return [];
+    if (url.endsWith("/site"))
+      return { parcels: [], building: emptyBuilding("Harbour Plaza"), partners: [], sellers: [] };
+    if (url.endsWith("/land")) return { totals: { agreedPrice: 0, totalPaid: 0, remaining: 0 } };
+    if (url.endsWith("/sales"))
+      return {
+        units: [],
+        agreements: [],
+        payments: [],
+        customers: [],
+        totals: salesTotals([], []),
+      };
+    if (url.endsWith("/funding")) return { plan: stored, lines: [], links: [], partners: [] };
     if (url === "projects/P-001")
       return { id: "P-001", name: "Harbour Plaza", status: "Planning", partners: [] };
     if (method === "PUT") {
@@ -161,16 +170,12 @@ it("opens each detail tab and saves, approves and unlocks the plan", async () =>
       </Routes>
     </MemoryRouter>,
   );
-  expect(
-    await screen.findByRole("heading", { name: "Setup checklist" }),
-  ).toBeInTheDocument();
+  expect(await screen.findByRole("heading", { name: "Setup checklist" })).toBeInTheDocument();
   const tabs = within(screen.getByRole("navigation", { name: "Project sections" }));
-  for (const name of ["Parties", "Documents"]) {
-    fireEvent.click(tabs.getByRole("link", { name }));
-    expect(
-      await screen.findByRole("heading", { name: name + " is being built" }),
-    ).toBeInTheDocument();
-  }
+  fireEvent.click(tabs.getByRole("link", { name: "Parties" }));
+  expect(await screen.findByText(/Clients, suppliers, contractors/)).toBeInTheDocument();
+  fireEvent.click(tabs.getByRole("link", { name: "Documents" }));
+  expect(await screen.findByRole("heading", { name: "Add documents" })).toBeInTheDocument();
   fireEvent.click(tabs.getByRole("link", { name: "Feasibility" }));
   const amount = (await screen.findAllByRole("textbox", { name: "Min amount, row 1" }))[0];
   fireEvent.click(amount);

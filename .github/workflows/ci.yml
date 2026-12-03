@@ -37,5 +37,13 @@ jobs:
       - run: npm run typecheck
       - run: npm run lint
       - run: npm run migrate -w @baloch/server
+      - name: Create the verification login
+        run: npm run seed -w @baloch/server
+        env:
+          ADMIN_USERNAME: ci-admin
+          ADMIN_EMAIL: ci-admin@example.test
+          ADMIN_PASSWORD: ci-admin-password-long
       - run: npm test
+      - name: PostgreSQL accounting checks
+        run: npm run test:postgres
       - run: npm run build

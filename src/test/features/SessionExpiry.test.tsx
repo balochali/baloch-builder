@@ -16,11 +16,12 @@ const user = { id: "user-1", email: "accountant@example.test", role: "accountant
 it("returns from a working page to unchanged login on 401 and clears the message after signing in", async () => {
   vi.stubGlobal(
     "fetch",
-    vi
-      .fn()
-      .mockResolvedValueOnce(new Response(JSON.stringify(user)))
-      .mockResolvedValueOnce(new Response(null, { status: 401 }))
-      .mockResolvedValueOnce(new Response(JSON.stringify(user))),
+    vi.fn(async (url: string) => {
+      if (url.endsWith("/api/dashboard"))
+        return new Response(JSON.stringify({ finance: false, projects: [] }));
+      if (url.endsWith("/api/accounts")) return new Response(null, { status: 401 });
+      return new Response(JSON.stringify(user));
+    }),
   );
   const baseline = render(
     <AuthPage mode="login" onSuccess={() => {}} authenticate={async () => {}} />,

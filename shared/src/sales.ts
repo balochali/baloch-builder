@@ -55,6 +55,11 @@ export const salePaymentSchema = z.object({
   method: z.enum(["cash", "bank_transfer", "cheque", "online", "other"]),
   reference: text.default(""),
   deposited_to: z.enum(["bank", "cash"]),
+  /** A specific business cash or bank account; defaults to the main Bank or Cash account. */
+  deposit_account: z
+    .string()
+    .regex(/^\d{4}$/)
+    .optional(),
   notes: text.default(""),
   installment_id: z.string().uuid().nullable().optional(),
   expectedVoucherId: z.string().optional(),
@@ -65,6 +70,10 @@ export const saleCancelSchema = z.object({
   refund_amount: money,
   forfeited_amount: money,
   refund_paid_from: z.enum(["bank", "cash"]),
+  refund_account: z
+    .string()
+    .regex(/^\d{4}$/)
+    .optional(),
   version: z.number().int().positive(),
 });
 export type Installment = z.infer<typeof installmentSchema>;
@@ -288,7 +297,8 @@ export function salesPosting(
     debit,
     credit,
   });
-  const cash = bank === "bank" ? "1010" : "1000";
+  // "bank" and "cash" mean the main accounts; a four-digit code names a specific account.
+  const cash = bank === "bank" ? "1010" : bank === "cash" ? "1000" : bank;
   return (
     kind === "payment"
       ? [line(cash, amount, 0), line(a.handover_date ? "1100" : "2200", 0, amount)]
