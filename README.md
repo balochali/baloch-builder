@@ -69,3 +69,17 @@ Apply migration `026_money_flows.sql` with the usual migrate command. Migrations
 - **Reports.** Trial Balance, Profit & Loss (with project filter), Balance Sheet (profit to date shown in equity) and By Project, all from the journal.
 
 `npm run test:postgres` now also runs `scripts/testMoneyPostgres.ts`.
+
+## Version 3: complete system
+
+Apply migration `027_system_complete.sql` with the usual migrate command. Migrations 001-026 are unchanged and existing data is kept.
+
+- **Dashboard.** Money in banks and cash, what customers owe, what we owe for bills and land, client advances, loans, land held at cost, units sold, this month's income and costs, overdue instalments, project totals and the latest entries. Users without ledger access see only the project list.
+- **Settings.** Company profile (shown on receipts and reports), password change for every user, users and roles (administrator only; at least one active administrator is always kept, and changing a user signs them out), closing the books, backup and appearance.
+- **Closing the books.** Administrators and accountants set a closing date. The database refuses any entry dated on or before it. Voiding an older entry posts its reversal on today's date instead.
+- **Partners.** Partner list, investments (committed, paid in, returned, still to pay in), profit share per project and a statement per partner. Profit share uses the agreed share in Feasibility, else planned capital, else capital paid in.
+- **Lands.** Purchases & Payments across all projects (agreed price, paid, still owed, other costs) and land documents.
+- **Projects.** The Parties tab lists everyone with entries in the project and what is owed each way. The Documents tab stores agreements, registry papers, maps, receipts and photos (up to 10 MB each). Documents are archived, never deleted.
+- **Sales receipts into any account.** A customer payment can be deposited into any active business bank or cash account, and a cancellation refund can be paid from one.
+
+`npm run test:postgres` now also runs `scripts/testSystemPostgres.ts`, and CI runs the PostgreSQL checks on every push and pull request.

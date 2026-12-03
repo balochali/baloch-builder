@@ -6,7 +6,9 @@ import { Link, NavLink, Navigate, useOutletContext, useParams } from "react-rout
 import { ArrowLeft, Building2, FileText, HardHat, Landmark, Users, Wallet } from "lucide-react";
 import { can, type Project, type Role } from "@baloch/shared";
 import { api } from "@/data/api";
-import { ComingSoon } from "./ComingSoon";
+import { ProjectParties } from "./ProjectParties";
+import { DocumentsPanel } from "@/features/money/Documents";
+import "@/features/money/money.css";
 import { Feasibility } from "./Feasibility";
 import { ProjectWizard } from "./ProjectWizard";
 import { ProjectLand } from "./ProjectLand";
@@ -131,26 +133,25 @@ export function ProjectDetail({ role }: { role: Role }) {
           {tab === "overview" && (
             <ProjectOverview project={project} site={site} ledger={can(role, "ledger")} />
           )}
-          {![
-            "feasibility",
-            "land",
-            "building",
-            "partners",
-            "transactions",
-            "sales",
-            "overview",
-          ].includes(tab) && (
-            <ComingSoon
-              title={section.title}
-              icon={section.icon}
-              action={
-                tab === "documents" ? (
-                  <Link className="projects-primary" to="/projects">
-                    Back to Projects
-                  </Link>
-                ) : undefined
-              }
-            />
+          {tab === "parties" &&
+            (can(role, "ledger") ? (
+              <ProjectParties code={project.id} />
+            ) : (
+              <p>You do not have access to project financial records.</p>
+            ))}
+          {tab === "documents" && (
+            <div className="money-page">
+              <DocumentsPanel
+                query={"project=" + project.id}
+                manage={manage}
+                parcels={(site?.parcels ?? []).map((p) => ({
+                  id: p.id,
+                  name: p.name,
+                  projectCode: project.id,
+                }))}
+                defaults={{ project: project.id }}
+              />
+            </div>
           )}
           {(tab === "partners" || tab === "transactions") &&
             (can(role, "ledger") ? (

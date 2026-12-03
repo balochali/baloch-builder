@@ -4,7 +4,7 @@ import { can, type Role } from "@baloch/shared";
 import { api } from "@/data/api";
 import { DataGrid, type GridColumn } from "@/components/grid/DataGrid";
 import { AddCustomer, MoneyInput, SalesDialog, friendlyError } from "@/features/projects/Sales";
-import { ComingSoon } from "@/features/projects/ComingSoon";
+import { DocumentsPanel } from "./Documents";
 import {
   MoneyAccountOptions,
   PageHeader,
@@ -412,6 +412,146 @@ function LandList({ role }: { role: Role }) {
   );
 }
 
+type Purchase = {
+  id: string;
+  projectCode: string;
+  projectName: string;
+  parcelName: string;
+  seller: string;
+  agreementDate: string;
+  agreedPrice: number;
+  paid: number;
+  remaining: number;
+  costs: number;
+  status: string;
+  voucherId: string;
+  payments: {
+    id: string;
+    paidOn: string;
+    amount: number;
+    sources: string;
+    reference: string;
+    status: string;
+    voucherId: string;
+  }[];
+};
+function Purchases() {
+  const { data, error } = useApi<Purchase[]>("land/purchases");
+  const [open, setOpen] = useState<Purchase>();
+  if (!data) return <p role={error ? "alert" : "status"}>{error || "Loading purchases…"}</p>;
+  const posted = data.filter((p) => p.status === "posted");
+  return (
+    <>
+      <div className="money-stats">
+        <Stat
+          label="Agreed land price"
+          value={pkr(posted.reduce((s, p) => s + p.agreedPrice, 0))}
+        />
+        <Stat label="Paid to sellers" value={pkr(posted.reduce((s, p) => s + p.paid, 0))} />
+        <Stat
+          label="Still owed to sellers"
+          value={pkr(posted.reduce((s, p) => s + p.remaining, 0))}
+          tone={posted.some((p) => p.remaining) ? "bad" : ""}
+        />
+        <Stat
+          label="Registration & other costs"
+          value={pkr(posted.reduce((s, p) => s + p.costs, 0))}
+        />
+      </div>
+      <DataGrid
+        name="Land purchases"
+        rows={posted}
+        columns={[
+          { key: "parcel", label: "Land", value: (p) => p.parcelName },
+          {
+            key: "project",
+            label: "Project",
+            value: (p) => p.projectName,
+            render: (p) => <Link to={`/projects/${p.projectCode}/land`}>{p.projectName}</Link>,
+          },
+          { key: "seller", label: "Seller", value: (p) => p.seller },
+          { key: "date", label: "Agreement", value: (p) => p.agreementDate },
+          {
+            key: "price",
+            label: "Agreed price",
+            value: (p) => p.agreedPrice,
+            numeric: true,
+            total: true,
+          },
+          { key: "paid", label: "Paid", value: (p) => p.paid, numeric: true, total: true },
+          {
+            key: "remaining",
+            label: "Remaining",
+            value: (p) => p.remaining,
+            numeric: true,
+            total: true,
+          },
+          { key: "costs", label: "Costs", value: (p) => p.costs, numeric: true, total: true },
+          {
+            key: "open",
+            label: "Payments",
+            value: (p) => p.payments.length,
+            render: (p) => <button onClick={() => setOpen(p)}>{p.payments.length} payments</button>,
+          },
+        ]}
+      />
+      {open && (
+        <SalesDialog title={`${open.parcelName} payments`} close={() => setOpen(undefined)}>
+          <div className="money-table-scroll">
+            <table className="money-table">
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th>Paid from</th>
+                  <th>Reference</th>
+                  <th>Voucher</th>
+                  <th className="num">Amount</th>
+                </tr>
+              </thead>
+              <tbody>
+                {open.payments.length === 0 && (
+                  <tr>
+                    <td colSpan={5}>No payments yet.</td>
+                  </tr>
+                )}
+                {open.payments.map((x) => (
+                  <tr key={x.id} className={x.status === "void" ? "sales-void" : ""}>
+                    <td>{x.paidOn}</td>
+                    <td>{x.sources.replace(/_/g, " ")}</td>
+                    <td>{x.reference}</td>
+                    <td>{x.voucherId}</td>
+                    <td className="num">{pkr(x.amount)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <p className="money-hint">Record or correct payments in the project's Land tab.</p>
+        </SalesDialog>
+      )}
+    </>
+  );
+}
+function LandDocuments({ role }: { role: Role }) {
+  const { data, error } = useApi<{ parcels: Parcel[] }>("land/overview");
+  if (!data) return <p role={error ? "alert" : "status"}>{error || "Loading…"}</p>;
+  const projects = [
+    ...new Map(data.parcels.map((p) => [p.projectCode, p.projectName])).entries(),
+  ].map(([code, name]) => ({ code, name }));
+  return (
+    <DocumentsPanel
+      query="land=1"
+      manage={can(role, "manageProjects")}
+      projects={projects}
+      parcels={data.parcels.map((p) => ({
+        id: p.parcelId,
+        name: p.name,
+        projectCode: p.projectCode,
+      }))}
+      showProject
+    />
+  );
+}
 export function Lands({
   role,
   tab,
@@ -429,11 +569,14 @@ export function Lands({
       <SectionTabs to="/land" />
       {tab === "land-list" ? (
         <LandList role={role} />
+      ) : tab === "purchases-payments" ? (
+        can(role, "ledger") ? (
+          <Purchases />
+        ) : (
+          <p role="alert">Ledger access is required to see land payments.</p>
+        )
       ) : (
-        <ComingSoon
-          title={tab === "documents" ? "Land documents" : "Purchases & payments overview"}
-          description="Planned for version 3. For now, open a project's Land tab to see its purchases, payments and files."
-        />
+        <LandDocuments role={role} />
       )}
     </section>
   );

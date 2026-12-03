@@ -160,6 +160,46 @@ export function registerLandSales(app: FastifyInstance) {
     }
     return { parcels, finance };
   });
+  app.get("/api/land/purchases", { config: { permission: "ledger" } }, async () => {
+    const parcels = new Map<string, string>();
+    for (const p of (await pool.query("SELECT id,details FROM projects")).rows)
+      for (const parcel of (p.details.landParcels ?? []) as LandParcel[])
+        parcels.set(p.id + ":" + parcel.id, parcel.name);
+    const purchases = (
+      await pool.query(
+        `SELECT lp.id,lp.project_id,lp.parcel_id,j.code AS "projectCode",j.name AS "projectName",s.name AS seller,
+          lp.agreed_price AS "agreedPrice",lp.agreement_date::text AS "agreementDate",lp.status,lp.voucher_id AS "voucherId",
+          coalesce((SELECT sum(x.amount) FROM land_payments pay JOIN land_payment_sources x ON x.payment_id=pay.id WHERE pay.purchase_id=lp.id AND pay.status='posted'),0) AS paid,
+          coalesce((SELECT sum(c.amount) FROM land_costs c WHERE c.purchase_id=lp.id AND c.status='posted'),0) AS costs
+         FROM land_purchases lp JOIN projects j ON j.id=lp.project_id JOIN parties s ON s.id=lp.seller_party_id
+         ORDER BY lp.agreement_date DESC,lp.created_at DESC`,
+      )
+    ).rows;
+    const payments = (
+      await pool.query(
+        `SELECT pay.id,pay.purchase_id AS "purchaseId",pay.paid_on::text AS "paidOn",pay.reference,pay.status,pay.voucher_id AS "voucherId",
+          coalesce(sum(x.amount),0) AS amount,string_agg(DISTINCT x.source_type,', ') AS sources
+         FROM land_payments pay JOIN land_payment_sources x ON x.payment_id=pay.id GROUP BY pay.id ORDER BY pay.paid_on`,
+      )
+    ).rows;
+    return purchases.map((p) => ({
+      id: p.id,
+      projectCode: p.projectCode,
+      projectName: p.projectName,
+      parcelName: parcels.get(p.project_id + ":" + p.parcel_id) ?? "Land parcel",
+      seller: p.seller,
+      agreementDate: p.agreementDate,
+      agreedPrice: Number(p.agreedPrice),
+      paid: Number(p.paid),
+      remaining: Number(p.agreedPrice) - Number(p.paid),
+      costs: Number(p.costs),
+      status: p.status,
+      voucherId: p.voucherId,
+      payments: payments
+        .filter((x) => x.purchaseId === p.id)
+        .map((x) => ({ ...x, amount: Number(x.amount) })),
+    }));
+  });
   app.post("/api/projects/:id/land/sales", write, async (r) => {
     const { id: code } = z.object({ id: z.string().regex(/^P-\d+$/) }).parse(r.params);
     const d = landSaleSchema.parse(r.body);

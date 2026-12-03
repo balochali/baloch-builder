@@ -66,6 +66,53 @@ function Field({
     </label>
   );
 }
+type CompanyAccount = { code: string; name: string; kind: "bank" | "cash"; isActive: boolean };
+/** Main Bank and Cash, plus any other business cash or bank account. */
+export function DepositSelect({
+  label,
+  value,
+  onChange,
+}: {
+  label: string;
+  value: string;
+  onChange: (v: string) => void;
+}) {
+  const [accounts, setAccounts] = useState<CompanyAccount[]>([]);
+  useEffect(() => {
+    let live = true;
+    api<CompanyAccount[]>("money-accounts?book=company")
+      .then((rows) => {
+        if (live) setAccounts(rows.filter((a) => a.isActive && !["1000", "1010"].includes(a.code)));
+      })
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, []);
+  return (
+    <label>
+      {label}
+      <select value={value} onChange={(e) => onChange(e.target.value)}>
+        <option value="bank">Bank</option>
+        <option value="cash">Cash</option>
+        {accounts.map((a) => (
+          <option key={a.code} value={a.code}>
+            {a.name} ({a.kind})
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+}
+/** Turns a DepositSelect value into the API fields. */
+export const depositFields = (value: string, field: "deposit" | "refund") =>
+  /^\d{4}$/.test(value)
+    ? field === "deposit"
+      ? { deposited_to: "bank", deposit_account: value }
+      : { refund_paid_from: "bank", refund_account: value }
+    : field === "deposit"
+      ? { deposited_to: value }
+      : { refund_paid_from: value };
 export function SalesDialog({
   title,
   close,
@@ -525,7 +572,11 @@ export function ReceivePayment({
         return "bank_transfer";
       }
     }),
-    [bank, setBank] = useState(payment?.deposited_to ?? "bank"),
+    [bank, setBank] = useState<string>(
+      (payment as { deposit_account?: string | null } | undefined)?.deposit_account ??
+        payment?.deposited_to ??
+        "bank",
+    ),
     [reference, setReference] = useState(payment?.reference ?? ""),
     [notes, setNotes] = useState(payment?.notes ?? ""),
     [error, setError] = useState(""),
@@ -555,13 +606,7 @@ export function ReceivePayment({
             ))}
           </select>
         </label>
-        <label>
-          Deposited to
-          <select value={bank} onChange={(e) => setBank(e.target.value as "bank" | "cash")}>
-            <option value="bank">Bank</option>
-            <option value="cash">Cash</option>
-          </select>
-        </label>
+        <DepositSelect label="Deposited to" value={bank} onChange={setBank} />
         <Field label="Reference" value={reference} onChange={setReference} />
         <Field label="Notes" value={notes} onChange={setNotes} />
       </div>
@@ -580,7 +625,7 @@ export function ReceivePayment({
                 received_on: date,
                 amount,
                 method,
-                deposited_to: bank,
+                ...depositFields(bank, "deposit"),
                 reference,
                 notes,
                 expectedVoucherId: payment?.voucher_id,
@@ -1459,13 +1504,7 @@ export function Sales({ id, manage }: { id: string; manage: boolean }) {
             <>
               <MoneyInput label="Refund amount" value={refund} onChange={setRefund} />
               <MoneyInput label="Amount retained" value={forfeit} onChange={setForfeit} />
-              <label>
-                Refund paid from
-                <select value={paidFrom} onChange={(e) => setPaidFrom(e.target.value)}>
-                  <option value="bank">Bank</option>
-                  <option value="cash">Cash</option>
-                </select>
-              </label>
+              <DepositSelect label="Refund paid from" value={paidFrom} onChange={setPaidFrom} />
               <p>Difference: {whole((agreement?.received ?? 0) - refund - forfeit)}</p>
             </>
           )}
@@ -1527,7 +1566,7 @@ export function Sales({ id, manage }: { id: string; manage: boolean }) {
                         reason,
                         refund_amount: refund,
                         forfeited_amount: forfeit,
-                        refund_paid_from: paidFrom,
+                        ...depositFields(paidFrom, "refund"),
                         version: agreement.version,
                       }
                     : { date: actionDate, version: agreement.version, confirmZero },

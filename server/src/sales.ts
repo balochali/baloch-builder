@@ -17,6 +17,7 @@ import {
 import { audit } from "./db";
 import { accountingError as fail, postVoucher, voidVoucher } from "./journal";
 import { landAvailable } from "./land";
+import { accountBalance } from "./money";
 export async function lockSales(c: pg.PoolClient, projectId: string) {
   const p = (await c.query("SELECT id,details FROM projects WHERE id=$1 FOR UPDATE", [projectId]))
     .rows[0];
@@ -50,7 +51,7 @@ export async function readSales(c: Pick<pg.PoolClient, "query">, projectId: stri
   ).rows;
   const payments = (
     await c.query(
-      `SELECT p.*,p.received_on::text,coalesce((SELECT sum(l.debit) FROM journal_lines l JOIN journal_vouchers v ON v.id=l.voucher_id WHERE v.id=p.voucher_id AND v.status='posted' AND v.reversal_of IS NULL AND l.account_code IN ('1000','1010')),0) AS journal_amount FROM sale_payments p JOIN sale_agreements a ON a.id=p.agreement_id WHERE a.project_id=$1 ORDER BY p.created_at`,
+      `SELECT p.*,p.received_on::text,coalesce((SELECT sum(l.debit) FROM journal_lines l JOIN journal_vouchers v ON v.id=l.voucher_id WHERE v.id=p.voucher_id AND v.status='posted' AND v.reversal_of IS NULL AND l.account_code IN (SELECT code FROM money_accounts)),0) AS journal_amount FROM sale_payments p JOIN sale_agreements a ON a.id=p.agreement_id WHERE a.project_id=$1 ORDER BY p.created_at`,
       [projectId],
     )
   ).rows;
@@ -313,17 +314,19 @@ export async function saveSalePayment(
     throw fail("Payment date must be on or after the sale and handover dates.");
   if (d.installment_id && !a.schedule.some((s) => s.id === d.installment_id))
     throw fail("Choose a payment plan row from this sale.");
+  const target = await saleAccount(c, d.deposit_account);
+  if (target) d.deposited_to = target.kind;
   const id = randomUUID();
   const voucher = await postVoucher(c, {
     date: d.received_on,
     projectId,
     narration: `Payment received from ${a.customer_name}`,
     source: { module: "sale_payment", refId: id },
-    lines: salesPosting("payment", a, d.amount, d.deposited_to),
+    lines: salesPosting("payment", a, d.amount, target?.code ?? d.deposited_to),
   });
   const result = (
     await c.query(
-      "INSERT INTO sale_payments(id,agreement_id,received_on,amount,method,reference,deposited_to,notes,installment_id,voucher_id,after_handover) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) RETURNING id,receipt_no,voucher_id",
+      "INSERT INTO sale_payments(id,agreement_id,received_on,amount,method,reference,deposited_to,notes,installment_id,voucher_id,after_handover,deposit_account) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12) RETURNING id,receipt_no,voucher_id",
       [
         id,
         a.id,
@@ -336,6 +339,7 @@ export async function saveSalePayment(
         d.installment_id ?? null,
         voucher,
         !!a.handover_date,
+        target?.code ?? null,
       ],
     )
   ).rows[0];
@@ -393,6 +397,18 @@ export async function handoverSale(
   await record(c, undo ? "handover.voided" : "sale.handed_over", id);
   return { id };
 }
+/** A chosen business cash or bank account for a sale receipt or refund. */
+async function saleAccount(c: pg.PoolClient, code?: string) {
+  if (!code) return null;
+  const row = (
+    await c.query(
+      "SELECT a.code,a.name,m.kind FROM accounts a JOIN money_accounts m ON m.code=a.code WHERE a.code=$1 AND a.is_active AND a.book='company'",
+      [code],
+    )
+  ).rows[0];
+  if (!row) throw fail("Choose an active business cash or bank account.");
+  return row as { code: string; name: string; kind: "bank" | "cash" };
+}
 export async function cancelSale(c: pg.PoolClient, projectId: string, id: string, input: unknown) {
   await lockSales(c, projectId);
   const d = saleCancelSchema.parse(input);
@@ -412,9 +428,16 @@ export async function cancelSale(c: pg.PoolClient, projectId: string, id: string
     throw fail("Cancellation cannot be before the sale or a recorded payment.");
   if (BigInt(d.refund_amount) + BigInt(d.forfeited_amount) !== BigInt(a.received))
     throw fail("Refund plus retained amount must equal the money received.");
-  const available = await landAvailable(c, projectId);
-  if (d.refund_amount > available[d.refund_paid_from])
-    throw fail(`There is not enough money in ${d.refund_paid_from} for this refund.`, 409);
+  const refundAccount = await saleAccount(c, d.refund_account);
+  if (refundAccount) {
+    d.refund_paid_from = refundAccount.kind;
+    if (d.refund_amount > (await accountBalance(c, refundAccount.code)))
+      throw fail(`There is not enough money in ${refundAccount.name} for this refund.`, 409);
+  } else {
+    const available = await landAvailable(c, projectId);
+    if (d.refund_amount > available[d.refund_paid_from])
+      throw fail(`There is not enough money in ${d.refund_paid_from} for this refund.`, 409);
+  }
   let voucher: string | null = null;
   if (a.received)
     voucher = await postVoucher(c, {
@@ -422,10 +445,16 @@ export async function cancelSale(c: pg.PoolClient, projectId: string, id: string
       projectId,
       narration: `Sale cancelled: ${d.reason}`,
       source: { module: "sale_cancel", refId: id },
-      lines: salesPosting("cancel", a, d.refund_amount, d.refund_paid_from, d.forfeited_amount),
+      lines: salesPosting(
+        "cancel",
+        a,
+        d.refund_amount,
+        refundAccount?.code ?? d.refund_paid_from,
+        d.forfeited_amount,
+      ),
     });
   await c.query(
-    "INSERT INTO sale_cancellations(agreement_id,cancelled_on,reason,refund_amount,forfeited_amount,refund_paid_from,refund_voucher_id) VALUES($1,$2,$3,$4,$5,$6,$7)",
+    "INSERT INTO sale_cancellations(agreement_id,cancelled_on,reason,refund_amount,forfeited_amount,refund_paid_from,refund_voucher_id,refund_account) VALUES($1,$2,$3,$4,$5,$6,$7,$8)",
     [
       id,
       d.cancelled_on,
@@ -434,6 +463,7 @@ export async function cancelSale(c: pg.PoolClient, projectId: string, id: string
       d.forfeited_amount,
       d.refund_paid_from,
       voucher,
+      refundAccount?.code ?? null,
     ],
   );
   await c.query("SELECT transition_sale($1,$2,'cancel',$3,$4)", [

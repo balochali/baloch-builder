@@ -148,10 +148,12 @@ export const navigation = [
         to: "/settings",
         label: "Settings",
         icon: Settings,
-        permission: "settings",
+        permission: "projects",
         tabs: [
           { label: "Profile", slug: "profile" },
           { label: "Password", slug: "password" },
+          { label: "Users", slug: "users" },
+          { label: "Closing", slug: "closing" },
           { label: "Backup", slug: "backup" },
           { label: "Preferences", slug: "preferences" },
         ],

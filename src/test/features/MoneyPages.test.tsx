@@ -22,6 +22,7 @@ const responses: [RegExp, unknown][] = [
     },
   ],
   [/\/api\/entries/, []],
+  [/\/api\/dashboard$/, { finance: true, money: { bank: 0, cash: 0 }, projects: [] }],
   [
     /money-accounts/,
     [

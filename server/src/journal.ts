@@ -73,10 +73,15 @@ export async function voidVoucher(client: pg.PoolClient, id: string, reason: str
     rows.map((row) => ({ ...row, debit: Number(row.debit), credit: Number(row.credit) })),
   );
   await client.query("UPDATE journal_vouchers SET status='void' WHERE id=$1", [id]);
+  // A voucher inside a closed period is reversed on today's date instead.
+  const lock = (
+    await client.query("SELECT lock_date::text AS lock FROM accounting_settings WHERE singleton")
+  ).rows[0]?.lock as string | null | undefined;
+  const date = lock && voucher.date <= lock ? new Date().toLocaleDateString("en-CA") : voucher.date;
   return writeVoucher(
     client,
     {
-      date: voucher.date,
+      date,
       projectId: voucher.project_id,
       narration: `Reversal: ${voucher.narration} (${reason})`,
       source: voucher.source,

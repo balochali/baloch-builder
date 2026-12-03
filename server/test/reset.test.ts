@@ -15,7 +15,7 @@ it("keeps authenticated identity and removes business endpoints", async () => {
     const identity = await app.inject({ url: "/api/me", headers: { cookie: "session=test" } });
     expect(identity.statusCode).toBe(200);
     expect(identity.json().role).toBe("admin");
-    for (const route of ["vouchers", "settings", "cost-heads", "users"]) {
+    for (const route of ["vouchers", "settings", "cost-heads"]) {
       expect(
         (await app.inject({ url: `/api/${route}`, headers: { cookie: "session=test" } }))
           .statusCode,
