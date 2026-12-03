@@ -17,6 +17,7 @@ import { navigation } from "@/app/navigation";
 import "@/features/projects/sales.css";
 import "@/features/projects/projects.css";
 import "./money.css";
+import { PageHero, type HeroArt } from "@/components/PageHero";
 
 export const today = () => new Date().toLocaleDateString("en-CA");
 export const pkr = (n: number) =>
@@ -62,21 +63,25 @@ export function PageHeader({
   title,
   description,
   action,
+  art,
+  icon,
 }: {
   eyebrow: string;
   title: string;
   description: string;
   action?: ReactNode;
+  art?: HeroArt;
+  icon?: ReactNode;
 }) {
   return (
-    <header className="projects-heading">
-      <div>
-        <span className="projects-eyebrow">{eyebrow}</span>
-        <h1>{title}</h1>
-        <p>{description}</p>
-      </div>
-      {action && <div className="money-header-actions">{action}</div>}
-    </header>
+    <PageHero
+      eyebrow={eyebrow}
+      icon={icon}
+      title={title}
+      description={description}
+      actions={action}
+      art={art}
+    />
   );
 }
 

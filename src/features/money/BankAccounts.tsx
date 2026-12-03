@@ -1,3 +1,4 @@
+import { Landmark } from "lucide-react";
 import { useState } from "react";
 import { can, type Book, type MoneyAccount, type Role } from "@baloch/shared";
 import { api } from "@/data/api";
@@ -286,8 +287,10 @@ export function BankAccounts({
     <section className="builder-projects money-page">
       <PageHeader
         eyebrow="MONEY"
+        icon={<Landmark size={16} />}
+        art="money"
         title="Bank Accounts"
-        description="Business and personal cash and bank accounts, with balances from the journal."
+        description="Your business and personal bank and cash accounts, with today's balances."
       />
       <SectionTabs to="/bank" />
       {tab === "builder" && <AccountsTab key="company" book="company" write={write} />}

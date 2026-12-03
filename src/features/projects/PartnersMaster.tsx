@@ -1,3 +1,6 @@
+import type { ReactNode } from "react";
+import { PageHero } from "@/components/PageHero";
+import { Users } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
 import { Link, useParams } from "react-router-dom";
 import {
@@ -155,7 +158,7 @@ type PartnerListRow = MasterPartner & {
   pending?: number | null;
   projectCount?: number;
 };
-export function PartnersMaster({ role }: { role: Role }) {
+export function PartnersMaster({ role, tabs }: { role: Role; tabs?: ReactNode }) {
   const { partnerId } = useParams();
   const [partners, setPartners] = useState<PartnerListRow[]>();
   const [detail, setDetail] = useState<PartnerDetail>();
@@ -215,20 +218,29 @@ export function PartnersMaster({ role }: { role: Role }) {
           ← Partners
         </Link>
       )}
-      <header className="projects-heading">
-        <div>
-          <span className="projects-eyebrow">PROJECT FUNDING</span>
-          <h1>{partnerId ? (detail?.partner.name ?? "Partner") : "Partners"}</h1>
-        </div>
-        {manage && (partnerId ? detail : partners?.length) && (
-          <button
-            className="projects-primary"
-            onClick={() => setEdit(partnerId ? detail?.partner : null)}
-          >
-            {partnerId ? "Edit partner" : "Add partner"}
-          </button>
-        )}
-      </header>
+      <PageHero
+        art="people"
+        icon={<Users size={16} />}
+        eyebrow="Project funding"
+        title={partnerId ? (detail?.partner.name ?? "Partner") : "Partners"}
+        description={
+          partnerId
+            ? "This partner's money in, profit share and statement."
+            : "Everyone who puts money or land into your projects."
+        }
+        actions={
+          manage &&
+          (partnerId ? detail : partners?.length) && (
+            <button
+              className="projects-primary"
+              onClick={() => setEdit(partnerId ? detail?.partner : null)}
+            >
+              {partnerId ? "Edit partner" : "Add partner"}
+            </button>
+          )
+        }
+      />
+      {!partnerId && tabs}
       {error && (
         <p role="alert" className="project-save-error">
           {error}

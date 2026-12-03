@@ -1,3 +1,4 @@
+import { Users } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import type { JournalRow, Role } from "@baloch/shared";
@@ -152,18 +153,13 @@ export function PartnersSection({ role, tab }: { role: Role; tab: PartnersTab })
     tab === "investments" || tab === "profit-share" ? "partners/summary" : null,
   );
   if (tab === "partner-list")
-    return (
-      <>
-        <div className="builder-projects money-page" style={{ paddingBottom: 0 }}>
-          <SectionTabs to="/partners" />
-        </div>
-        <PartnersMaster role={role} />
-      </>
-    );
+    return <PartnersMaster role={role} tabs={<SectionTabs to="/partners" />} />;
   return (
     <section className="builder-projects money-page">
       <PageHeader
         eyebrow="PROJECT FUNDING"
+        icon={<Users size={16} />}
+        art="people"
         title="Partners"
         description="Capital, profit share and statements for every partner."
       />

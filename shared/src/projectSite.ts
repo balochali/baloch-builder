@@ -1,5 +1,6 @@
 import { z } from "zod";
-export const parcelUnits = ["Marla", "Kanal", "Sq ft", "Sq yard", "Acre"] as const;
+import { landUnits, marlaSizes } from "./area";
+export const parcelUnits = landUnits;
 export const parcelStages = [
   "Identified",
   "Under negotiation",
@@ -50,7 +51,14 @@ export const parcelSchema = z
         (value) => !value || z.string().url().safeParse(value).success,
         "Enter a valid map link",
       ),
-    area: z.object({ value: area.positive(), unit: z.enum(parcelUnits) }),
+    area: z.object({
+      value: area.positive(),
+      unit: z.enum(parcelUnits),
+      marlaSqft: z
+        .number()
+        .refine((n) => (marlaSizes as readonly number[]).includes(n), "Choose a marla size")
+        .optional(),
+    }),
     acquisitionType: z.enum(["purchase", "partner_contribution"]),
     sellerPartyId: id.optional(),
     contributingPartnerId: id.optional(),

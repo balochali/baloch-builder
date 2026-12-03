@@ -1,5 +1,5 @@
 import { MemoryRouter } from "react-router-dom";
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
 import {
   emptyBasics,
@@ -11,6 +11,8 @@ import {
 import { ProjectBuilding } from "@/features/projects/ProjectBuilding";
 import { ProjectLand } from "@/features/projects/ProjectLand";
 import { totalLandArea } from "@/features/projects/projectSite";
+import { useAreaStore } from "@/stores/areaStore";
+import { defaultAreaSettings } from "@baloch/shared";
 import { api } from "@/data/api";
 
 vi.mock("@/data/api", () => ({ api: vi.fn() }));
@@ -42,24 +44,31 @@ function parcel(id: string, acquisitionType: LandParcel["acquisitionType"]): Lan
   };
 }
 
-it("sums purchased and contributed parcels and changes the display unit", () => {
+it("sums parcels and shows land in the company land unit", () => {
   const parcels = [parcel("Plot 1", "purchase"), parcel("Plot 2", "partner_contribution")];
   expect(totalLandArea(parcels, "Marla")).toBe(40);
   expect(totalLandArea(parcels, "Sq ft")).toBe(10890);
   expect(totalLandArea(parcels, "Sq yard")).toBe(1210);
   expect(totalLandArea(parcels, "Acre")).toBe(0.25);
   render(
-    <MemoryRouter><ProjectLand
-      project={project}
-      site={{ parcels, building: emptyBuilding(project.name), partners: [], sellers: [] }}
-      manage={false}
-      ledger={false}
-      onSite={vi.fn()}
-    /></MemoryRouter>,
+    <MemoryRouter>
+      <ProjectLand
+        project={project}
+        site={{ parcels, building: emptyBuilding(project.name), partners: [], sellers: [] }}
+        manage={false}
+        ledger={false}
+        onSite={vi.fn()}
+      />
+    </MemoryRouter>,
   );
-  expect(screen.getByText("40 Marla")).toBeInTheDocument();
-  fireEvent.change(screen.getByLabelText("Display unit"), { target: { value: "Kanal" } });
-  expect(screen.getByText("2 Kanal")).toBeInTheDocument();
+  expect(screen.getByText("1,210 sq yd (10,890 sq ft)")).toBeInTheDocument();
+  expect(screen.getAllByText("1 Kanal = 605 sq yd")).toHaveLength(2);
+  expect(screen.queryByLabelText("Display unit")).not.toBeInTheDocument();
+  act(() => useAreaStore.setState({ settings: { landUnit: "Marla", marlaSqft: 225 } }));
+  // Old plots keep the 272.25 sq ft marla they were saved with.
+  expect(screen.getByText("2 Kanal 8.4 Marla (10,890 sq ft)")).toBeInTheDocument();
+  expect(screen.getAllByText("1 Kanal (5,445 sq ft)")).toHaveLength(2);
+  act(() => useAreaStore.setState({ settings: defaultAreaSettings }));
 });
 
 it("pastes unit types, calculates the building summary and previews sync before writing", async () => {

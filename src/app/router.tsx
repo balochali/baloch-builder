@@ -1,3 +1,4 @@
+import { useAreaStore } from "@/stores/areaStore";
 import { FirstRunSetup } from "@/features/auth/FirstRunSetup";
 import { AddEntry } from "@/features/money/AddEntry";
 import { BankAccounts } from "@/features/money/BankAccounts";
@@ -33,6 +34,10 @@ function ServerRouter() {
     setUser(null);
     setSessionError("Your workspace was locked. Please sign in again.");
   });
+  const userId = user?.id;
+  useEffect(() => {
+    if (userId) void useAreaStore.getState().load();
+  }, [userId]);
   useEffect(() => {
     let active = true;
     const expire = () => {

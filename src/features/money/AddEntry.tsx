@@ -1,3 +1,4 @@
+import { PlusCircle } from "lucide-react";
 import { useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { can, entryKindLabels, type EntryKind, type Role } from "@baloch/shared";
@@ -30,8 +31,10 @@ export function AddEntry({ role }: { role: Role }) {
     <section className="builder-projects money-page">
       <PageHeader
         eyebrow="MONEY"
+        icon={<PlusCircle size={16} />}
+        art="ledger"
         title="Add Entry"
-        description="Record day-to-day money. Every entry posts a balanced voucher to the ledger."
+        description="Record money paid, received or moved. Each entry is saved straight to the ledger."
       />
       {write && (
         <div className="money-card">

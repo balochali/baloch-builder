@@ -1,3 +1,4 @@
+import { Contact } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { can, type PartyBalance, type Role } from "@baloch/shared";
@@ -150,9 +151,11 @@ export function Parties({ role, tab }: { role: Role; tab: Tab }) {
   return (
     <section className="builder-projects money-page">
       <PageHeader
-        eyebrow="PARTIES"
+        eyebrow="PEOPLE YOU DEAL WITH"
+        icon={<Contact size={16} />}
+        art="people"
         title="Parties"
-        description="Clients, suppliers and contractors with balances from the journal."
+        description="Clients, suppliers and contractors, and how much each one owes or is owed."
         action={
           <Link className="projects-secondary" to="/add-entry?type=bill">
             Record a bill

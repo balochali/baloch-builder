@@ -1,3 +1,5 @@
+import { BookOpen } from "lucide-react";
+import { PageHero } from "@/components/PageHero";
 import { useEffect, useState, type ReactNode } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import type { JournalRow } from "@baloch/shared";
@@ -124,6 +126,13 @@ export function GlobalLedger() {
   }, []);
   return (
     <section className="builder-projects">
+      <PageHero
+        art="ledger"
+        icon={<BookOpen size={16} />}
+        eyebrow="Money"
+        title="Ledger"
+        description="Every saved entry in date order, with running balances."
+      />
       {lines ? (
         <LedgerGrid key={params.toString()} lines={lines} />
       ) : (

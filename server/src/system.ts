@@ -1,7 +1,13 @@
 import argon2 from "argon2";
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import { z } from "zod";
-import { agreementStatus, can, roles } from "@baloch/shared";
+import {
+  agreementStatus,
+  areaSettingsSchema,
+  can,
+  defaultAreaSettings,
+  roles,
+} from "@baloch/shared";
 import { audit, pool, transaction } from "./db";
 import { accountingError as fail } from "./journal";
 import { readSales } from "./sales";
@@ -179,6 +185,28 @@ export function registerSystem(app: FastifyInstance) {
       );
       await audit(actorId(r), "period.lock_changed", "accounting_settings", null, { lockDate }, c);
       return { lockDate };
+    });
+  });
+
+  // ----- Area units -----
+  const readArea = async () => {
+    const row = (
+      await pool.query(
+        'SELECT land_unit AS "landUnit",marla_sqft::float8 AS "marlaSqft" FROM accounting_settings WHERE singleton',
+      )
+    ).rows[0];
+    return row ? areaSettingsSchema.parse(row) : defaultAreaSettings;
+  };
+  app.get("/api/settings/area", async () => readArea());
+  app.put("/api/settings/area", { config: { permission: "settings" } }, async (r) => {
+    const d = areaSettingsSchema.parse(r.body);
+    return transaction(actorId(r), async (c) => {
+      await c.query(
+        "UPDATE accounting_settings SET land_unit=$1,marla_sqft=$2,updated_by=$3,updated_at=now() WHERE singleton",
+        [d.landUnit, d.marlaSqft, actorId(r)],
+      );
+      await audit(actorId(r), "settings.area_changed", "accounting_settings", null, d, c);
+      return d;
     });
   });
 

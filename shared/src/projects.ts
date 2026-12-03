@@ -7,9 +7,10 @@ export const projectTypes = [
   "Mixed use",
 ] as const;
 export const projectStatuses = ["Planning", "Under construction", "Completed", "On hold"] as const;
-export const areaUnits = ["Marla", "Kanal", "Sq ft", "Acre"] as const;
+export { landUnits as areaUnits } from "./area";
+import { landUnits } from "./area";
 const amount = z.number().finite().nonnegative().max(1e15);
-export const areaSchema = z.object({ value: amount, unit: z.enum(areaUnits) });
+export const areaSchema = z.object({ value: amount, unit: z.enum(landUnits) });
 export const partnerSchema = z.object({
   partnerId: z.string().uuid(),
   name: z.string().trim().min(1).max(120),

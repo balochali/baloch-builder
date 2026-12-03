@@ -8,7 +8,9 @@ import { whole } from "@/components/grid/DataGrid";
 import { calculateFeasibility } from "./feasibilityCalc";
 import { balance, partnerTotals, validLines } from "./fundingView";
 import type { FundingData } from "./MoneyEntryForm";
-import { totalLandArea, type SiteData } from "./projectSite";
+import { totalLandSqft, type SiteData } from "./projectSite";
+import { formatLand } from "@baloch/shared";
+import { useAreaSettings } from "@/stores/areaStore";
 import { friendlyError } from "./Sales";
 export function ProjectOverview({
   project,
@@ -19,6 +21,7 @@ export function ProjectOverview({
   site?: SiteData;
   ledger: boolean;
 }) {
+  const areaSettings = useAreaSettings();
   const [data, setData] = useState<{ land: LandSheet; sales: SalesSheet; funding: FundingData }>(),
     [error, setError] = useState("");
   useEffect(() => {
@@ -91,7 +94,7 @@ export function ProjectOverview({
       caption: (
         <>
           {site?.parcels.length ?? 0} parcels ·{" "}
-          {whole(site ? totalLandArea(site.parcels, "Sq ft") : 0)} sq ft
+          {formatLand(site ? totalLandSqft(site.parcels) : 0, areaSettings)}
           <br />
           Paid {money(data.land.totals.totalPaid)} · Remaining {money(data.land.totals.remaining)}
         </>

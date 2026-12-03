@@ -1,3 +1,4 @@
+import { PageHero } from "@/components/PageHero";
 import { ProjectOverview, BuildingSalesSummary } from "./ProjectOverview";
 import { Sales } from "./Sales";
 import { ProjectFunding } from "./ProjectFunding";
@@ -95,21 +96,24 @@ export function ProjectDetail({ role }: { role: Role }) {
         !error && <p role="status">Loading project...</p>
       ) : (
         <>
-          <header className="projects-heading project-detail-header">
-            <div>
-              <span className="projects-eyebrow">{project.id}</span>
-              <h1>{project.name}</h1>
-              <span className="project-status">
-                {project.status}
-                {project.draft ? " / Draft" : ""}
-              </span>
-            </div>
-            {manage && (
-              <button className="projects-primary" onClick={() => setEdit(true)}>
-                {project.draft ? "Resume setup" : "Edit"}
-              </button>
-            )}
-          </header>
+          <PageHero
+            art="building"
+            icon={<Building2 size={16} />}
+            eyebrow={`Project ${project.id}${project.city ? " · " + project.city : ""}`}
+            title={project.name}
+            actions={
+              manage && (
+                <button className="projects-primary" onClick={() => setEdit(true)}>
+                  {project.draft ? "Resume setup" : "Edit project"}
+                </button>
+              )
+            }
+          >
+            <span className="project-status">
+              {project.status}
+              {project.draft ? " / Draft" : ""}
+            </span>
+          </PageHero>
           <nav className="project-detail-tabs" aria-label="Project sections">
             {sections.map((item) => (
               <NavLink

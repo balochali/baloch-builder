@@ -3,10 +3,13 @@ import { LandFinancePanel, LandEntryModal, useLandSheet } from "./LandFinance";
 import { PartnerEditor } from "./PartnersMaster";
 import { useState, type FormEvent } from "react";
 import { Plus, MapPin, FileText } from "lucide-react";
+import { AreaInput } from "@/components/AreaInput";
+import { useAreaSettings } from "@/stores/areaStore";
 import {
   parcelSchema,
   parcelStages,
-  parcelUnits,
+  formatLand,
+  formatParcelArea,
   type LandParcel,
   type Project,
   type SiteParty,
@@ -14,13 +17,7 @@ import {
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { api } from "@/data/api";
-import {
-  areaNumber,
-  encodeAttachments,
-  totalLandArea,
-  type AreaUnit,
-  type SiteData,
-} from "./projectSite";
+import { encodeAttachments, totalLandSqft, type SiteData } from "./projectSite";
 
 function QuickAdd({
   id,
@@ -120,7 +117,7 @@ export function ProjectLand({
   ledger?: boolean;
   onSite: (update: (site: SiteData) => SiteData) => void;
 }) {
-  const [unit, setUnit] = useState<AreaUnit>("Marla");
+  const areaSettings = useAreaSettings();
   const [editing, setEditing] = useState<LandParcel | null>();
   const [acquisition, setAcquisition] = useState<"purchase" | "partner_contribution">("purchase");
   const [seller, setSeller] = useState("");
@@ -149,7 +146,11 @@ export function ProjectLand({
       name: value("name"),
       address: value("address"),
       mapLink: value("mapLink"),
-      area: { value: Number(value("area")), unit: value("unit") },
+      area: {
+        value: Number(value("area")),
+        unit: value("unit"),
+        ...(value("marlaSqft") ? { marlaSqft: Number(value("marlaSqft")) } : {}),
+      },
       acquisitionType: acquisition,
       sellerPartyId: acquisition === "purchase" ? seller || undefined : undefined,
       contributingPartnerId:
@@ -254,6 +255,16 @@ export function ProjectLand({
           </button>
         )}
       </div>
+      <dl className="feasibility-metrics">
+        <div>
+          <dt>Number of parcels</dt>
+          <dd>{site.parcels.length}</dd>
+        </div>
+        <div>
+          <dt>Total land area</dt>
+          <dd>{formatLand(totalLandSqft(site.parcels), areaSettings)}</dd>
+        </div>
+      </dl>
       {ledger && finance.error && <p role="alert">{finance.error}</p>}
       {ledger && finance.sheet && (
         <LandFinancePanel
@@ -263,26 +274,6 @@ export function ProjectLand({
           refresh={finance.refresh}
         />
       )}
-      <dl className="feasibility-metrics">
-        <div>
-          <dt>Number of parcels</dt>
-          <dd>{site.parcels.length}</dd>
-        </div>
-        <div>
-          <dt>Total land area</dt>
-          <dd>
-            {areaNumber(totalLandArea(site.parcels, unit))} {unit}
-          </dd>
-        </div>
-      </dl>
-      <label className="site-unit-select">
-        Display unit
-        <select value={unit} onChange={(e) => setUnit(e.target.value as AreaUnit)}>
-          {parcelUnits.map((u) => (
-            <option key={u}>{u}</option>
-          ))}
-        </select>
-      </label>
       {editing === undefined && error && (
         <p role="alert" className="project-save-error">
           {error}
@@ -317,9 +308,7 @@ export function ProjectLand({
             <dl className="project-info">
               <div>
                 <dt>Area</dt>
-                <dd>
-                  {areaNumber(parcel.area.value)} {parcel.area.unit}
-                </dd>
+                <dd>{formatParcelArea(parcel.area, areaSettings)}</dd>
               </div>
               <div>
                 <dt>Location</dt>
@@ -428,25 +417,7 @@ export function ProjectLand({
                     placeholder="https://"
                   />
                 </label>
-                <label>
-                  Area
-                  <Input
-                    name="area"
-                    type="number"
-                    min="0.000001"
-                    step="any"
-                    defaultValue={editing?.area.value}
-                    required
-                  />
-                </label>
-                <label>
-                  Unit
-                  <select name="unit" defaultValue={editing?.area.unit ?? "Marla"}>
-                    {parcelUnits.map((u) => (
-                      <option key={u}>{u}</option>
-                    ))}
-                  </select>
-                </label>
+                <AreaInput key={editing?.id ?? "new"} initial={editing?.area} required />
                 <label>
                   Acquisition type
                   <select

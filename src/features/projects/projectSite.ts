@@ -1,23 +1,24 @@
-import type { LandParcel, SiteBuilding, SiteParty, SitePartner } from "@baloch/shared";
-export const squareFeetPerUnit = {
-  Marla: 272.25,
-  Kanal: 20 * 272.25,
-  "Sq ft": 1,
-  "Sq yard": 9,
-  Acre: 43560,
-};
-export type AreaUnit = keyof typeof squareFeetPerUnit;
+import {
+  areaToSqft,
+  sqftTo,
+  type LandParcel,
+  type LandUnit,
+  type SiteBuilding,
+  type SiteParty,
+  type SitePartner,
+} from "@baloch/shared";
 export type SiteData = {
   parcels: LandParcel[];
   sellers: SiteParty[];
   partners: SitePartner[];
   building: SiteBuilding;
 };
-export function totalLandArea(parcels: LandParcel[], unit: AreaUnit) {
-  return (
-    parcels.reduce((sum, p) => sum + p.area.value * squareFeetPerUnit[p.area.unit], 0) /
-    squareFeetPerUnit[unit]
-  );
+/** All plots added together, in square feet, each with the marla size it was saved with. */
+export function totalLandSqft(parcels: LandParcel[]) {
+  return parcels.reduce((sum, p) => sum + areaToSqft(p.area), 0);
+}
+export function totalLandArea(parcels: LandParcel[], unit: LandUnit, marlaSqft?: number) {
+  return sqftTo(totalLandSqft(parcels), unit, marlaSqft);
 }
 export const areaNumber = (n: number) => n.toLocaleString("en-PK", { maximumFractionDigits: 2 });
 export async function encodeAttachments(files: File[]) {

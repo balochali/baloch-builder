@@ -1,5 +1,16 @@
+import { Settings as SettingsIcon } from "lucide-react";
 import { useState } from "react";
-import { can, roles, type Role } from "@baloch/shared";
+import {
+  can,
+  conversionLine,
+  formatLand,
+  landUnits,
+  roles,
+  type AreaSettings,
+  type LandUnit,
+  type Role,
+} from "@baloch/shared";
+import { useAreaSettings, useAreaStore } from "@/stores/areaStore";
 import { api } from "@/data/api";
 import { ChangePassword } from "@/features/auth/ChangePassword";
 import { DesktopData } from "./DesktopData";
@@ -253,6 +264,65 @@ function Closing({ allowed }: { allowed: boolean }) {
   );
 }
 
+function AreaUnits({ admin }: { admin: boolean }) {
+  const saved = useAreaSettings();
+  const save = useAreaStore((st) => st.save);
+  const [form, setForm] = useState<AreaSettings>();
+  const [status, setStatus] = useState("");
+  const f = form ?? saved;
+  const example = 20 * f.marlaSqft;
+  return (
+    <form
+      className="money-card money-form money-report"
+      onSubmit={async (e) => {
+        e.preventDefault();
+        try {
+          await save(f);
+          setForm(undefined);
+          setStatus("Area units saved.");
+        } catch (err) {
+          setStatus(friendlyError(err));
+        }
+      }}
+    >
+      <h2>Area units</h2>
+      <p className="money-hint">
+        Land is shown in this unit everywhere, with square feet beside it. Flats and shops are
+        always measured in square feet.
+      </p>
+      <fieldset disabled={!admin} className="sales-fields">
+        <Select
+          label="Land unit"
+          value={f.landUnit}
+          onChange={(v) => setForm({ ...f, landUnit: v as LandUnit })}
+        >
+          {landUnits.map((u) => (
+            <option key={u} value={u}>
+              {u === "Sq yard" ? "Square yards (sq yd)" : u === "Sq ft" ? "Square feet (sq ft)" : u}
+            </option>
+          ))}
+        </Select>
+        <Select
+          label="Size of 1 Marla"
+          value={String(f.marlaSqft)}
+          onChange={(v) => setForm({ ...f, marlaSqft: Number(v) as AreaSettings["marlaSqft"] })}
+        >
+          <option value="225">225 sq ft (LDA, DHA and most societies)</option>
+          <option value="250">250 sq ft</option>
+          <option value="272.25">272.25 sq ft (old revenue marla)</option>
+        </Select>
+      </fieldset>
+      <p className="money-hint">
+        Example: with this marla size, 1 Kanal is {conversionLine(example, f.marlaSqft)}, and it is
+        shown as {formatLand(example, f)}. Plots already saved in Marla or Kanal keep the marla size
+        they were entered with.
+      </p>
+      {status && <p role="status">{status}</p>}
+      {admin && <button className="projects-primary">Save area units</button>}
+    </form>
+  );
+}
+
 function Preferences() {
   const { theme, setTheme } = useThemeStore();
   return (
@@ -285,8 +355,10 @@ export function Settings({ role, tab }: { role: Role; tab: SettingsTab }) {
     <section className="builder-projects money-page">
       <PageHeader
         eyebrow="SETUP"
+        icon={<SettingsIcon size={16} />}
+        art="settings"
         title="Settings"
-        description="Company, users, security and data."
+        description="Company details, users, passwords, closing the books and backups."
       />
       <SectionTabs to="/settings" />
       {tab === "profile" && <Profile admin={admin} />}
@@ -311,7 +383,12 @@ export function Settings({ role, tab }: { role: Role; tab: SettingsTab }) {
         ) : (
           <p role="alert">Only the administrator manages backups.</p>
         ))}
-      {tab === "preferences" && <Preferences />}
+      {tab === "preferences" && (
+        <>
+          <Preferences />
+          <AreaUnits admin={admin} />
+        </>
+      )}
     </section>
   );
 }
