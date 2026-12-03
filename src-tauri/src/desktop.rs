@@ -407,19 +407,21 @@ impl Runtime {
             .map_err(err)?;
         }
         self.check_stale_pid(&pgdata)?;
-        let mut c = hidden(self.bin("postgres"));
-        c.arg("-D")
+        // pg_ctl starts the server with a restricted token, so PostgreSQL also runs when the
+        // app itself is elevated (an administrator with UAC off, or a CI runner). postgres.exe
+        // stays in this process's kill-on-close job, so it still stops if the app dies.
+        let pg_log = self.data.join("logs/postgres.log");
+        let mut c = hidden(self.bin("pg_ctl"));
+        c.arg("start")
+            .arg("-D")
             .arg(&pgdata)
-            .args([
-                "-h",
-                "127.0.0.1",
-                "-p",
-                &self.pg_port.to_string(),
-                "-c",
-                "log_min_error_statement=panic",
-                "-c",
-                "log_statement=none",
-            ])
+            .arg("-l")
+            .arg(&pg_log)
+            .arg("-o")
+            .arg(format!(
+                "-h 127.0.0.1 -p {} -c log_min_error_statement=panic -c log_statement=none",
+                self.pg_port
+            ))
             .stdout(Stdio::piped())
             .stderr(Stdio::piped());
         let mut pg = self.job.spawn(&mut c)?;
@@ -448,6 +450,8 @@ impl Runtime {
             thread::sleep(Duration::from_millis(500));
         }
         if !ready {
+            let detail = fs::read_to_string(&pg_log).unwrap_or_default();
+            self.log.lock().unwrap().write(detail.as_bytes());
             return Err("PostgreSQL did not become ready; see logs/desktop.log".into());
         }
         self.operation("prepare", None)?;
