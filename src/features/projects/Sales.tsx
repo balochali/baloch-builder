@@ -889,6 +889,7 @@ export function Sales({ id, manage }: { id: string; manage: boolean }) {
       render: (u) => <button onClick={() => open(u.id)}>{u.unit_no}</button>,
     },
     { key: "category", label: "Type", value: (u) => u.category },
+    { key: "size", label: "Size (sq ft)", value: (u) => u.size_sqft, numeric: true, total: true },
     { key: "floor", label: "Floor", value: (u) => u.floor_label },
     {
       key: "status",
@@ -904,7 +905,6 @@ export function Sales({ id, manage }: { id: string; manage: boolean }) {
     { key: "total", label: "Total price", value: (u) => u.total, numeric: true, total: true },
     { key: "received", label: "Received", value: (u) => u.received, numeric: true, total: true },
     { key: "remaining", label: "Remaining", value: (u) => u.remaining, numeric: true, total: true },
-    { key: "size", label: "Size (sq ft)", value: (u) => u.size_sqft, numeric: true, total: true },
     {
       key: "list_price",
       label: "List price",

@@ -15,7 +15,9 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/compone
 import { api } from "@/data/api";
 import { FeasibilityGrid, numberCell, numericValue, type Cell } from "./FeasibilityGrid";
 import { formatPercent } from "./feasibilityFormat";
-import { areaNumber, totalLandArea, type SiteData } from "./projectSite";
+import { areaNumber, totalLandSqft, type SiteData } from "./projectSite";
+import { formatLand, formatParcelArea } from "@baloch/shared";
+import { useAreaSettings } from "@/stores/areaStore";
 
 type Floor = SiteBuilding["floors"][number];
 type Unit = SiteBuilding["units"][number];
@@ -111,6 +113,7 @@ export function ProjectBuilding({
   onSynced: () => void;
   feasibilityPending?: boolean;
 }) {
+  const areaSettings = useAreaSettings();
   const [building, setBuilding] = useState(site.building);
   const [status, setStatus] = useState("Saved");
   const [error, setError] = useState("");
@@ -220,9 +223,9 @@ export function ProjectBuilding({
     building.coveredAreaPerFloor *
       (building.floorsAboveGround + building.basements + Number(building.hasMezzanine));
   const land = site.parcels.length
-    ? `${areaNumber(totalLandArea(site.parcels, "Marla"))} Marla`
+    ? formatLand(totalLandSqft(site.parcels), areaSettings)
     : project.landArea
-      ? `${areaNumber(project.landArea.value)} ${project.landArea.unit}`
+      ? formatParcelArea(project.landArea, areaSettings)
       : "—";
   const display = (v: SyncValues) =>
     `${v.name} · ${v.count} units · ${areaNumber(v.area)} sq ft each`;

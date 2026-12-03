@@ -21,6 +21,7 @@ export function can(role: Role, permission: Permission): boolean {
   return (permissions[permission] as readonly string[]).includes(role);
 }
 
+export * from "./area";
 export * from "./projects";
 
 export * from "./feasibility";

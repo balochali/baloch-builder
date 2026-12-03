@@ -1,3 +1,5 @@
+import { areaToSqft, formatIn, formatParcelArea, type AreaValue } from "@baloch/shared";
+import { useAreaSettings } from "@/stores/areaStore";
 import { MapPin } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router-dom";
@@ -47,7 +49,7 @@ type Parcel = {
   projectType: string | null;
   hasBuilding: boolean;
   name: string;
-  area?: { value: number; unit: string };
+  area?: AreaValue;
   stage?: string;
   acquisitionType: string;
   acquired: boolean;
@@ -288,6 +290,7 @@ function SaleDetail({
 function LandList({ role }: { role: Role }) {
   const { data, error, refresh } = useApi<{ parcels: Parcel[]; finance: boolean }>("land/overview");
   const manage = can(role, "manageProjects");
+  const areaSettings = useAreaSettings();
   const options = useApi<EntryOptions>(data?.finance ? "entry-options" : null);
   const [selling, setSelling] = useState<Parcel>(),
     [viewing, setViewing] = useState<Parcel>(),
@@ -306,7 +309,11 @@ function LandList({ role }: { role: Role }) {
       value: (p) => p.projectName,
       render: (p) => <Link to={`/projects/${p.projectCode}/land`}>{p.projectName}</Link>,
     },
-    { key: "area", label: "Area", value: (p) => (p.area ? `${p.area.value} ${p.area.unit}` : "") },
+    {
+      key: "area",
+      label: "Area",
+      value: (p) => (p.area ? formatParcelArea(p.area, areaSettings) : ""),
+    },
     {
       key: "status",
       label: "Status",
@@ -361,6 +368,14 @@ function LandList({ role }: { role: Role }) {
       <div className="money-stats">
         <Stat label="Land parcels" value={data.parcels.length} />
         <Stat label="Held (acquired, unsold)" value={held.length} />
+        <Stat
+          label="Area held"
+          value={formatIn(
+            held.reduce((sum, p) => sum + (p.area ? areaToSqft(p.area) : 0), 0),
+            areaSettings.landUnit,
+            areaSettings.marlaSqft,
+          )}
+        />
         {data.finance && (
           <Stat label="Cost of land held" value={pkr(held.reduce((s, p) => s + p.cost, 0))} />
         )}

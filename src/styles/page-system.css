@@ -201,3 +201,20 @@
     display: none;
   }
 }
+
+/* Area input: the live conversion under the number and unit */
+.area-conversion {
+  grid-column: 1 / -1;
+  margin: -4px 0 4px;
+  padding: 9px 12px;
+  border: 1px dashed #cba85766;
+  border-radius: 10px;
+  background: #cba85710;
+  color: var(--foreground);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.area-conversion small {
+  color: var(--muted-foreground);
+  font-size: 12px;
+}

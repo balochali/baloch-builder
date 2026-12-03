@@ -2,7 +2,6 @@ import { createNamedPartner } from "./PartnersMaster";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Building2, Plus, X } from "lucide-react";
 import {
-  areaUnits,
   basicsSchema,
   budgetSchema,
   emptyBasics,
@@ -257,47 +256,6 @@ export function ProjectWizard({
                       value={basics.city}
                       onChange={(e) => setBasics({ ...basics, city: e.target.value })}
                     />
-                  </label>
-                  <label>
-                    Land area
-                    <Input
-                      type="number"
-                      min="0"
-                      step="any"
-                      value={basics.landArea?.value ?? ""}
-                      onChange={(e) =>
-                        setBasics({
-                          ...basics,
-                          landArea: e.target.value
-                            ? {
-                                value: Number(e.target.value),
-                                unit: basics.landArea?.unit ?? "Marla",
-                              }
-                            : null,
-                        })
-                      }
-                    />
-                  </label>
-                  <label>
-                    Unit
-                    <select
-                      disabled={!basics.landArea}
-                      value={basics.landArea?.unit ?? "Marla"}
-                      onChange={(e) => {
-                        if (basics.landArea)
-                          setBasics({
-                            ...basics,
-                            landArea: {
-                              ...basics.landArea,
-                              unit: e.target.value as (typeof areaUnits)[number],
-                            },
-                          });
-                      }}
-                    >
-                      {areaUnits.map((t) => (
-                        <option key={t}>{t}</option>
-                      ))}
-                    </select>
                   </label>
                   <label>
                     Start date
