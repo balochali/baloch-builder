@@ -153,14 +153,20 @@ export async function postFundingEntry(
 
 export function registerFunding(app: FastifyInstance) {
   app.get("/api/ledger", read, async () =>
-    journal((await pool.query(journalSelect + " ORDER BY v.date,v.created_at,v.id,l.id")).rows),
+    journal(
+      (
+        await pool.query(
+          journalSelect + " WHERE a.book='company' ORDER BY v.date,v.created_at,v.id,l.id",
+        )
+      ).rows,
+    ),
   );
   app.get("/api/accounts", accountsRead, async () =>
     (
       await pool.query(`SELECT a.code,a.name,a.class,a.is_system AS "isSystem",a.is_active AS "isActive",
  COALESCE(SUM(l.debit-l.credit) FILTER (WHERE ${active}),0) AS balance
  FROM accounts a LEFT JOIN journal_lines l ON a.code=l.account_code LEFT JOIN journal_vouchers v ON v.id=l.voucher_id
- GROUP BY a.code ORDER BY a.code`)
+ WHERE a.book='company' GROUP BY a.code ORDER BY a.code`)
     ).rows.map((r) => ({ ...r, balance: Number(r.balance) })),
   );
   app.get("/api/partners", read, async () => {
