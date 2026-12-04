@@ -8,9 +8,9 @@ import { SalesDialog, friendlyError } from "@/features/projects/Sales";
 import { PageHeader, SectionTabs, Stat, StatementTable, Text, pkr, useApi } from "./MoneyUI";
 
 const types = {
-  clients: { type: "client", label: "Client", plural: "Clients" },
+  clients: { type: "client", label: "Buyer", plural: "Buyers" },
   suppliers: { type: "supplier", label: "Supplier", plural: "Suppliers" },
-  contractors: { type: "contractor", label: "Contractor", plural: "Contractors" },
+  contractors: { type: "contractor", label: "Thekedar", plural: "Thekedars" },
 } as const;
 type Tab = keyof typeof types;
 type Statement = {
@@ -114,7 +114,7 @@ export function Parties({ role, tab }: { role: Role; tab: Tab }) {
           },
           {
             key: "advances",
-            label: "Advances held",
+            label: "Advance they paid",
             value: (p: PartyBalance) => p.advances,
             numeric: true,
             total: true,
@@ -154,8 +154,8 @@ export function Parties({ role, tab }: { role: Role; tab: Tab }) {
         eyebrow="PEOPLE YOU DEAL WITH"
         icon={<Contact size={16} />}
         art="people"
-        title="Parties"
-        description="Clients, suppliers and contractors, and how much each one owes or is owed."
+        title="Buyers & Suppliers"
+        description="Your buyers, suppliers and thekedars, and how much each one owes you or you owe them."
         action={
           <Link className="projects-secondary" to="/add-entry?type=bill">
             Record a bill
@@ -167,8 +167,8 @@ export function Parties({ role, tab }: { role: Role; tab: Tab }) {
         <Stat label={t.plural} value={rows.length} />
         {tab === "clients" ? (
           <>
-            <Stat label="Clients owe us" value={pkr(sum("receivable"))} />
-            <Stat label="Advances held" value={pkr(sum("advances"))} />
+            <Stat label="Buyers owe us" value={pkr(sum("receivable"))} />
+            <Stat label="Advance money held" value={pkr(sum("advances"))} />
           </>
         ) : (
           <Stat

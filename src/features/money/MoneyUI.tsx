@@ -1,3 +1,4 @@
+import { formatDate } from "@/lib/dates";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { NavLink } from "react-router-dom";
 import {
@@ -179,7 +180,7 @@ export function MoneyAccountOptions({ accounts, book }: { accounts: MoneyOption[
 export function PartyOptions({ parties, types }: { parties: Option[]; types?: string[] }) {
   return (
     <>
-      <option value="">Select party</option>
+      <option value="">Select a contact</option>
       {parties
         .filter((p) => !types || types.includes(p.type ?? ""))
         .map((p) => (
@@ -341,7 +342,7 @@ export function EntryForm({
       const body = payload(kind, d);
       if (editId) await api(`entries/${editId}`, "PUT", { entry: body });
       else await api("entries", "POST", body);
-      onSaved(editId ? "Entry updated. The old voucher was reversed." : "Entry posted.");
+      onSaved(editId ? "Entry changed. The old version is kept in the history." : "Entry saved.");
       if (!editId)
         setD((v) => ({
           ...v,
@@ -364,11 +365,11 @@ export function EntryForm({
         {kind === "expense" && (
           <>
             <Select
-              label="Expense account"
+              label="What was it for?"
               value={s("expenseAccount")}
               onChange={set("expenseAccount")}
             >
-              <option value="">Select expense</option>
+              <option value="">Choose what it was for</option>
               {expenseAccounts.map((a) => (
                 <option key={a.code} value={a.code}>
                   {a.code} {a.name}
@@ -387,18 +388,18 @@ export function EntryForm({
         {kind === "bill" && (
           <>
             <Select
-              label="Expense account"
+              label="What was it for?"
               value={s("expenseAccount")}
               onChange={set("expenseAccount")}
             >
-              <option value="">Select expense</option>
+              <option value="">Choose what it was for</option>
               {expenseAccounts.map((a) => (
                 <option key={a.code} value={a.code}>
                   {a.code} {a.name}
                 </option>
               ))}
             </Select>
-            <Select label="Supplier or contractor" value={s("partyId")} onChange={set("partyId")}>
+            <Select label="Supplier or thekedar" value={s("partyId")} onChange={set("partyId")}>
               <PartyOptions parties={options.parties} types={["supplier", "contractor", "other"]} />
             </Select>
             {projectSelect}
@@ -417,7 +418,7 @@ export function EntryForm({
         )}
         {kind === "receive" && (
           <>
-            <Select label="Money is for" value={s("against")} onChange={set("against")}>
+            <Select label="What is this money for?" value={s("against")} onChange={set("against")}>
               <option value="receivable">Amount a party owes us</option>
               <option value="other_income">Other income</option>
             </Select>
@@ -447,7 +448,7 @@ export function EntryForm({
         )}
         {kind === "opening" && (
           <>
-            <Select label="Opening balance for" value={s("target")} onChange={set("target")}>
+            <Select label="Starting balance for" value={s("target")} onChange={set("target")}>
               <option value="money">Cash or bank account</option>
               <option value="receivable">A party that owes us</option>
               <option value="payable">A party we owe</option>
@@ -457,7 +458,7 @@ export function EntryForm({
                 <MoneyAccountOptions accounts={options.moneyAccounts} />
               </Select>
             ) : (
-              <Select label="Party" value={s("partyId")} onChange={set("partyId")}>
+              <Select label="Contact" value={s("partyId")} onChange={set("partyId")}>
                 <PartyOptions parties={options.parties} />
               </Select>
             )}
@@ -530,7 +531,7 @@ export function EntryForm({
               <tr>
                 <th>Account</th>
                 <th>Project</th>
-                <th>Party</th>
+                <th>Contact</th>
                 <th className="num">Debit</th>
                 <th className="num">Credit</th>
                 <th />
@@ -646,7 +647,7 @@ export function EntryForm({
             ? "Saving…"
             : editId
               ? "Save changes"
-              : `Post ${entryKindLabels[kind].toLowerCase()}`}
+              : `Save: ${entryKindLabels[kind].toLowerCase()}`}
         </button>
         {onCancel && (
           <button type="button" onClick={onCancel}>
@@ -704,7 +705,7 @@ export function EntryList({
     },
     { key: "project", label: "Project", value: (e) => e.projectName ?? "" },
     { key: "amount", label: "Amount", value: (e) => e.amount, numeric: true, total: true },
-    { key: "voucher", label: "Voucher", value: (e) => e.voucherId },
+    { key: "voucher", label: "Entry no.", value: (e) => e.voucherId },
     ...(canWrite
       ? [
           {
@@ -715,10 +716,10 @@ export function EntryList({
               e.status === "posted" ? (
                 <span className="money-row-actions">
                   {options && <button onClick={() => setEditing(e)}>Edit</button>}
-                  <button onClick={() => setVoiding(e)}>Void</button>
+                  <button onClick={() => setVoiding(e)}>Cancel entry</button>
                 </span>
               ) : (
-                <small>Voided</small>
+                <small>Cancelled</small>
               ),
           },
         ]
@@ -734,7 +735,7 @@ export function EntryList({
             checked={showVoid}
             onChange={(e) => setShowVoid(e.target.checked)}
           />{" "}
-          Show voided
+          Show cancelled
         </label>
       </div>
       {notice && <p role="status">{notice}</p>}
@@ -773,7 +774,7 @@ export function EntryList({
         </SalesDialog>
       )}
       {voiding && (
-        <SalesDialog title="Void entry" close={() => setVoiding(undefined)}>
+        <SalesDialog title="Cancel this entry" close={() => setVoiding(undefined)}>
           <p>
             {voiding.description} · {pkr(voiding.amount)}. A reversing voucher will be posted and
             the original stays in history.
@@ -791,7 +792,7 @@ export function EntryList({
                   await api(`entries/${voiding.id}/void`, "POST", { reason });
                   setVoiding(undefined);
                   setReason("");
-                  setNotice("Entry voided. A reversal was posted.");
+                  setNotice("Entry cancelled. It stays in the history, crossed out.");
                   refresh();
                 } catch (e) {
                   setActionError(friendlyError(e));
@@ -836,7 +837,7 @@ export function StatementTable({
         <thead>
           <tr>
             <th>Date</th>
-            <th>Voucher</th>
+            <th>Entry no.</th>
             <th>Details</th>
             {showAccount && <th>Account</th>}
             <th className="num">Debit</th>
@@ -852,7 +853,7 @@ export function StatementTable({
           )}
           {rows.map((l) => (
             <tr key={l.id}>
-              <td>{l.date}</td>
+              <td>{formatDate(l.date)}</td>
               <td>{l.voucherId}</td>
               <td>
                 {l.narration}

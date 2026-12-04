@@ -182,7 +182,11 @@ export function Feasibility({
     [
       "Expected profit (PKR)",
       <>
-        Worst <Money value={totals.profit.worst} /> / Best <Money value={totals.profit.best} />
+        <span
+          title={`${totals.profit.worst.toLocaleString("en-PK")} to ${totals.profit.best.toLocaleString("en-PK")} PKR`}
+        >
+          {formatPKR(totals.profit.worst)} – {formatPKR(totals.profit.best)}
+        </span>
       </>,
     ],
     [
@@ -228,7 +232,7 @@ export function Feasibility({
             </span>
             {manage && (
               <button className="projects-primary" disabled={locking} onClick={() => void toggle()}>
-                {plan.status === "approved" ? "Unlock to edit" : "Approve baseline"}
+                {plan.status === "approved" ? "Unlock to edit" : "Lock this plan"}
               </button>
             )}
           </div>
@@ -400,10 +404,11 @@ export function Feasibility({
           ]}
           rows={plan.salesRows.map((row, i) => ({
             id: row.id,
+            // Units sent from the Building tab keep their name, count and size there.
             cells: [
-              { value: row.unitType },
-              numberCell(row.count, 1e15, true),
-              numberCell(row.areaSqft),
+              { value: row.unitType, readOnly: !!row.buildingUnitId },
+              { ...numberCell(row.count, 1e15, true), readOnly: !!row.buildingUnitId },
+              { ...numberCell(row.areaSqft), readOnly: !!row.buildingUnitId },
               {
                 ...numberCell(row.minRatePerSqft ?? row.maxRatePerSqft),
                 editValue: row.minRatePerSqft === undefined ? "" : figure(row.minRatePerSqft),
@@ -442,6 +447,8 @@ export function Feasibility({
           }
           footer={
             <span>
+              {plan.salesRows.some((r) => r.buildingUnitId) &&
+                "Unit names, counts and sizes that came from the Building tab are changed there. "}
               {figure(totals.units)} units | Sales value PKR {moneyRange(totals.value)} | Expected
               sales PKR {moneyRange(totals.expected)}
             </span>

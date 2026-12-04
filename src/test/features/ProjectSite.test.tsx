@@ -114,10 +114,10 @@ it("pastes unit types, calculates the building summary and previews sync before 
   });
   expect(screen.getByText("16,700 sq ft")).toBeInTheDocument();
   expect(units.getByRole("textbox", { name: "Bedrooms, row 3" })).toHaveAttribute("readonly");
-  fireEvent.click(units.getByRole("button", { name: "Sync to feasibility sales" }));
+  fireEvent.click(units.getByRole("button", { name: "Use these units in the Feasibility plan" }));
   const dialog = await screen.findByRole("dialog", { name: "Review feasibility sales changes" });
   expect(onSynced).not.toHaveBeenCalled();
-  fireEvent.click(within(dialog).getByRole("button", { name: "Confirm sync" }));
+  fireEvent.click(within(dialog).getByRole("button", { name: "Yes, update the plan" }));
   expect(await screen.findByText(/Feasibility sales updated/)).toBeInTheDocument();
   expect(onSynced).toHaveBeenCalledOnce();
 });

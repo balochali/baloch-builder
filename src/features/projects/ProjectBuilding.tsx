@@ -283,7 +283,7 @@ export function ProjectBuilding({
           ))}
         </dl>
         <p className="site-building-stats">
-          Saleable area <strong>{areaNumber(saleable)} sq ft</strong> · Efficiency{" "}
+          Saleable area <strong>{areaNumber(saleable)} sq ft</strong> · Sellable share{" "}
           <strong>{formatPercent(covered ? (saleable / covered) * 100 : null)}</strong>
         </p>
         <ul className="site-breakdown">
@@ -307,7 +307,7 @@ export function ProjectBuilding({
               disabled={syncing || feasibilityPending || !building.units.length}
               onClick={() => void sync()}
             >
-              Sync to feasibility sales
+              Use these units in the Feasibility plan
             </button>
           )}
         </div>
@@ -641,7 +641,7 @@ export function ProjectBuilding({
                 disabled={syncing || feasibilityPending}
                 onClick={() => void sync(preview.token)}
               >
-                {syncing ? "Syncing..." : "Confirm sync"}
+                {syncing ? "Updating..." : "Yes, update the plan"}
               </button>
             </div>
           </DialogContent>

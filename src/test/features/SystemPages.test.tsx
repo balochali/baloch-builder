@@ -140,11 +140,14 @@ it("opens the version 3 screens: dashboard, settings, partners and land document
     }),
   );
   expect(await screen.findByText("Agreed share")).toBeInTheDocument();
-  fireEvent.click(nav().getByRole("link", { name: "Lands (overview of all land)" }));
+  fireEvent.click(nav().getByRole("link", { name: "All Land" }));
   fireEvent.click(
-    within(await screen.findByRole("navigation", { name: /Lands.*sections/ })).getByRole("link", {
-      name: "Documents",
-    }),
+    within(await screen.findByRole("navigation", { name: /All Land.*sections/ })).getByRole(
+      "link",
+      {
+        name: "Documents",
+      },
+    ),
   );
   expect(await screen.findByText("No documents yet.")).toBeInTheDocument();
 });

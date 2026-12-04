@@ -12,9 +12,13 @@ import {
   ListTree,
   Settings,
 } from "lucide-react";
+/**
+ * The sidebar. Groups follow the business: the projects you build, the money that
+ * moves, the people involved, your own money, and setup.
+ */
 export const navigation = [
   {
-    label: "WORKSPACE",
+    label: "PROJECTS",
     items: [
       { to: "/", label: "Dashboard", icon: LayoutDashboard, permission: "projects", tabs: [] },
       {
@@ -22,35 +26,17 @@ export const navigation = [
         label: "Projects",
         icon: Building2,
         permission: "projects",
-        tabs: [
-          { label: "Overview", slug: "overview" },
-          { label: "Transactions", slug: "transactions" },
-          { label: "Partners", slug: "partners" },
-          { label: "Parties", slug: "parties" },
-          { label: "Documents", slug: "documents" },
-        ],
+        tabs: [],
       },
       {
         to: "/land",
-        label: "Lands (overview of all land)",
+        label: "All Land",
         icon: MapPin,
         permission: "projects",
         tabs: [
           { label: "Land List", slug: "land-list" },
           { label: "Purchases & Payments", slug: "purchases-payments" },
           { label: "Documents", slug: "documents" },
-        ],
-      },
-      {
-        to: "/partners",
-        label: "Partners",
-        icon: Users,
-        permission: "ledger",
-        tabs: [
-          { label: "Partner List", slug: "partner-list" },
-          { label: "Investments", slug: "investments" },
-          { label: "Profit Share", slug: "profit-share" },
-          { label: "Statement", slug: "statement" },
         ],
       },
     ],
@@ -60,32 +46,72 @@ export const navigation = [
     items: [
       { to: "/add-entry", label: "Add Entry", icon: PlusCircle, permission: "ledger", tabs: [] },
       {
+        to: "/bank",
+        label: "Bank & Cash",
+        icon: Landmark,
+        permission: "ledger",
+        tabs: [
+          { label: "Business", slug: "builder" },
+          { label: "Personal", slug: "personal" },
+          { label: "Moves between accounts", slug: "transfers" },
+        ],
+      },
+      {
         to: "/ledger",
-        label: "Ledger",
+        label: "All Entries",
         icon: BookOpen,
         permission: "ledger",
         tabs: [
           { label: "Cash", slug: "cash" },
           { label: "Bank", slug: "bank" },
-          { label: "All Accounts", slug: "all-accounts" },
-          { label: "Journal", slug: "journal" },
+          { label: "By account", slug: "all-accounts" },
+          { label: "Entry by entry", slug: "journal" },
         ],
       },
       {
-        to: "/bank",
-        label: "Bank Accounts",
-        icon: Landmark,
+        to: "/reports",
+        label: "Reports",
+        icon: ChartColumn,
         permission: "ledger",
         tabs: [
-          { label: "Builder", slug: "builder" },
-          { label: "Personal", slug: "personal" },
-          { label: "Transfers", slug: "transfers" },
+          { label: "Account totals", slug: "trial-balance" },
+          { label: "Profit & Loss", slug: "profit-loss" },
+          { label: "What we own & owe", slug: "balance-sheet" },
+          { label: "By Project", slug: "by-project" },
         ],
       },
     ],
   },
   {
-    label: "PERSONAL",
+    label: "PEOPLE",
+    items: [
+      {
+        to: "/partners",
+        label: "Partners",
+        icon: Users,
+        permission: "ledger",
+        tabs: [
+          { label: "Partner List", slug: "partner-list" },
+          { label: "Money Put In", slug: "investments" },
+          { label: "Profit Share", slug: "profit-share" },
+          { label: "Statement", slug: "statement" },
+        ],
+      },
+      {
+        to: "/parties",
+        label: "Buyers & Suppliers",
+        icon: Contact,
+        permission: "ledger",
+        tabs: [
+          { label: "Buyers", slug: "clients" },
+          { label: "Suppliers", slug: "suppliers" },
+          { label: "Thekedars", slug: "contractors" },
+        ],
+      },
+    ],
+  },
+  {
+    label: "MY OWN MONEY",
     items: [
       {
         to: "/personal",
@@ -93,43 +119,10 @@ export const navigation = [
         icon: Wallet,
         permission: "personal",
         tabs: [
-          { label: "Expenses", slug: "expenses" },
-          { label: "Deposits", slug: "deposits" },
+          { label: "Spending", slug: "expenses" },
+          { label: "Money In", slug: "deposits" },
           { label: "Udhaar", slug: "udhaar" },
           { label: "Summary", slug: "summary" },
-        ],
-      },
-    ],
-  },
-  {
-    label: "PARTIES",
-    items: [
-      {
-        to: "/parties",
-        label: "Parties",
-        icon: Contact,
-        permission: "ledger",
-        tabs: [
-          { label: "Clients", slug: "clients" },
-          { label: "Suppliers", slug: "suppliers" },
-          { label: "Contractors", slug: "contractors" },
-        ],
-      },
-    ],
-  },
-  {
-    label: "REPORTS",
-    items: [
-      {
-        to: "/reports",
-        label: "Reports",
-        icon: ChartColumn,
-        permission: "ledger",
-        tabs: [
-          { label: "Trial Balance", slug: "trial-balance" },
-          { label: "Profit & Loss", slug: "profit-loss" },
-          { label: "Balance Sheet", slug: "balance-sheet" },
-          { label: "By Project", slug: "by-project" },
         ],
       },
     ],
@@ -139,7 +132,7 @@ export const navigation = [
     items: [
       {
         to: "/accounts",
-        label: "Chart of Accounts",
+        label: "Account List",
         icon: ListTree,
         permission: "accounts",
         tabs: [],

@@ -357,7 +357,7 @@ export function PartnersMaster({ role, tabs }: { role: Role; tabs?: ReactNode })
               </FundingTable>
             ) : (
               <div className="projects-empty">
-                <p>This partner has no posted project activity yet.</p>
+                <p>This partner has no money in or out on any project yet.</p>
                 <Link className="projects-primary" to="/projects">
                   Open Projects
                 </Link>

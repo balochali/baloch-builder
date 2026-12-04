@@ -1,3 +1,4 @@
+import { formatDate } from "@/lib/dates";
 import { LayoutDashboard } from "lucide-react";
 import { Link } from "react-router-dom";
 import { can, type Role } from "@baloch/shared";
@@ -52,7 +53,7 @@ export function Dashboard({ role }: { role: Role }) {
         icon={<LayoutDashboard size={16} />}
         art="photo"
         title="Dashboard"
-        description="Money, sales and projects, calculated live from the journal."
+        description="Your money, sales and projects today, worked out from every saved entry."
         action={
           write ? (
             <>
@@ -75,17 +76,17 @@ export function Dashboard({ role }: { role: Role }) {
               <div className="money-stats">
                 <Stat label="Money in banks" value={pkr(data.money.bank)} />
                 <Stat label="Cash in hand" value={pkr(data.money.cash)} />
-                <Stat label="Customers owe us" value={pkr(data.receivables ?? 0)} />
+                <Stat label="Buyers still to pay" value={pkr(data.receivables ?? 0)} />
                 <Stat
                   label="We owe (bills & land)"
                   value={pkr(data.payables ?? 0)}
                   tone={data.payables ? "bad" : ""}
                 />
-                <Stat label="Client advances held" value={pkr(data.advances ?? 0)} />
-                <Stat label="Loans outstanding" value={pkr(data.loans ?? 0)} />
-                <Stat label="Land held at cost" value={pkr(data.landHeld ?? 0)} />
+                <Stat label="Advance money from buyers" value={pkr(data.advances ?? 0)} />
+                <Stat label="Loans to repay" value={pkr(data.loans ?? 0)} />
+                <Stat label="Land you own (what it cost)" value={pkr(data.landHeld ?? 0)} />
                 <Stat
-                  label="Units sold"
+                  label="Units sold or booked"
                   value={`${data.units?.sold ?? 0} of ${data.units?.total ?? 0}`}
                 />
               </div>
@@ -122,7 +123,7 @@ export function Dashboard({ role }: { role: Role }) {
                       )}
                       {(data.overdue ?? []).slice(0, 10).map((o, i) => (
                         <tr key={i}>
-                          <td>{o.dueDate}</td>
+                          <td>{formatDate(o.dueDate)}</td>
                           <td>{o.customer}</td>
                           <td>
                             <Link to={`/projects/${o.projectCode}/sales`}>{o.projectName}</Link>
@@ -202,7 +203,7 @@ export function Dashboard({ role }: { role: Role }) {
                     )}
                     {(data.recent ?? []).map((v) => (
                       <tr key={v.id}>
-                        <td>{v.date}</td>
+                        <td>{formatDate(v.date)}</td>
                         <td>
                           <Link to={`/ledger?voucher=${v.id}`}>{v.id}</Link>
                         </td>

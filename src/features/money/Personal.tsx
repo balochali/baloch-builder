@@ -135,7 +135,7 @@ export function Personal({
         icon={<Wallet size={16} />}
         art="personal"
         title="Personal"
-        description="The builder's own money, kept in a separate book. It never appears in company profit or the balance sheet."
+        description="Your own money, kept completely apart from the company. It never changes company profit or reports."
       />
       <SectionTabs to="/personal" />
       <div className="money-stats">

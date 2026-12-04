@@ -151,15 +151,15 @@ export type EntryInput = z.infer<typeof entrySchema>;
 export type EntryKind = EntryInput["kind"];
 export const personalKinds: EntryKind[] = ["personal_expense", "personal_deposit", "udhaar"];
 export const entryKindLabels: Record<EntryKind, string> = {
-  expense: "Expense paid",
-  bill: "Bill on credit",
-  pay_party: "Payment to party",
+  expense: "Spent money",
+  bill: "Bill to pay later",
+  pay_party: "Paid a bill",
   receive: "Money received",
-  transfer: "Transfer",
-  opening: "Opening balance",
-  journal: "Journal entry",
-  personal_expense: "Personal expense",
-  personal_deposit: "Personal deposit",
+  transfer: "Move money",
+  opening: "Starting balance",
+  journal: "Accountant entry",
+  personal_expense: "Spent money",
+  personal_deposit: "Money in",
   udhaar: "Udhaar",
 };
 

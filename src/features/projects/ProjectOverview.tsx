@@ -62,7 +62,7 @@ export function ProjectOverview({
   const committed = plan?.partners.reduce((s, p) => s + p.capital, 0) ?? 0;
   const units = site?.building.units.reduce((s, u) => s + u.count, 0) ?? 0;
   const checks: [string, boolean, string][] = [
-    ["Feasibility approved", plan?.status === "approved", "feasibility"],
+    ["Feasibility plan locked", plan?.status === "approved", "feasibility"],
     ["Land recorded", !!site?.parcels.length, "land"],
     [
       "Land payments complete",
@@ -70,15 +70,23 @@ export function ProjectOverview({
       "land",
     ],
     [
-      "Partners linked with funding complete",
+      "Partners added and their money received",
       data.funding.links.length > 0 && committed > 0 && contributed >= committed,
       "partners",
     ],
     ["Building details filled", units > 0, "building"],
-    ["Units generated", data.sales.totals.total > 0 && data.sales.totals.total >= units, "sales"],
-    ["All units sold", data.sales.totals.total > 0 && data.sales.totals.available === 0, "sales"],
     [
-      "All sales fully paid",
+      "Flats and shops added for sale",
+      data.sales.totals.total > 0 && data.sales.totals.total >= units,
+      "sales",
+    ],
+    [
+      "All flats and shops sold",
+      data.sales.totals.total > 0 && data.sales.totals.available === 0,
+      "sales",
+    ],
+    [
+      "Buyers have paid in full",
       data.sales.totals.total > 0 && data.sales.totals.fullyPaid === data.sales.totals.total,
       "sales",
     ],
@@ -93,7 +101,7 @@ export function ProjectOverview({
       value: money(data.land.totals.agreedPrice),
       caption: (
         <>
-          {site?.parcels.length ?? 0} parcels ·{" "}
+          {site?.parcels.length ?? 0} plots ·{" "}
           {formatLand(site ? totalLandSqft(site.parcels) : 0, areaSettings)}
           <br />
           Paid {money(data.land.totals.totalPaid)} · Remaining {money(data.land.totals.remaining)}
@@ -103,7 +111,7 @@ export function ProjectOverview({
     {
       name: "Building",
       tab: "building",
-      value: `${units} planned units`,
+      value: `${units} flats and shops planned`,
       caption: (
         <>
           {site?.building.buildingType ?? "Not entered"} · {site?.building.floors.length ?? 0}{" "}
@@ -112,20 +120,21 @@ export function ProjectOverview({
       ),
     },
     {
-      name: "Funding",
+      name: "Partners' money",
       tab: "partners",
       value: money(contributed),
       caption: (
         <>
-          Contributed · Committed {money(committed)}
+          {data.funding.links.length} {data.funding.links.length === 1 ? "partner" : "partners"} ·
+          Put in so far · Promised {money(committed)}
           <br />
-          Pending {money(Math.max(0, committed - contributed))}
+          Still to come {money(Math.max(0, committed - contributed))}
           <br />
-          Loans outstanding {money(-balance(lines, "2300"))}
+          Loans to repay {money(-balance(lines, "2300"))}
           <br />
-          Funds available {money(balance(lines, "1000") + balance(lines, "1010"))}
+          Cash and bank now {money(balance(lines, "1000") + balance(lines, "1010"))}
           <br />
-          Customer advances {money(-balance(lines, "2200"))}
+          Advance money from buyers {money(-balance(lines, "2200"))}
         </>
       ),
     },
@@ -137,7 +146,7 @@ export function ProjectOverview({
         <>
           Sold value · Received {money(data.sales.totals.received)}
           <br />
-          Remaining {money(data.sales.totals.remaining)} · Overdue{" "}
+          Still to receive {money(data.sales.totals.remaining)} · Late{" "}
           {money(data.sales.totals.overdue)}
         </>
       ),
@@ -145,10 +154,10 @@ export function ProjectOverview({
     {
       name: "Feasibility",
       tab: "feasibility",
-      value: plan?.status === "approved" ? "Approved" : "Draft",
+      value: plan?.status === "approved" ? "Plan locked" : "Plan not locked yet",
       caption: (
         <>
-          Worst profit {money(forecast?.profit.worst ?? 0)} · Best profit{" "}
+          Lowest profit {money(forecast?.profit.worst ?? 0)} · Highest profit{" "}
           {money(forecast?.profit.best ?? 0)}
         </>
       ),
@@ -166,9 +175,9 @@ export function ProjectOverview({
         ))}
       </div>
       <section className="project-detail-panel">
-        <h2>Setup checklist</h2>
-        <p>Version 1 setup: {done} of 8 done</p>
-        <progress max={8} value={done} aria-label="Version 1 setup progress" />
+        <h2>Project steps</h2>
+        <p>{done} of 8 steps done</p>
+        <progress max={8} value={done} aria-label="Project progress" />
         <ul className="overview-checklist">
           {checks.map(([label, complete, tab]) => (
             <li key={label}>

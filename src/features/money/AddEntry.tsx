@@ -1,23 +1,26 @@
 import { PlusCircle } from "lucide-react";
 import { useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { can, entryKindLabels, type EntryKind, type Role } from "@baloch/shared";
 import { EntryForm, EntryList, PageHeader, useApi, type EntryOptions } from "./MoneyUI";
 
 const kinds: { kind: EntryKind; hint: string }[] = [
-  { kind: "expense", hint: "Money spent now from a business cash or bank account." },
+  {
+    kind: "expense",
+    hint: "Money you paid today from a business cash or bank account, for example cement, labour or diesel.",
+  },
   {
     kind: "bill",
-    hint: "A supplier or contractor bill to pay later. It adds to what we owe them.",
+    hint: "A bill from a supplier or thekedar that you will pay later. It adds to what you owe them.",
   },
-  { kind: "pay_party", hint: "Paying a supplier, contractor or other party what we owe them." },
-  { kind: "receive", hint: "Money received from a party who owes us, or other income." },
-  { kind: "transfer", hint: "Moving money between cash and bank accounts." },
+  { kind: "pay_party", hint: "Paying a supplier or thekedar for a bill you recorded earlier." },
+  { kind: "receive", hint: "Money that came in, from someone who owed you or as other income." },
+  { kind: "transfer", hint: "Moving money between your cash and bank accounts." },
   {
     kind: "opening",
-    hint: "Starting balances of accounts and parties when you begin using the app.",
+    hint: "What each account and contact had on the day you started using the app.",
   },
-  { kind: "journal", hint: "A manual double-entry adjustment. Debits must equal credits." },
+  { kind: "journal", hint: "For your accountant: a manual entry where both sides must be equal." },
 ];
 
 export function AddEntry({ role }: { role: Role }) {
@@ -34,7 +37,7 @@ export function AddEntry({ role }: { role: Role }) {
         icon={<PlusCircle size={16} />}
         art="ledger"
         title="Add Entry"
-        description="Record money paid, received or moved. Each entry is saved straight to the ledger."
+        description="Record money you paid, received or moved. Pick what happened, fill the boxes, and save."
       />
       {write && (
         <div className="money-card">
@@ -75,8 +78,12 @@ export function AddEntry({ role }: { role: Role }) {
         options={options.data}
         revision={revision}
         canWrite={write}
-        title="Business entries"
+        title="Entries added on this page"
       />
+      <p className="money-hint">
+        Land payments, sales receipts and partner money added inside a project are listed in{" "}
+        <Link to="/ledger">All Entries</Link>.
+      </p>
     </section>
   );
 }
