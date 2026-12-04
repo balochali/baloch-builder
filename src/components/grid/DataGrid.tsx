@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode, type KeyboardEvent } from "react";
 import { api } from "@/data/api";
 import "./grid.css";
+import { formatDate, isPlainDate } from "@/lib/dates";
 export type GridColumn<T> = {
   key: string;
   label: string;
@@ -466,6 +467,8 @@ export function DataGrid<T extends { id: string }>({
                           c.render(row)
                         ) : c.numeric ? (
                           whole(Number(c.value(row)))
+                        ) : isPlainDate(c.value(row)) ? (
+                          formatDate(String(c.value(row)))
                         ) : (
                           c.value(row) || "—"
                         )}

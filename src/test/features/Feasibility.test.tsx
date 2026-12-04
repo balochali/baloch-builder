@@ -78,16 +78,18 @@ it("maps legacy numbers on load and formats and parses PKR and percent values", 
     priceOverride: 10000,
     soldPercent: 100,
   });
-  expect(["6.5C", "6.5 c", "15L", "250k", "1.2Ar", "63,750,000"].map(parsePKR)).toEqual([
-    65000000, 65000000, 1500000, 250000, 1200000000, 63750000,
-  ]);
+  expect(
+    ["6.5C", "6.5 c", "15L", "250k", "1.2Ar", "63,750,000", "6.5 crore", "15 lakh", "2 lac"].map(
+      parsePKR,
+    ),
+  ).toEqual([65000000, 65000000, 1500000, 250000, 1200000000, 63750000, 65000000, 1500000, 200000]);
   expect(parsePKR("6.5xyz")).toBeNaN();
   expect([63750000, 218050000, 100000, 10000000, -120000, 999].map(formatPKR)).toEqual([
-    "6.38 C",
-    "21.81 C",
-    "1 L",
-    "1 C",
-    "-1.2 L",
+    "6.38 crore",
+    "21.81 crore",
+    "1 lakh",
+    "1 crore",
+    "-1.2 lakh",
     "999",
   ]);
   expect(formatPercent(21.187050359712)).toBe("21.19%");
@@ -138,7 +140,8 @@ it("opens each detail tab and saves, approves and unlocks the plan", async () =>
   let stored = defaultFeasibility();
   vi.mocked(api).mockImplementation(async (url, method, data) => {
     if (url === "projects/partner-options") return [];
-    if (url.endsWith("/parties") || url.startsWith("documents")) return [];
+    if (url.endsWith("/parties") || url.endsWith("/spending") || url.startsWith("documents"))
+      return [];
     if (url.endsWith("/site"))
       return { parcels: [], building: emptyBuilding("Harbour Plaza"), partners: [], sellers: [] };
     if (url.endsWith("/land")) return { totals: { agreedPrice: 0, totalPaid: 0, remaining: 0 } };
@@ -170,10 +173,10 @@ it("opens each detail tab and saves, approves and unlocks the plan", async () =>
       </Routes>
     </MemoryRouter>,
   );
-  expect(await screen.findByRole("heading", { name: "Setup checklist" })).toBeInTheDocument();
+  expect(await screen.findByRole("heading", { name: "Project steps" })).toBeInTheDocument();
   const tabs = within(screen.getByRole("navigation", { name: "Project sections" }));
-  fireEvent.click(tabs.getByRole("link", { name: "Parties" }));
-  expect(await screen.findByText(/Clients, suppliers, contractors/)).toBeInTheDocument();
+  fireEvent.click(tabs.getByRole("link", { name: "Spending & thekedars" }));
+  expect(await screen.findByText(/Thekedars, suppliers, buyers and lenders/)).toBeInTheDocument();
   fireEvent.click(tabs.getByRole("link", { name: "Documents" }));
   expect(await screen.findByRole("heading", { name: "Add documents" })).toBeInTheDocument();
   fireEvent.click(tabs.getByRole("link", { name: "Feasibility" }));
@@ -184,13 +187,13 @@ it("opens each detail tab and saves, approves and unlocks the plan", async () =>
   await waitFor(() => expect(stored.costCategories[0].rows[0].minAmount).toBe(65000000), {
     timeout: 3000,
   });
-  fireEvent.click(screen.getByRole("button", { name: "Approve baseline" }));
+  fireEvent.click(screen.getByRole("button", { name: "Lock this plan" }));
   expect(await screen.findByRole("button", { name: "Unlock to edit" })).toBeEnabled();
   expect(amount).toHaveAttribute("readonly");
   expect(amount).toHaveValue("65,000,000");
   expect(stored.status).toBe("approved");
   fireEvent.click(screen.getByRole("button", { name: "Unlock to edit" }));
-  expect(await screen.findByRole("button", { name: "Approve baseline" })).toBeEnabled();
+  expect(await screen.findByRole("button", { name: "Lock this plan" })).toBeEnabled();
   expect(stored.status).toBe("draft");
   expect(stored.costCategories[0].rows[0].minAmount).toBe(65000000);
 });

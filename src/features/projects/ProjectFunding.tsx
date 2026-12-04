@@ -1,3 +1,4 @@
+import { formatDate } from "@/lib/dates";
 import { Link, useSearchParams } from "react-router-dom";
 import { useEffect, useState, type FormEvent } from "react";
 import { feasibilitySchema, type MasterPartner, type MoneyEntry } from "@baloch/shared";
@@ -65,12 +66,12 @@ function Statement({
           <p>No money entries yet.</p>
         ) : (
           <FundingTable
-            headers={["Date", "Voucher", "Entry", "Money in", "Money out", "Running capital"]}
+            headers={["Date", "Entry no.", "Details", "Money in", "Money out", "Running capital"]}
           >
             {statementRows.map(({ row, running }) => {
               return (
                 <tr key={row.id}>
-                  <td>{row.date}</td>
+                  <td>{formatDate(row.date)}</td>
                   <td>{row.voucherId}</td>
                   <td>{row.narration}</td>
                   <td className="funding-numeric">
@@ -257,7 +258,7 @@ export function ProjectFunding({
       <FundingTable headers={headers}>
         {rows.map((entry) => (
           <tr key={entry.id} className={entry.status === "void" ? "funding-void" : undefined}>
-            <td>{entry.data.date}</td>
+            <td>{formatDate(entry.data.date)}</td>
             <td>
               {isFunding(entry)
                 ? (inflowLabels[entry.data.sourceType] ?? entry.data.sourceType)
@@ -274,7 +275,7 @@ export function ProjectFunding({
             <td>{entry.data.refNo || "—"}</td>
             <td>
               <span className="project-status">
-                {entry.status === "void" ? "Void" : direct(entry) ? "Paid directly" : "Posted"}
+                {entry.status === "void" ? "Cancelled" : direct(entry) ? "Paid directly" : "Saved"}
               </span>
             </td>
             <td>
@@ -332,7 +333,7 @@ export function ProjectFunding({
       <Metrics
         values={[
           [
-            "Customer advances",
+            "Advance from buyers",
             <Link to={`/projects/${id}/transactions?account=2200`}>
               <Money value={-balance(active, "2200")} />
             </Link>,
@@ -356,7 +357,7 @@ export function ProjectFunding({
             ),
           ],
           ["Returned so far", <Money value={totals.returned} />],
-          ["Loans outstanding", <Money value={-balance(active, "2300")} />],
+          ["Loans to repay", <Money value={-balance(active, "2300")} />],
           [
             "Project funds available",
             <Money value={balance(active, "1000") + balance(active, "1010")} />,
@@ -536,7 +537,7 @@ export function ProjectFunding({
                   "Lender",
                   "Loan type",
                   "Principal",
-                  "Outstanding",
+                  "Still to repay",
                   "Annual markup",
                   "Due date",
                 ]}

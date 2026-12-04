@@ -1,3 +1,4 @@
+import { formatDate } from "@/lib/dates";
 import { useState, type FormEvent } from "react";
 import {
   moneyIn,
@@ -224,7 +225,7 @@ export function MoneyEntryForm({
         data.loanFundingId &&
         data.amount > loanOutstanding(sheet.entries, lines, data.loanFundingId)
       )
-        warnings.push("This repayment is more than the outstanding loan principal.");
+        warnings.push("This repayment is more than the loan still to repay.");
       if (data.amount > balance(lines, data.account === "company_bank" ? "1010" : "1000"))
         warnings.push("This is more than the project funds available in the chosen account.");
     }
@@ -413,7 +414,7 @@ export function MoneyEntryForm({
                           const key = loan.data.loanKey ?? loan.id;
                           return (
                             <option key={key} value={key}>
-                              {loanLabel(key)} · {loan.data.date} ·{" "}
+                              {loanLabel(key)} · {formatDate(loan.data.date)} ·{" "}
                               {formatPKR(loanOutstanding(sheet.entries, sheet.lines, key))}{" "}
                               outstanding
                             </option>
@@ -488,7 +489,9 @@ export function MoneyEntryForm({
           {confirmation && (
             <>
               <p className="funding-confirmation">{confirmation.text}</p>
-              {entry && <p>The previous entry will be voided and replaced.</p>}
+              {entry && (
+                <p>The old entry will be cancelled and replaced. It stays in the history.</p>
+              )}
               {confirmation.warnings.map((warning) => (
                 <p key={warning} className="project-share-warning">
                   {warning}

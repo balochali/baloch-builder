@@ -289,7 +289,7 @@ export function BankAccounts({
         eyebrow="MONEY"
         icon={<Landmark size={16} />}
         art="money"
-        title="Bank Accounts"
+        title="Bank & Cash"
         description="Your business and personal bank and cash accounts, with today's balances."
       />
       <SectionTabs to="/bank" />

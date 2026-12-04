@@ -18,12 +18,12 @@ export function ChartAccounts() {
   }, []);
   const groups = ["Asset", "Liability", "Equity", "Revenue", "Cost of Sales", "Expense"];
   const labels: Record<string, string> = {
-    Asset: "Assets",
-    Liability: "Liabilities",
-    Equity: "Equity",
-    Revenue: "Revenue",
-    Expense: "Expenses",
-    "Cost of Sales": "Cost of Sales",
+    Asset: "What we own",
+    Liability: "What we owe",
+    Equity: "Owner and partners' money",
+    Revenue: "Income",
+    Expense: "Running costs",
+    "Cost of Sales": "Direct project costs",
   };
   const rows = groups.flatMap((group) => [
     { id: group, code: "", name: labels[group], class: group, balance: 0, group: true },
@@ -39,8 +39,8 @@ export function ChartAccounts() {
         art="accounts"
         icon={<ListTree size={16} />}
         eyebrow="Setup"
-        title="Chart of Accounts"
-        description="Every account in your books with its balance. Open an account to see its entries."
+        title="Account List"
+        description="Every account your money is sorted into, with today's balance. Open one to see its entries."
       />
       {error ? (
         <p role="alert">{error}</p>

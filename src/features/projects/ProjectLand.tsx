@@ -1,3 +1,4 @@
+import { formatDate } from "@/lib/dates";
 import { useSearchParams } from "react-router-dom";
 import { LandFinancePanel, LandEntryModal, useLandSheet } from "./LandFinance";
 import { PartnerEditor } from "./PartnersMaster";
@@ -344,7 +345,7 @@ export function ProjectLand({
               </div>
               <div>
                 <dt>Agreement date</dt>
-                <dd>{parcel.agreementDate || "—"}</dd>
+                <dd>{formatDate(parcel.agreementDate)}</dd>
               </div>
               <div>
                 <dt>Facing / corner</dt>

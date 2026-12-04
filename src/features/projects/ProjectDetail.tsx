@@ -18,18 +18,18 @@ import { type SiteData } from "./projectSite";
 import "./projects.css";
 import "./project-site.css";
 
+// Tabs follow the life of a project: plan, land, partners' money, building, spending, sales.
 const sections = [
-  { title: "Overview", icon: Building2 },
-  { title: "Feasibility", icon: HardHat },
-  { title: "Land", icon: Landmark },
-  { title: "Building", icon: Building2 },
-  { title: "Sales", icon: Wallet },
-  { title: "Transactions", icon: Wallet },
-  { title: "Partners", icon: Users },
-  { title: "Parties", icon: Users },
-  { title: "Documents", icon: FileText },
+  { title: "Overview", slug: "overview", icon: Building2 },
+  { title: "Feasibility", slug: "feasibility", icon: HardHat },
+  { title: "Land", slug: "land", icon: Landmark },
+  { title: "Partners", slug: "partners", icon: Users },
+  { title: "Building", slug: "building", icon: Building2 },
+  { title: "Spending & thekedars", slug: "parties", icon: Users },
+  { title: "Sales", slug: "sales", icon: Wallet },
+  { title: "Money in & out", slug: "transactions", icon: Wallet },
+  { title: "Documents", slug: "documents", icon: FileText },
 ];
-const slug = (title: string) => title.toLowerCase().replace(/ /g, "-");
 export function ProjectDetail({ role }: { role: Role }) {
   const { id, tab = "overview" } = useParams();
   const setTitle = useOutletContext<((title: string | undefined) => void) | undefined>();
@@ -80,7 +80,7 @@ export function ProjectDetail({ role }: { role: Role }) {
     return () => setTitle?.(undefined);
   }, [name, setTitle]);
   const base = `/projects/${id}`;
-  const section = sections.find((item) => slug(item.title) === tab);
+  const section = sections.find((item) => item.slug === tab);
   if (!section) return <Navigate to={base} replace />;
   return (
     <section className="builder-projects">
@@ -122,7 +122,7 @@ export function ProjectDetail({ role }: { role: Role }) {
                 onClick={() => {
                   if (item.title === "Building") setBuildingOpened(true);
                 }}
-                to={item.title === "Overview" ? base : base + "/" + slug(item.title)}
+                to={item.slug === "overview" ? base : base + "/" + item.slug}
               >
                 {item.title}
               </NavLink>

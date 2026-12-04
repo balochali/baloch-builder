@@ -1,0 +1,45 @@
+-- Plain account names a builder understands without accounting training.
+-- Codes, classes and balances are unchanged; only the names people read change.
+-- Migrations 001-028 stay unchanged.
+UPDATE accounts AS a SET name = n.name
+FROM (VALUES
+ ('1000','Cash in hand'),
+ ('1010','Bank'),
+ ('1100','Money customers owe us'),
+ ('1200','Building materials in stock'),
+ ('1300','Paid in advance'),
+ ('1400','Land and buildings being built'),
+ ('1500','Machinery and equipment'),
+ ('2000','Bills still to pay'),
+ ('2010','Land money still to pay'),
+ ('2100','Costs due but not yet billed'),
+ ('2200','Advance money from buyers'),
+ ('2300','Loans to repay'),
+ ('3000','Money put in by owner and partners'),
+ ('3100','Money taken out by owner and partners'),
+ ('3900','Starting balances'),
+ ('4000','Sale of flats and shops'),
+ ('4100','Kept from cancelled bookings'),
+ ('4200','Sale of land'),
+ ('4900','Other income'),
+ ('5000','Building materials used'),
+ ('5100','Site labour (mistri, mazdoor)'),
+ ('5200','Contractors (thekedar)'),
+ ('5300','Other site costs'),
+ ('5400','Cost of land sold'),
+ ('6000','Office costs'),
+ ('6100','Wear on machinery (depreciation)'),
+ ('6200','Loan markup'),
+ ('6300','Staff salaries'),
+ ('6400','Marketing and commission'),
+ ('6500','Utility bills and office running'),
+ ('6900','Other expenses'),
+ ('8000','Personal cash'),
+ ('8010','Personal bank'),
+ ('8100','Udhaar given (to get back)'),
+ ('8200','Udhaar taken (to pay back)'),
+ ('8300','My own money in'),
+ ('8400','Personal income'),
+ ('8500','Personal spending')
+) AS n(code,name)
+WHERE a.code = n.code AND a.name IS DISTINCT FROM n.name;

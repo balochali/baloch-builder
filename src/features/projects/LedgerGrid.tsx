@@ -40,7 +40,7 @@ export function LedgerGrid({
   const columns: GridColumn<(typeof rows)[number]>[] = [
     {
       key: "voucher",
-      label: "Voucher no",
+      label: "Entry no.",
       value: (l) => l.voucherId,
       render: (l) => (
         <span className={l.status === "void" ? "sales-void" : ""}>
@@ -72,8 +72,8 @@ export function LedgerGrid({
       value: (l) => (l.first ? l.narration : ""),
       render: (l) => (l.first ? l.narration : ""),
     },
-    { key: "debit", label: "Debit", value: (l) => l.debit, numeric: true, total: true },
-    { key: "credit", label: "Credit", value: (l) => l.credit, numeric: true, total: true },
+    { key: "debit", label: "Debit (Dr)", value: (l) => l.debit, numeric: true, total: true },
+    { key: "credit", label: "Credit (Cr)", value: (l) => l.credit, numeric: true, total: true },
     ...(account
       ? [
           {
@@ -95,7 +95,7 @@ export function LedgerGrid({
         </label>
         <label>
           <input type="checkbox" checked={voided} onChange={(e) => setVoided(e.target.checked)} />{" "}
-          Show voided
+          Show cancelled
         </label>
         <label>
           Account
@@ -109,9 +109,9 @@ export function LedgerGrid({
           </select>
         </label>
         {account && <button onClick={() => setAccount("")}>Clear account filter</button>}
-        <Link to="/accounts">Chart of Accounts</Link>
+        <Link to="/accounts">Account list</Link>
       </div>
-      <DataGrid name="General Journal" columns={columns} rows={rows} emptyAction={emptyAction} />
+      <DataGrid name="All entries" columns={columns} rows={rows} emptyAction={emptyAction} />
     </section>
   );
 }
@@ -130,8 +130,8 @@ export function GlobalLedger() {
         art="ledger"
         icon={<BookOpen size={16} />}
         eyebrow="Money"
-        title="Ledger"
-        description="Every saved entry in date order, with running balances."
+        title="All Entries"
+        description="Every saved entry in date order. For each entry, the Debit side and the Credit side are always equal."
       />
       {lines ? (
         <LedgerGrid key={params.toString()} lines={lines} />

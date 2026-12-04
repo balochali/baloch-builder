@@ -677,7 +677,8 @@ export function Receipt({
     <article className="sales-receipt">
       <h2>{data.company}</h2>
       <h3>
-        {receiptNumber(data.payment.receipt_no)} {data.payment.status === "void" ? "— Voided" : ""}
+        {receiptNumber(data.payment.receipt_no)}{" "}
+        {data.payment.status === "void" ? "— Cancelled" : ""}
       </h3>
       <p>Date: {data.payment.received_on}</p>
       <p>Received from: {data.agreement.customer_name}</p>
@@ -967,7 +968,7 @@ export function Sales({ id, manage }: { id: string; manage: boolean }) {
         {Object.entries({
           "Total units": sheet.totals.total,
           Available: sheet.totals.available,
-          Sold: sheet.totals.sold,
+          "Sold or booked": sheet.totals.total - sheet.totals.available,
           "Fully paid": sheet.totals.fullyPaid,
           "Handed over": sheet.totals.handedOver,
           "Total sale value": sheet.totals.saleValue,
@@ -978,18 +979,22 @@ export function Sales({ id, manage }: { id: string; manage: boolean }) {
           <Link
             key={label}
             to={
-              ["Total units", "Available", "Sold", "Fully paid", "Handed over"].includes(label)
-                ? `?${label === "Total units" ? "" : "status=" + encodeURIComponent(label)}`
+              ["Total units", "Available", "Sold or booked", "Fully paid", "Handed over"].includes(
+                label,
+              )
+                ? `?${["Total units", "Sold or booked"].includes(label) ? "" : "status=" + encodeURIComponent(label)}`
                 : `/projects/${id}/transactions?account=${label === "Total sale value" ? "4000" : label === "Money received" ? "1010" : "1100"}`
             }
             onClick={() => {
-              if (["Available", "Sold", "Fully paid", "Handed over"].includes(label))
-                setFilter(label);
+              if (["Available", "Fully paid", "Handed over"].includes(label)) setFilter(label);
+              if (label === "Sold or booked") setFilter("");
             }}
           >
             <span>{label}</span>
             <strong title={whole(value)}>
-              {["Total units", "Available", "Sold", "Fully paid", "Handed over"].includes(label)
+              {["Total units", "Available", "Sold or booked", "Fully paid", "Handed over"].includes(
+                label,
+              )
                 ? whole(value)
                 : formatSummaryPKR(value)}
             </strong>
@@ -1071,7 +1076,7 @@ export function Sales({ id, manage }: { id: string; manage: boolean }) {
             checked={showVoided}
             onChange={(e) => setShowVoided(e.target.checked)}
           />
-          Show voided / inactive
+          Show cancelled / inactive
         </label>
       </div>
       {view === "table" ? (
@@ -1335,7 +1340,7 @@ export function Sales({ id, manage }: { id: string; manage: boolean }) {
                     >
                       <span>
                         {receiptNumber(p.receipt_no)} · {p.received_on} · PKR {whole(p.amount)}{" "}
-                        {p.status === "void" ? "Voided" : ""}
+                        {p.status === "void" ? "Cancelled" : ""}
                       </span>
                       <Link to={`/projects/${id}/transactions?voucher=${p.voucher_id}`}>
                         View in ledger
@@ -1447,7 +1452,7 @@ export function Sales({ id, manage }: { id: string; manage: boolean }) {
         <Receipt endpoint={endpoint} id={receipt} close={() => setModal("")} />
       )}
       {modal === "generate" && (
-        <SalesDialog title="Generate units from Building" close={() => setModal("")}>
+        <SalesDialog title="Create units from the Building plan" close={() => setModal("")}>
           <Field label="Number prefix (optional)" value={prefix} onChange={setPrefix} />
           <MoneyInput label="Start number" value={start} onChange={setStart} />
           <p>
@@ -1474,7 +1479,7 @@ export function Sales({ id, manage }: { id: string; manage: boolean }) {
             modal === "cancel"
               ? "Cancel sale"
               : modal === "void"
-                ? "Void payment"
+                ? "Cancel payment"
                 : modal === "deactivate"
                   ? "Deactivate units"
                   : modal === "handover"
@@ -1487,11 +1492,11 @@ export function Sales({ id, manage }: { id: string; manage: boolean }) {
             {modal === "cancel"
               ? "The unit becomes available. The sale, payments, refund and retained amount stay recorded."
               : modal === "void"
-                ? "This payment will stop counting toward money received. Its original entry and reversal stay recorded."
+                ? "This payment will stop counting as received. It stays in the history, crossed out."
                 : modal === "handover"
                   ? "The unit will count as revenue. Any unpaid amount stays owed by the customer."
                   : modal === "undo-handover"
-                    ? "Revenue recognition will be reversed. The sale and its payments stay recorded."
+                    ? "The unit will no longer count as handed over. The sale and its payments stay recorded."
                     : "Selected units will be hidden from available inventory. Units with any sale history cannot be deactivated."}
           </p>
           {modal !== "deactivate" && (

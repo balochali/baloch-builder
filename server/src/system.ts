@@ -57,12 +57,14 @@ export function registerSystem(app: FastifyInstance) {
       amount: number;
     }[] = [];
     let unitsTotal = 0,
-      unitsSold = 0;
+      unitsSold = 0,
+      salesRemaining = 0;
     for (const project of projects) {
       const sheet = await readSales(pool, project.id);
       unitsTotal += sheet.units.filter((u) => u.is_active).length;
       for (const a of sheet.agreements.filter((x) => x.status === "active")) {
         unitsSold++;
+        salesRemaining += agreementStatus(a).remaining;
         for (const row of agreementStatus(a).schedule.filter((s) => s.status === "overdue"))
           overdue.push({
             projectCode: project.code,
@@ -99,7 +101,8 @@ export function registerSystem(app: FastifyInstance) {
         bank: sum((b) => b.kind === "bank"),
         cash: sum((b) => b.kind === "cash"),
       },
-      receivables: sum((b) => b.code === "1100"),
+      // What buyers still have to pay: unit sales not yet paid plus land buyers and other dues.
+      receivables: sum((b) => b.code === "1100") + salesRemaining,
       payables: -sum((b) => ["2000", "2010", "2100"].includes(b.code)),
       advances: -sum((b) => b.code === "2200"),
       loans: -sum((b) => b.code === "2300"),
@@ -437,6 +440,25 @@ export function registerSystem(app: FastifyInstance) {
       loans: num(row.loans),
       spent: num(row.spent),
     }));
+  });
+
+  // ----- Project spending grouped by kind (materials, labour, thekedar...) -----
+  app.get("/api/projects/:id/spending", ledger, async (r) => {
+    const code = projectCode.parse((r.params as { id: string }).id);
+    const project = (await pool.query("SELECT id FROM projects WHERE code=$1", [code])).rows[0];
+    if (!project) throw fail("Project not found.", 404);
+    const { rows } = await pool.query(
+      `SELECT a.code,a.name,a.class,coalesce(sum(l.debit-l.credit),0) AS amount,
+        count(DISTINCT v.id)::int AS entries
+       FROM journal_lines l JOIN journal_vouchers v ON v.id=l.voucher_id AND ${active}
+       JOIN accounts a ON a.code=l.account_code AND a.book='company'
+       WHERE l.project_id=$1 AND a.class IN ('Cost of Sales','Expense')
+       GROUP BY a.code,a.name,a.class ORDER BY a.code`,
+      [project.id],
+    );
+    return rows
+      .map((row) => ({ ...row, amount: num(row.amount) }))
+      .filter((row) => row.amount !== 0);
   });
 
   // ----- Partners: investments and profit share -----

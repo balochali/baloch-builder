@@ -1,3 +1,4 @@
+import { formatDate } from "@/lib/dates";
 import { useEffect, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import {
@@ -666,7 +667,7 @@ export function LandFinancePanel({
             <div className="land-agreement">
               <p>
                 {sheet.sellers.find((s) => s.id === purchase.sellerPartyId)?.name} ·{" "}
-                {purchase.agreementDate} · <Money value={purchase.agreedPrice} />
+                {formatDate(purchase.agreementDate)} · <Money value={purchase.agreedPrice} />
               </p>
               {actions("purchase", purchase)}
             </div>
@@ -739,7 +740,7 @@ export function LandFinancePanel({
                 .filter((p) => p.status === "void")
                 .map((p) => (
                   <p key={p.id}>
-                    {p.agreementDate} · Void · {ledger(p)}
+                    {formatDate(p.agreementDate)} · Cancelled · {ledger(p)}
                   </p>
                 ))}
             </details>

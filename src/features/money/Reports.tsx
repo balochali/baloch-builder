@@ -128,31 +128,37 @@ export function Reports({ tab }: { tab: Tab }) {
           { key: "revenue", label: "Revenue", value: (r) => r.revenue, numeric: true, total: true },
           {
             key: "cos",
-            label: "Cost of sales",
+            label: "Direct project costs",
             value: (r) => r.costOfSales,
             numeric: true,
             total: true,
           },
-          { key: "exp", label: "Expenses", value: (r) => r.expenses, numeric: true, total: true },
+          {
+            key: "exp",
+            label: "Running costs",
+            value: (r) => r.expenses,
+            numeric: true,
+            total: true,
+          },
           { key: "profit", label: "Profit", value: (r) => r.profit, numeric: true, total: true },
-          { key: "land", label: "Land held", value: (r) => r.land, numeric: true, total: true },
+          { key: "land", label: "Land owned", value: (r) => r.land, numeric: true, total: true },
           {
             key: "recv",
-            label: "Receivables",
+            label: "Customers owe us",
             value: (r) => r.receivables,
             numeric: true,
             total: true,
           },
           {
             key: "adv",
-            label: "Client advances",
+            label: "Advance from buyers",
             value: (r) => r.advances,
             numeric: true,
             total: true,
           },
           {
             key: "pay",
-            label: "Payables & loans",
+            label: "We owe (bills and loans)",
             value: (r) => r.payables,
             numeric: true,
             total: true,
@@ -176,8 +182,8 @@ export function Reports({ tab }: { tab: Tab }) {
     body = (
       <>
         <div className="money-stats">
-          <Stat label="Total debits" value={pkr(tb.totalDebit)} />
-          <Stat label="Total credits" value={pkr(tb.totalCredit)} />
+          <Stat label="Total debits (Dr)" value={pkr(tb.totalDebit)} />
+          <Stat label="Total credits (Cr)" value={pkr(tb.totalCredit)} />
           <Stat
             label="Status"
             value={tb.balanced ? "Balanced" : "Not balanced"}
@@ -222,8 +228,8 @@ export function Reports({ tab }: { tab: Tab }) {
     body = (
       <>
         <div className="money-stats">
-          <Stat label="Revenue" value={pkr(pl.revenue.total)} />
-          <Stat label="Gross profit" value={pkr(pl.grossProfit)} />
+          <Stat label="Income" value={pkr(pl.revenue.total)} />
+          <Stat label="Profit before running costs" value={pkr(pl.grossProfit)} />
           <Stat
             label="Net profit"
             value={pkr(pl.netProfit)}
@@ -232,26 +238,26 @@ export function Reports({ tab }: { tab: Tab }) {
         </div>
         <Statement>
           <Section
-            title="Revenue"
+            title="Income"
             lines={pl.revenue.lines}
             total={pl.revenue.total}
-            totalLabel="Total revenue"
+            totalLabel="Total income"
           />
           <Section
-            title="Cost of sales"
+            title="Direct project costs"
             lines={pl.costOfSales.lines}
             total={pl.costOfSales.total}
-            totalLabel="Total cost of sales"
+            totalLabel="Total direct project costs"
           />
           <tr className="money-total">
             <td>Gross profit</td>
             <td className="num">{whole(pl.grossProfit)}</td>
           </tr>
           <Section
-            title="Expenses"
+            title="Running costs"
             lines={pl.expenses.lines}
             total={pl.expenses.total}
-            totalLabel="Total expenses"
+            totalLabel="Total running costs"
           />
           <tr className="money-total">
             <td>{pl.netProfit < 0 ? "Net loss" : "Net profit"}</td>
@@ -265,8 +271,8 @@ export function Reports({ tab }: { tab: Tab }) {
     body = (
       <>
         <div className="money-stats">
-          <Stat label="Total assets" value={pkr(bs.assets.total)} />
-          <Stat label="Liabilities + equity" value={pkr(bs.totalLiabilitiesAndEquity)} />
+          <Stat label="What we own" value={pkr(bs.assets.total)} />
+          <Stat label="What we owe + owners' money" value={pkr(bs.totalLiabilitiesAndEquity)} />
           <Stat
             label="Status"
             value={bs.balanced ? "Balanced" : "Not balanced"}
@@ -275,25 +281,25 @@ export function Reports({ tab }: { tab: Tab }) {
         </div>
         <Statement>
           <Section
-            title="Assets"
+            title="What we own"
             lines={bs.assets.lines}
             total={bs.assets.total}
-            totalLabel="Total assets"
+            totalLabel="Total we own"
           />
           <Section
-            title="Liabilities"
+            title="What we owe"
             lines={bs.liabilities.lines}
             total={bs.liabilities.total}
-            totalLabel="Total liabilities"
+            totalLabel="Total we owe"
           />
           <Section
-            title="Equity"
+            title="Owner and partners' money"
             lines={[
               ...bs.equity.lines,
               { code: "", name: "Profit to date (retained earnings)", amount: bs.equity.earnings },
             ]}
             total={bs.equity.total}
-            totalLabel="Total equity"
+            totalLabel="Total owners' money"
           />
           <tr className="money-total">
             <td>Total liabilities and equity</td>

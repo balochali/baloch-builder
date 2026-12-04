@@ -1,3 +1,4 @@
+import { formatDate } from "@/lib/dates";
 import { areaToSqft, formatIn, formatParcelArea, type AreaValue } from "@baloch/shared";
 import { useAreaSettings } from "@/stores/areaStore";
 import { MapPin } from "lucide-react";
@@ -204,7 +205,7 @@ function SaleDetail({
             <tr>
               <th>Date</th>
               <th>Into</th>
-              <th>Voucher</th>
+              <th>Entry no.</th>
               <th className="num">Amount</th>
               {manage && <th />}
             </tr>
@@ -217,7 +218,7 @@ function SaleDetail({
             )}
             {sale.receipts.map((x) => (
               <tr key={x.id} className={x.status === "void" ? "sales-void" : ""}>
-                <td>{x.receivedOn}</td>
+                <td>{formatDate(x.receivedOn)}</td>
                 <td>{x.accountName}</td>
                 <td>{x.voucherId}</td>
                 <td className="num">{pkr(x.amount)}</td>
@@ -228,7 +229,7 @@ function SaleDetail({
                         disabled={busy || !reason.trim()}
                         title="Enter a reason below first"
                         onClick={() =>
-                          run(`land-sale-receipts/${x.id}/void`, { reason }, "Payment voided.")
+                          run(`land-sale-receipts/${x.id}/void`, { reason }, "Payment cancelled.")
                         }
                       >
                         Void
@@ -274,12 +275,16 @@ function SaleDetail({
           <button
             disabled={busy || !reason.trim() || sale.receipts.some((x) => x.status === "posted")}
             onClick={() =>
-              run(`land-sales/${sale.id}/void`, { reason }, "Sale voided. The land is held again.")
+              run(
+                `land-sales/${sale.id}/void`,
+                { reason },
+                "Sale cancelled. The land is yours again.",
+              )
             }
           >
             Void this sale
           </button>
-          <small>Void the payments first. Every reversal stays in the ledger.</small>
+          <small>Cancel the payments first. Cancelled entries stay in the history.</small>
         </div>
       )}
       {error && <p role="alert">{error}</p>}
@@ -520,7 +525,7 @@ function Purchases() {
                   <th>Date</th>
                   <th>Paid from</th>
                   <th>Reference</th>
-                  <th>Voucher</th>
+                  <th>Entry no.</th>
                   <th className="num">Amount</th>
                 </tr>
               </thead>
@@ -581,7 +586,7 @@ export function Lands({
         eyebrow="LAND BANK"
         icon={<MapPin size={16} />}
         art="land"
-        title="Lands"
+        title="All Land"
         description="Every plot across your projects: what it cost, what you still hold, and what was sold as-is."
       />
       <SectionTabs to="/land" />
@@ -591,7 +596,7 @@ export function Lands({
         can(role, "ledger") ? (
           <Purchases />
         ) : (
-          <p role="alert">Ledger access is required to see land payments.</p>
+          <p role="alert">Only the owner and the accountant can see land payments.</p>
         )
       ) : (
         <LandDocuments role={role} />
