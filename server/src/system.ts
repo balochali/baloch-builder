@@ -430,7 +430,13 @@ export function registerSystem(app: FastifyInstance) {
         coalesce(sum(l.credit-l.debit) FILTER (WHERE l.account_code IN ('2000','2010')),0) AS payable,
         coalesce(sum(l.credit-l.debit) FILTER (WHERE l.account_code='2200'),0) AS advances,
         coalesce(sum(l.credit-l.debit) FILTER (WHERE l.account_code='2300'),0) AS loans,
-        coalesce(sum(l.debit) FILTER (WHERE a.class IN ('Cost of Sales','Expense')),0) AS spent,
+        coalesce((
+          SELECT sum(x.debit) FROM journal_lines x
+          JOIN accounts xa ON xa.code=x.account_code AND xa.book='company'
+          WHERE xa.class IN ('Cost of Sales','Expense') AND x.project_id=$1
+            AND x.voucher_id = ANY(array_agg(DISTINCT v.id))
+            AND (x.party_id IS NULL OR x.party_id=p.id)
+        ),0) AS spent,
         count(DISTINCT v.id)::int AS entries
        FROM journal_lines l JOIN journal_vouchers v ON v.id=l.voucher_id AND ${active}
        JOIN accounts a ON a.code=l.account_code AND a.book='company'
