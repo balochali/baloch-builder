@@ -13,6 +13,8 @@
   --c-teal: #0d9488;
   --c-amber: #d97706;
   --c-slate: #475569;
+  --c-cyan: #0891b2;
+  --c-pink: #db2777;
 
   --c-indigo-soft: #eef2ff;
   --c-violet-soft: #f5f3ff;
@@ -23,6 +25,21 @@
   --c-teal-soft: #f0fdfa;
   --c-amber-soft: #fffbeb;
   --c-slate-soft: #f1f5f9;
+  --c-cyan-soft: #ecfeff;
+  --c-pink-soft: #fdf2f8;
+
+  /* Bright versions for the always-dark left menu */
+  --n-indigo: #818cf8;
+  --n-violet: #a78bfa;
+  --n-emerald: #34d399;
+  --n-sky: #38bdf8;
+  --n-cyan: #22d3ee;
+  --n-orange: #fb923c;
+  --n-rose: #fb7185;
+  --n-pink: #f472b6;
+  --n-teal: #2dd4bf;
+  --n-amber: #fbbf24;
+  --n-slate: #cbd5e1;
 
   --c-good: #059669;
   --c-bad: #dc2626;
@@ -39,6 +56,8 @@
   --c-teal: #2dd4bf;
   --c-amber: #fbbf24;
   --c-slate: #94a3b8;
+  --c-cyan: #22d3ee;
+  --c-pink: #f472b6;
 
   --c-indigo-soft: #818cf81f;
   --c-violet-soft: #a78bfa1f;
@@ -49,6 +68,8 @@
   --c-teal-soft: #2dd4bf1f;
   --c-amber-soft: #fbbf241f;
   --c-slate-soft: #94a3b81f;
+  --c-cyan-soft: #22d3ee1f;
+  --c-pink-soft: #f472b61f;
 
   --c-good: #34d399;
   --c-bad: #f87171;

@@ -8,6 +8,7 @@ import { ArrowLeft, Building2, KeyRound, MapPin } from "lucide-react";
 import { formatLand } from "@baloch/shared";
 import { useAreaSettings } from "@/stores/areaStore";
 import { projectSections as sections, toneStyle } from "./projectSections";
+import { pageToneStyle } from "@/lib/tone";
 import "./project-detail.css";
 import { can, type Project, type Role } from "@baloch/shared";
 import { api } from "@/data/api";
@@ -76,7 +77,7 @@ export function ProjectDetail({ role }: { role: Role }) {
   const section = sections.find((item) => item.slug === tab);
   if (!section) return <Navigate to={base} replace />;
   return (
-    <section className="builder-projects">
+    <section className="builder-projects" style={pageToneStyle(section?.tone ?? "indigo")}>
       <Link className="project-back" to="/projects">
         <ArrowLeft size={16} /> Projects
       </Link>

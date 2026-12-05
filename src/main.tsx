@@ -9,6 +9,7 @@ import "@/styles/builder-identity.css";
 import "@/styles/modern-workspace.css";
 import "@/styles/page-system.css";
 import "@/styles/palette.css";
+import "@/styles/colorful.css";
 
 ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
   <React.StrictMode>

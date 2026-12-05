@@ -55,9 +55,9 @@
   padding: 5px 10px;
 }
 .site-chips button[aria-pressed="true"] {
-  background: #ead095;
-  color: #242015;
-  border-color: #cba857;
+  background: #e0e7ff;
+  color: #3730a3;
+  border-color: #818cf8;
 }
 .site-building-fields {
   margin-top: 16px;

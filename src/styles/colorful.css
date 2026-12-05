@@ -1,0 +1,441 @@
+/*
+ * The colourful look used on every page. It is loaded last so it wins over the
+ * older navy-and-gold styles. Each page gets its own colour (--page-tone, set
+ * by the app shell from the left menu), which tints the banner, tabs, cards
+ * and table headings. Main buttons stay indigo-violet everywhere.
+ */
+
+:root {
+  --primary: #4f46e5;
+  --primary-foreground: #ffffff;
+  --ring: #6366f1;
+  --accent: #eef2ff;
+  --accent-foreground: #4338ca;
+  --background: #f5f7fb;
+  --gold-glow: 0 4px 18px rgba(79, 70, 229, 0.25);
+  --btn-main: linear-gradient(120deg, #4f46e5 0%, #7c3aed 100%);
+}
+.dark {
+  --primary: #818cf8;
+  --primary-foreground: #0b1020;
+  --ring: #818cf8;
+  --accent: #1e1b4b;
+  --accent-foreground: #c7d2fe;
+  --background: #0b1020;
+  --card: #121833;
+  --popover: #151b3a;
+  --muted: #1a2142;
+  --secondary: #1a2142;
+  --gold-glow: 0 4px 20px rgba(129, 140, 248, 0.3);
+  --btn-main: linear-gradient(120deg, #6366f1 0%, #8b5cf6 100%);
+}
+
+/* ---------- Main buttons ---------- */
+body .projects-primary,
+body .money-page button.projects-primary,
+body .app-topbar .projects-primary {
+  border: 0;
+  background: var(--btn-main);
+  color: #fff;
+  box-shadow: 0 6px 16px rgba(79, 70, 229, 0.28);
+}
+body .projects-primary:hover:not(:disabled) {
+  filter: brightness(1.08);
+}
+body .app-topbar .workspace-avatar {
+  border: 0;
+  background: linear-gradient(135deg, #818cf8, #14b8a6);
+  color: #fff;
+  box-shadow: 0 4px 12px rgba(79, 70, 229, 0.3);
+}
+
+/* ---------- Page banner in the page's colour ---------- */
+.app-main .page-hero:not(.page-hero-vivid) {
+  border: 0;
+  background: linear-gradient(
+    118deg,
+    color-mix(in srgb, var(--page-tone) 38%, #0b1027) 0%,
+    color-mix(in srgb, var(--page-tone) 78%, #0b1027) 55%,
+    var(--page-tone) 100%
+  );
+  box-shadow: 0 14px 34px color-mix(in srgb, var(--page-tone) 22%, transparent);
+}
+.app-main .page-hero:not(.page-hero-vivid)::before {
+  background-image:
+    radial-gradient(circle at 85% 15%, #ffffff24 0, transparent 40%),
+    linear-gradient(#ffffff0c 1px, transparent 1px),
+    linear-gradient(90deg, #ffffff0c 1px, transparent 1px);
+  background-size:
+    auto,
+    28px 28px,
+    28px 28px;
+}
+.app-main .page-hero.page-hero-photo::before {
+  background:
+    linear-gradient(
+      90deg,
+      color-mix(in srgb, var(--page-tone) 45%, #0b1027) 12%,
+      color-mix(in srgb, var(--page-tone) 55%, #0b1027e0) 38%,
+      color-mix(in srgb, var(--page-tone) 40%, transparent) 75%,
+      transparent
+    ),
+    linear-gradient(#ffffff0c 1px, transparent 1px);
+}
+.app-main .page-hero .page-hero-art {
+  color: #ffffffb3;
+}
+.app-main .page-hero .page-hero-eyebrow {
+  color: #ffffffd0;
+}
+.app-main .page-hero h1 {
+  color: #fff;
+}
+.app-main .page-hero p {
+  color: #ffffffd9;
+}
+.app-main .page-hero .projects-primary,
+.app-main .page-hero .page-hero-actions button.projects-primary {
+  background: #fff;
+  color: color-mix(in srgb, var(--page-tone) 70%, #0b1027);
+  box-shadow: 0 6px 18px #0f172a33;
+}
+.app-main .page-hero .page-hero-actions .projects-secondary,
+.app-main.app-main .page-hero .page-hero-actions button.projects-secondary {
+  border: 1px solid #ffffff55;
+  background: #ffffff1f;
+  color: #fff;
+}
+.app-main .page-hero .project-status {
+  border: 1px solid #ffffff40;
+  background: #ffffff1f;
+  color: #fff;
+}
+
+/* ---------- Page tabs: full width, filled with the page colour ---------- */
+.app-main .money-tabs {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  gap: 6px;
+  margin: 0 0 22px;
+  padding: 6px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--card);
+  box-shadow: 0 4px 16px #091a300d;
+}
+.app-main .money-tabs a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 46px;
+  padding: 10px 12px;
+  border-radius: 11px;
+  background: transparent;
+  color: var(--muted-foreground);
+  font-size: 14px;
+  font-weight: 650;
+  text-align: center;
+  text-decoration: none;
+}
+.app-main .money-tabs a:hover {
+  background: var(--page-tone-soft);
+  color: var(--foreground);
+}
+.app-main .money-tabs a.active {
+  background: var(--page-tone);
+  color: #fff;
+  box-shadow: 0 8px 18px color-mix(in srgb, var(--page-tone) 32%, transparent);
+}
+.dark .app-main .money-tabs a.active {
+  color: #0b1020;
+}
+
+/* Smaller switches inside a page (Add Entry kinds, partner money views) */
+.app-main .money-kinds,
+.app-main .funding-pills {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  gap: 6px;
+  padding: 5px;
+  border-radius: 14px;
+  background: var(--muted);
+}
+.app-main.app-main .money-kinds button,
+.app-main.app-main .funding-pills button {
+  min-height: 42px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--muted-foreground);
+  font-weight: 650;
+  box-shadow: none;
+}
+.app-main.app-main .money-kinds button:hover,
+.app-main.app-main .funding-pills button:hover {
+  background: var(--card);
+  color: var(--foreground);
+}
+.app-main.app-main .money-kinds button[aria-pressed="true"],
+.app-main.app-main .funding-pills button[aria-pressed="true"] {
+  background: var(--card);
+  color: var(--page-tone);
+  box-shadow:
+    0 2px 8px #0f172a14,
+    inset 0 -3px 0 var(--page-tone);
+}
+
+/* ---------- Number cards: each one a different colour ---------- */
+.app-main .money-stats > *,
+.app-main .feasibility-metrics > div,
+.app-main .sales-summary > a,
+.app-main .sales-summary > div {
+  --stat: var(--c-indigo);
+  --stat-soft: var(--c-indigo-soft);
+  position: relative;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 15px;
+  background: linear-gradient(160deg, var(--stat-soft) 0%, var(--card) 62%);
+  box-shadow: 0 4px 16px #091a300f;
+}
+.app-main .money-stats > *::before,
+.app-main .feasibility-metrics > div::before,
+.app-main .sales-summary > a::before,
+.app-main .sales-summary > div::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 4px;
+  background: var(--stat);
+}
+.app-main .money-stats > * > span:first-child,
+.app-main .feasibility-metrics dt,
+.app-main .sales-summary > * > span:first-child {
+  color: color-mix(in srgb, var(--stat) 75%, var(--foreground));
+  font-weight: 650;
+}
+.app-main .money-stats > *:nth-child(6n + 2),
+.app-main .feasibility-metrics > div:nth-child(6n + 2),
+.app-main .sales-summary > *:nth-child(6n + 2) {
+  --stat: var(--c-teal);
+  --stat-soft: var(--c-teal-soft);
+}
+.app-main .money-stats > *:nth-child(6n + 3),
+.app-main .feasibility-metrics > div:nth-child(6n + 3),
+.app-main .sales-summary > *:nth-child(6n + 3) {
+  --stat: var(--c-orange);
+  --stat-soft: var(--c-orange-soft);
+}
+.app-main .money-stats > *:nth-child(6n + 4),
+.app-main .feasibility-metrics > div:nth-child(6n + 4),
+.app-main .sales-summary > *:nth-child(6n + 4) {
+  --stat: var(--c-violet);
+  --stat-soft: var(--c-violet-soft);
+}
+.app-main .money-stats > *:nth-child(6n + 5),
+.app-main .feasibility-metrics > div:nth-child(6n + 5),
+.app-main .sales-summary > *:nth-child(6n + 5) {
+  --stat: var(--c-sky);
+  --stat-soft: var(--c-sky-soft);
+}
+.app-main .money-stats > *:nth-child(6n),
+.app-main .feasibility-metrics > div:nth-child(6n),
+.app-main .sales-summary > *:nth-child(6n) {
+  --stat: var(--c-pink);
+  --stat-soft: var(--c-pink-soft);
+}
+/* Cards that carry a meaning keep it: red for money owed or late, green for good */
+.app-main .money-stat.bad,
+.app-main .money-stat.danger {
+  --stat: var(--c-bad);
+  --stat-soft: var(--c-rose-soft);
+}
+.app-main .money-stat.good {
+  --stat: var(--c-good);
+  --stat-soft: var(--c-emerald-soft);
+}
+
+/* ---------- White panels ---------- */
+.app-main .money-card,
+.app-main .money-section,
+.app-main .project-detail-panel {
+  border-radius: 16px;
+}
+.app-main .money-section-head h2,
+.app-main .money-card > h2:first-child,
+.app-main .project-detail-panel > h2:first-child,
+.app-main .project-detail-panel > h3:first-child {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.app-main .money-section-head h2::before,
+.app-main .money-card > h2:first-child::before,
+.app-main .project-detail-panel > h2:first-child::before,
+.app-main .project-detail-panel > h3:first-child::before {
+  content: "";
+  width: 6px;
+  height: 20px;
+  border-radius: 99px;
+  background: linear-gradient(
+    180deg,
+    var(--page-tone),
+    color-mix(in srgb, var(--page-tone) 45%, #14b8a6)
+  );
+}
+/* Forms such as Settings use the full width instead of a narrow column */
+.app-main .money-report {
+  max-width: none;
+}
+
+/* ---------- Tables ---------- */
+.app-main .data-grid thead th {
+  background: var(--page-tone-soft);
+  color: color-mix(in srgb, var(--page-tone) 70%, var(--foreground));
+}
+.app-main .data-grid tfoot td,
+.app-main .data-grid tfoot th {
+  background: color-mix(in srgb, var(--page-tone-soft) 60%, var(--card));
+  font-weight: 700;
+}
+.app-main .data-grid .grid-selected {
+  outline-color: var(--page-tone);
+}
+.app-main table:not(.data-grid table) thead th {
+  background: var(--page-tone-soft);
+}
+
+/* ---------- Project cards on the Projects page ---------- */
+.app-main .builder-project-card {
+  border-radius: 18px;
+  box-shadow: 0 6px 22px #312e811a;
+}
+.app-main .builder-project-card:hover {
+  box-shadow: 0 14px 32px #4f46e533;
+}
+
+/* ---------- Left menu: deep indigo, every page with its own colour ---------- */
+body .app-sidebar.app-sidebar {
+  background: linear-gradient(180deg, #1e1b4b 0%, #131640 45%, #0b1024 100%);
+  border-right: 1px solid #818cf826;
+}
+body .app-sidebar.app-sidebar .workspace-logo {
+  border: 0;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #818cf8 0%, #6366f1 45%, #14b8a6 100%);
+  color: #fff;
+  box-shadow: 0 6px 20px #6366f159;
+}
+body .app-sidebar.app-sidebar .brand-name small {
+  color: #a5b4fc;
+}
+body .app-sidebar.app-sidebar .sidebar-caption {
+  color: #a5b4fcb3;
+}
+body .app-sidebar.app-sidebar .sidebar-caption::before {
+  background: linear-gradient(135deg, #818cf8, #2dd4bf);
+  box-shadow: 0 0 6px #818cf8b3;
+}
+body .app-sidebar.app-sidebar .workspace-nav-link {
+  color: #c7d2fe;
+}
+body .app-sidebar.app-sidebar .workspace-nav-link:hover {
+  background: color-mix(in srgb, var(--nav-color, #818cf8) 12%, transparent);
+  border-color: color-mix(in srgb, var(--nav-color, #818cf8) 22%, transparent);
+  color: #fff;
+}
+body .app-sidebar.app-sidebar .workspace-nav-link.is-active {
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--nav-color, #818cf8) 30%, transparent),
+    color-mix(in srgb, var(--nav-color, #818cf8) 8%, transparent)
+  );
+  border-color: color-mix(in srgb, var(--nav-color, #818cf8) 45%, transparent);
+  color: #fff;
+  box-shadow:
+    inset 3.5px 0 0 var(--nav-color, #818cf8),
+    0 4px 18px #0000004d;
+}
+body .app-sidebar.app-sidebar .sidebar-link-icon {
+  color: var(--nav-color, #818cf8);
+  background: color-mix(in srgb, var(--nav-color, #818cf8) 16%, #131640);
+  border: 1px solid color-mix(in srgb, var(--nav-color, #818cf8) 28%, transparent);
+}
+body .app-sidebar.app-sidebar .workspace-nav-link.is-active .sidebar-link-icon {
+  background: var(--nav-color, #818cf8);
+  color: #0b1024;
+}
+body .app-sidebar.app-sidebar .sidebar-building-scene span {
+  color: #a5b4fc;
+}
+body .app-sidebar.app-sidebar .sidebar-building-scene img {
+  filter: hue-rotate(190deg) saturate(1.4);
+}
+body .app-sidebar.app-sidebar .workspace-nav-link:focus-visible,
+body .app-sidebar.app-sidebar .brand-block:focus-visible {
+  outline-color: #a5b4fc;
+}
+
+/* Project cards: colourful drawing area, one colour per card */
+.app-main .project-card-art,
+.app-main .project-modal-art {
+  background-color: transparent;
+  background-image:
+    linear-gradient(#ffffff12 1px, transparent 1px),
+    linear-gradient(90deg, #ffffff12 1px, transparent 1px),
+    linear-gradient(130deg, #312e81 0%, #4f46e5 55%, #0d9488 100%);
+  background-size:
+    20px 20px,
+    20px 20px,
+    auto;
+  color: #ffffffcc;
+}
+.app-main .project-card-art-1 {
+  background-image:
+    linear-gradient(#ffffff12 1px, transparent 1px),
+    linear-gradient(90deg, #ffffff12 1px, transparent 1px),
+    linear-gradient(130deg, #064e3b 0%, #059669 60%, #0891b2 100%);
+}
+.app-main .project-card-art-2 {
+  background-image:
+    linear-gradient(#ffffff12 1px, transparent 1px),
+    linear-gradient(90deg, #ffffff12 1px, transparent 1px),
+    linear-gradient(130deg, #4c1d95 0%, #7c3aed 55%, #db2777 100%);
+}
+.app-main .project-card-art-3 {
+  background-image:
+    linear-gradient(#ffffff12 1px, transparent 1px),
+    linear-gradient(90deg, #ffffff12 1px, transparent 1px),
+    linear-gradient(130deg, #7c2d12 0%, #ea580c 55%, #d97706 100%);
+}
+.app-main .project-card-art svg,
+.app-main .project-modal-art svg {
+  color: #ffffffcc;
+  stroke: currentColor;
+}
+.app-main .project-draft-badge {
+  border-color: #ffffff55;
+  background: #ffffff26;
+  color: #fff;
+}
+
+/* Feasibility cost groups: a soft band in the page colour */
+.app-main .feasibility-band {
+  background: var(--page-tone-soft);
+  border-left: 4px solid var(--page-tone);
+}
+.app-main .projects-card-grid {
+  grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+}
+
+/* Dark mode: deeper banners so the bright colours stay easy on the eyes */
+.dark .app-main .page-hero:not(.page-hero-vivid) {
+  background: linear-gradient(
+    118deg,
+    color-mix(in srgb, var(--page-tone) 22%, #0b1027) 0%,
+    color-mix(in srgb, var(--page-tone) 42%, #0b1027) 55%,
+    color-mix(in srgb, var(--page-tone) 62%, #0b1027) 100%
+  );
+}

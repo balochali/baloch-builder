@@ -116,7 +116,7 @@
   display: block;
   width: 100%;
   height: 100%;
-  color: #d7b879;
+  color: #ffffffcc;
 }
 .projects-banner > svg {
   width: 40%;
@@ -523,7 +523,7 @@
   text-decoration: none;
 }
 .project-card-link:hover {
-  border-color: #cba857;
+  border-color: #818cf8;
 }
 .project-card-link:focus-visible,
 .project-detail-tabs a:focus-visible,
@@ -611,8 +611,8 @@
   background: var(--muted);
 }
 .project-steps [aria-current="step"] {
-  background: #edd295;
-  color: #262016;
+  background: #e0e7ff;
+  color: #3730a3;
   font-weight: 700;
 }
 .project-form-grid {
@@ -660,8 +660,8 @@
   display: inline-block;
   padding: 4px 10px;
   border-radius: 999px;
-  background: #edd295;
-  color: #262016;
+  background: #e0e7ff;
+  color: #3730a3;
   font-size: 12px;
   font-weight: 700;
 }
@@ -680,8 +680,8 @@
   text-decoration: none;
 }
 .project-detail-tabs a[aria-current="page"] {
-  background: #edd295;
-  color: #262016;
+  background: #e0e7ff;
+  color: #3730a3;
   font-weight: 650;
 }
 .project-detail-panel {
