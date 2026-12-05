@@ -1,9 +1,24 @@
 import { formatDate } from "@/lib/dates";
 import { useSearchParams } from "react-router-dom";
-import { LandFinancePanel, LandEntryModal, useLandSheet } from "./LandFinance";
+import {
+  LandBreakdown,
+  LandFinancePanel,
+  LandEntryModal,
+  LandSummary,
+  useLandSheet,
+} from "./LandFinance";
 import { PartnerEditor } from "./PartnersMaster";
-import { useState, type FormEvent } from "react";
-import { Plus, MapPin, FileText } from "lucide-react";
+import { useState, type FormEvent, type ReactNode } from "react";
+import {
+  CalendarDays,
+  Compass,
+  FileText,
+  MapPin,
+  Pencil,
+  Plus,
+  Ruler,
+  UserRound,
+} from "lucide-react";
 import { AreaInput } from "@/components/AreaInput";
 import { useAreaSettings } from "@/stores/areaStore";
 import {
@@ -248,32 +263,35 @@ export function ProjectLand({
         />
       )}
 
-      <div className="project-section-heading">
-        <h2>Land parcels</h2>
+      <div className="ld-head">
+        <div>
+          <h2>Land for this project</h2>
+          <p>Each plot, what it cost, and how it was paid for.</p>
+        </div>
         {manage && site.parcels.length > 0 && (
           <button className="projects-primary" onClick={() => open(null)}>
             <Plus size={16} /> Add land
           </button>
         )}
       </div>
-      <dl className="feasibility-metrics">
-        <div>
-          <dt>Number of parcels</dt>
-          <dd>{site.parcels.length}</dd>
-        </div>
-        <div>
-          <dt>Total land area</dt>
-          <dd>{formatLand(totalLandSqft(site.parcels), areaSettings)}</dd>
-        </div>
-      </dl>
-      {ledger && finance.error && <p role="alert">{finance.error}</p>}
-      {ledger && finance.sheet && (
-        <LandFinancePanel
-          id={project.id}
-          sheet={finance.sheet}
-          manage={manage}
-          refresh={finance.refresh}
+      {site.parcels.length > 0 && (
+        <LandSummary
+          plots={site.parcels.length}
+          area={formatLand(totalLandSqft(site.parcels), areaSettings)}
+          figures={ledger ? finance.sheet?.totals : undefined}
         />
+      )}
+      {ledger && finance.error && <p role="alert">{finance.error}</p>}
+      {ledger && finance.sheet && (site.parcels.length > 0 || finance.sheet.costs.length > 0) && (
+        <div className="ld-row">
+          <LandBreakdown figures={finance.sheet.totals} />
+          <LandFinancePanel
+            id={project.id}
+            sheet={finance.sheet}
+            manage={manage}
+            refresh={finance.refresh}
+          />
+        </div>
       )}
       {editing === undefined && error && (
         <p role="alert" className="project-save-error">
@@ -281,10 +299,23 @@ export function ProjectLand({
         </p>
       )}
       {!site.parcels.length && (
-        <div className="projects-empty">
-          <MapPin size={28} />
+        <div className="ld-empty">
+          <span className="ld-empty-icon">
+            <MapPin size={26} />
+          </span>
           <h3>No land added yet</h3>
-          <p>Add the first parcel to track its area and documents.</p>
+          <p>Start with the plot. Then record what you agreed to pay and each payment you make.</p>
+          <ol className="ld-steps">
+            <li>
+              <b>1</b> Add the plot, its size and where it is
+            </li>
+            <li>
+              <b>2</b> Record the purchase price or the partner’s land
+            </li>
+            <li>
+              <b>3</b> Add payments and extra costs as they happen
+            </li>
+          </ol>
           {manage && (
             <button className="projects-primary" onClick={() => open(null)}>
               <Plus size={16} /> Add land
@@ -292,94 +323,113 @@ export function ProjectLand({
           )}
         </div>
       )}
-      <div className="project-records">
-        {site.parcels.map((parcel) => (
-          <article key={parcel.id} className="project-detail-panel">
-            <div className="project-section-heading">
-              <div>
-                <h3>{parcel.name}</h3>
-                <span className="project-status">{parcel.stage}</span>
-              </div>
-              {manage && (
-                <button className="projects-secondary" onClick={() => open(parcel)}>
-                  Edit parcel
-                </button>
-              )}
-            </div>
-            <dl className="project-info">
-              <div>
-                <dt>Area</dt>
-                <dd>{formatParcelArea(parcel.area, areaSettings)}</dd>
-              </div>
-              <div>
-                <dt>Location</dt>
-                <dd>
-                  {parcel.address || "—"}{" "}
-                  {parcel.mapLink && (
-                    <a href={parcel.mapLink} target="_blank" rel="noreferrer">
-                      Map
-                    </a>
-                  )}
-                </dd>
-              </div>
-              <div>
-                <dt>Acquisition</dt>
-                <dd>
-                  {parcel.acquisitionType === "purchase"
-                    ? "Purchased from seller"
-                    : "Contributed by partner"}
-                </dd>
-              </div>
-              <div>
-                <dt>{parcel.acquisitionType === "purchase" ? "Seller" : "Partner"}</dt>
-                <dd>
-                  {(parcel.acquisitionType === "purchase"
-                    ? site.sellers.find((s) => s.id === parcel.sellerPartyId)
-                    : partners.find((p) => p.id === parcel.contributingPartnerId)
-                  )?.name ?? "—"}
-                </dd>
-              </div>
-              <div>
-                <dt>Agreement or registry reference</dt>
-                <dd>{parcel.agreementRef || "—"}</dd>
-              </div>
-              <div>
-                <dt>Agreement date</dt>
-                <dd>{formatDate(parcel.agreementDate)}</dd>
-              </div>
-              <div>
-                <dt>Facing / corner</dt>
-                <dd>{parcel.facing || "—"}</dd>
-              </div>
-              <div>
-                <dt>Notes</dt>
-                <dd>{parcel.notes || "—"}</dd>
-              </div>
-            </dl>
-            {parcel.attachments.length > 0 && (
-              <ul className="project-file-list">
-                {parcel.attachments.map((file) => (
-                  <li key={file.id}>
-                    <FileText size={16} />
-                    <span>{file.name}</span>
-                    <button className="projects-secondary" onClick={() => void download(file.id)}>
-                      Download
-                    </button>
-                  </li>
+      <div className="ld-plots">
+        {site.parcels.map((parcel) => {
+          const party = (
+            parcel.acquisitionType === "purchase"
+              ? site.sellers.find((s) => s.id === parcel.sellerPartyId)
+              : partners.find((p) => p.id === parcel.contributingPartnerId)
+          )?.name;
+          const facts: [ReactNode, string, ReactNode][] = [
+            [<Ruler size={15} />, "Area", formatParcelArea(parcel.area, areaSettings)],
+          ];
+          if (parcel.address || parcel.mapLink)
+            facts.push([
+              <MapPin size={15} />,
+              "Location",
+              <>
+                {parcel.address}{" "}
+                {parcel.mapLink && (
+                  <a href={parcel.mapLink} target="_blank" rel="noreferrer">
+                    Open map
+                  </a>
+                )}
+              </>,
+            ]);
+          if (party)
+            facts.push([
+              <UserRound size={15} />,
+              parcel.acquisitionType === "purchase" ? "Seller" : "Partner",
+              party,
+            ]);
+          if (parcel.agreementRef)
+            facts.push([<FileText size={15} />, "Agreement / registry no.", parcel.agreementRef]);
+          if (parcel.agreementDate)
+            facts.push([
+              <CalendarDays size={15} />,
+              "Agreement date",
+              formatDate(parcel.agreementDate),
+            ]);
+          if (parcel.facing) facts.push([<Compass size={15} />, "Facing / corner", parcel.facing]);
+          const missing = [
+            !parcel.address && "location",
+            !party && (parcel.acquisitionType === "purchase" ? "seller" : "partner"),
+            !parcel.agreementRef && "agreement number",
+            !parcel.agreementDate && "agreement date",
+            !parcel.facing && "facing",
+          ].filter(Boolean);
+          return (
+            <article key={parcel.id} className="ld-plot">
+              <header className="ld-plot-head">
+                <span className="ld-plot-icon">
+                  <MapPin size={20} />
+                </span>
+                <div>
+                  <h3>{parcel.name}</h3>
+                  <div className="ld-chips">
+                    <span className="ld-chip">{parcel.stage}</span>
+                    <span className="ld-chip is-soft">
+                      {parcel.acquisitionType === "purchase"
+                        ? "Bought from a seller"
+                        : "Given by a partner"}
+                    </span>
+                  </div>
+                </div>
+                {manage && (
+                  <button className="projects-secondary" onClick={() => open(parcel)}>
+                    <Pencil size={14} /> Edit plot
+                  </button>
+                )}
+              </header>
+              <dl className="ld-facts">
+                {facts.map(([icon, label, value]) => (
+                  <div key={label}>
+                    <dt>
+                      {icon} {label}
+                    </dt>
+                    <dd>{value}</dd>
+                  </div>
                 ))}
-              </ul>
-            )}
-            {ledger && finance.sheet && (
-              <LandFinancePanel
-                id={project.id}
-                sheet={finance.sheet}
-                parcel={parcel}
-                manage={manage}
-                refresh={finance.refresh}
-              />
-            )}
-          </article>
-        ))}
+              </dl>
+              {parcel.notes && <p className="ld-notes">{parcel.notes}</p>}
+              {missing.length > 0 && (
+                <p className="ld-missing">
+                  Not added yet: {missing.join(", ")}.{manage && " Use Edit plot to fill them in."}
+                </p>
+              )}
+              {parcel.attachments.length > 0 && (
+                <ul className="ld-files">
+                  {parcel.attachments.map((file) => (
+                    <li key={file.id}>
+                      <button onClick={() => void download(file.id)} title="Download">
+                        <FileText size={14} /> {file.name}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {ledger && finance.sheet && (
+                <LandFinancePanel
+                  id={project.id}
+                  sheet={finance.sheet}
+                  parcel={parcel}
+                  manage={manage}
+                  refresh={finance.refresh}
+                />
+              )}
+            </article>
+          );
+        })}
       </div>
       {editing !== undefined && (
         <Dialog
@@ -389,7 +439,7 @@ export function ProjectLand({
           }}
         >
           <DialogContent className="project-detail-dialog">
-            <DialogTitle>{editing ? "Edit parcel" : "Add land"}</DialogTitle>
+            <DialogTitle>{editing ? "Edit plot" : "Add land"}</DialogTitle>
             <DialogDescription>
               Record the parcel’s location, ownership and documents.
             </DialogDescription>
