@@ -1,3 +1,4 @@
+import type { Tone } from "@/lib/tone";
 import {
   LayoutDashboard,
   Building2,
@@ -20,9 +21,17 @@ export const navigation = [
   {
     label: "PROJECTS",
     items: [
-      { to: "/", label: "Dashboard", icon: LayoutDashboard, permission: "projects", tabs: [] },
+      {
+        to: "/",
+        tone: "indigo" as Tone,
+        label: "Dashboard",
+        icon: LayoutDashboard,
+        permission: "projects",
+        tabs: [],
+      },
       {
         to: "/projects",
+        tone: "violet" as Tone,
         label: "Projects",
         icon: Building2,
         permission: "projects",
@@ -30,6 +39,7 @@ export const navigation = [
       },
       {
         to: "/land",
+        tone: "emerald" as Tone,
         label: "All Land",
         icon: MapPin,
         permission: "projects",
@@ -44,9 +54,17 @@ export const navigation = [
   {
     label: "MONEY",
     items: [
-      { to: "/add-entry", label: "Add Entry", icon: PlusCircle, permission: "ledger", tabs: [] },
+      {
+        to: "/add-entry",
+        tone: "orange" as Tone,
+        label: "Add Entry",
+        icon: PlusCircle,
+        permission: "ledger",
+        tabs: [],
+      },
       {
         to: "/bank",
+        tone: "cyan" as Tone,
         label: "Bank & Cash",
         icon: Landmark,
         permission: "ledger",
@@ -58,6 +76,7 @@ export const navigation = [
       },
       {
         to: "/ledger",
+        tone: "amber" as Tone,
         label: "All Entries",
         icon: BookOpen,
         permission: "ledger",
@@ -70,6 +89,7 @@ export const navigation = [
       },
       {
         to: "/reports",
+        tone: "teal" as Tone,
         label: "Reports",
         icon: ChartColumn,
         permission: "ledger",
@@ -87,6 +107,7 @@ export const navigation = [
     items: [
       {
         to: "/partners",
+        tone: "sky" as Tone,
         label: "Partners",
         icon: Users,
         permission: "ledger",
@@ -99,6 +120,7 @@ export const navigation = [
       },
       {
         to: "/parties",
+        tone: "rose" as Tone,
         label: "Buyers & Suppliers",
         icon: Contact,
         permission: "ledger",
@@ -115,6 +137,7 @@ export const navigation = [
     items: [
       {
         to: "/personal",
+        tone: "pink" as Tone,
         label: "Personal",
         icon: Wallet,
         permission: "personal",
@@ -132,6 +155,7 @@ export const navigation = [
     items: [
       {
         to: "/accounts",
+        tone: "violet" as Tone,
         label: "Account List",
         icon: ListTree,
         permission: "accounts",
@@ -139,6 +163,7 @@ export const navigation = [
       },
       {
         to: "/settings",
+        tone: "indigo" as Tone,
         label: "Settings",
         icon: Settings,
         permission: "projects",

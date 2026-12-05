@@ -67,12 +67,12 @@ export function Sidebar({ onLogout, onNavigate, role }: SidebarProps) {
           {visibleGroups.map((group) => (
             <div className="nav-group" key={group.label}>
               <p className="sidebar-caption">{group.label}</p>
-              {group.items.map(({ to, label, icon: Icon }) => (
+              {group.items.map(({ to, label, icon: Icon, tone }) => (
                 <NavLink
                   key={to}
                   to={to}
                   end={to === "/"}
-                  style={{ "--nav-color": "#d2ad65" } as CSSProperties}
+                  style={{ "--nav-color": `var(--n-${tone})` } as CSSProperties}
                   className={({ isActive }) => cn("workspace-nav-link", isActive && "is-active")}
                 >
                   <span className="sidebar-link-icon">

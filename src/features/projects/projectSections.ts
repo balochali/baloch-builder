@@ -11,9 +11,8 @@ import {
   type LucideIcon,
 } from "lucide-react";
 
-/** The colour names from the shared palette in styles/palette.css. */
-export type Tone =
-  "indigo" | "violet" | "emerald" | "sky" | "orange" | "rose" | "teal" | "amber" | "slate";
+import type { Tone } from "@/lib/tone";
+export { toneStyle, type Tone } from "@/lib/tone";
 
 export type ProjectSection = {
   title: string;
@@ -94,7 +93,3 @@ export const projectSections: ProjectSection[] = [
 
 export const toneOf = (slug: string): Tone =>
   projectSections.find((s) => s.slug === slug)?.tone ?? "indigo";
-
-/** Inline style that sets the --tone colour used by the colourful components. */
-export const toneStyle = (tone: Tone) =>
-  ({ "--tone": `var(--c-${tone})`, "--tone-soft": `var(--c-${tone}-soft)` }) as React.CSSProperties;

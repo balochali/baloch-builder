@@ -7,6 +7,7 @@ import { ChevronRight, CalendarDays, Sun, Moon, Menu } from "lucide-react";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Sidebar } from "./Sidebar";
 import { useThemeStore } from "@/stores/themeStore";
+import { pageToneStyle } from "@/lib/tone";
 
 interface AppShellProps {
   onLogout: () => void;
@@ -21,12 +22,12 @@ export function AppShell({ onLogout, role }: AppShellProps) {
   const [projectTitle, setProjectTitle] = useState<string>();
 
   const { theme, setTheme } = useThemeStore();
-  const section =
-    navigation
-      .flatMap((group) => [...group.items])
-      .find(
-        (item) => pathname === item.to || (item.to !== "/" && pathname.startsWith(item.to + "/")),
-      )?.label ?? "Workspace";
+  const current = navigation
+    .flatMap((group) => [...group.items])
+    .find(
+      (item) => pathname === item.to || (item.to !== "/" && pathname.startsWith(item.to + "/")),
+    );
+  const section = current?.label ?? "Workspace";
   return (
     <div className="app-shell">
       <a
@@ -116,6 +117,7 @@ export function AppShell({ onLogout, role }: AppShellProps) {
           id="workspace-content"
           tabIndex={-1}
           className="app-main"
+          style={pageToneStyle(current?.tone ?? "indigo")}
         >
           <Outlet context={setProjectTitle} />
         </main>
