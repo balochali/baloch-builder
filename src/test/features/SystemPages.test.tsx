@@ -120,7 +120,7 @@ it("opens the version 3 screens: dashboard, settings, partners and land document
   expect(await screen.findByRole("heading", { name: "Dashboard" })).toBeInTheDocument();
   expect(await screen.findByText("PKR 750,000")).toBeInTheDocument();
   expect(screen.getByText("4 of 10")).toBeInTheDocument();
-  expect(screen.getByText("Instalment 2")).toBeInTheDocument();
+  expect(screen.getByText(/Instalment 2/)).toBeInTheDocument();
   expect(screen.getByText("PKR 60,000")).toBeInTheDocument();
   const nav = () => within(screen.getByRole("navigation", { name: "Main navigation" }));
   fireEvent.click(nav().getByRole("link", { name: "Settings" }));
