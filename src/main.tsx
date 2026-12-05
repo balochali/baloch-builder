@@ -8,6 +8,7 @@ import "@/styles/workspace-ui.css";
 import "@/styles/builder-identity.css";
 import "@/styles/modern-workspace.css";
 import "@/styles/page-system.css";
+import "@/styles/palette.css";
 
 ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
   <React.StrictMode>

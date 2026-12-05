@@ -26,6 +26,7 @@ export function PageHero({
   actions,
   art = "building",
   headingId,
+  tone = "classic",
   children,
 }: {
   eyebrow: ReactNode;
@@ -35,10 +36,18 @@ export function PageHero({
   actions?: ReactNode;
   art?: HeroArt;
   headingId?: string;
+  /** "vivid" swaps the navy banner for the colourful indigo-to-teal one. */
+  tone?: "classic" | "vivid";
   children?: ReactNode;
 }) {
   return (
-    <header className={"page-hero" + (art === "photo" ? " page-hero-photo" : "")}>
+    <header
+      className={
+        "page-hero" +
+        (art === "photo" ? " page-hero-photo" : "") +
+        (tone === "vivid" ? " page-hero-vivid" : "")
+      }
+    >
       {art === "photo" ? (
         <img className="page-hero-img" src={towers} alt="" />
       ) : (
