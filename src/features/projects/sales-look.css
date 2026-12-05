@@ -1,0 +1,1451 @@
+/*
+ * Sales tab, colourful look. Reuses the Partners and Spending boxes (pt-*, sp-*)
+ * and adds unit cards, the floor-by-floor building, customer cards, the
+ * status filter and the modern sales dialogs (sl-*).
+ */
+.sl-page {
+  display: grid;
+  gap: 20px;
+  min-width: 0;
+}
+.app-main .sl-page .pt-head {
+  margin: 0;
+}
+
+/* Saved notice */
+.sl-notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  padding: 10px 14px;
+  border: 1px solid color-mix(in srgb, var(--c-emerald) 35%, var(--border));
+  border-radius: 12px;
+  background: var(--c-emerald-soft);
+  color: var(--foreground);
+  font-size: 13.5px;
+}
+.sl-notice > svg {
+  color: var(--c-emerald);
+}
+.sl-notice > span {
+  flex: 1;
+  font-weight: 650;
+}
+.sl-notice a {
+  color: var(--c-emerald);
+  font-weight: 700;
+}
+.app-main .sl-notice .sl-notice-close {
+  display: grid;
+  place-items: center;
+  min-height: 0;
+  padding: 2px;
+  border: 0;
+  background: none;
+  color: var(--muted-foreground);
+  cursor: pointer;
+}
+
+/* Summary tiles */
+.sl-tile .pt-meter {
+  margin-top: 2px;
+}
+.sl-tile .pt-lines {
+  margin-top: 6px;
+}
+
+/* Quick actions: four equal buttons */
+.sl-actions {
+  grid-template-columns: minmax(170px, 0.8fr) repeat(4, minmax(0, 1fr));
+  background: linear-gradient(120deg, var(--c-teal-soft), transparent 60%), var(--card);
+}
+.app-main button.sl-action {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  min-height: 0;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 13px;
+  background: var(--card);
+  color: var(--foreground);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color 0.15s,
+    transform 0.15s,
+    box-shadow 0.15s;
+}
+.app-main button.sl-action:hover,
+.app-main button.sl-action:focus-visible {
+  border-color: var(--tone);
+  box-shadow: 0 6px 16px color-mix(in srgb, var(--tone) 22%, transparent);
+  transform: translateY(-1px);
+}
+.sl-action > span:last-child {
+  display: grid;
+  min-width: 0;
+}
+.sl-action b {
+  font-size: 14px;
+}
+.sl-action small {
+  color: var(--muted-foreground);
+  font-size: 12px;
+}
+
+/* Overdue strip */
+.sl-overdue {
+  --tone: var(--c-rose);
+  --tone-soft: var(--c-rose-soft);
+  padding: 14px 16px;
+  border: 1px solid color-mix(in srgb, var(--c-rose) 35%, var(--border));
+  border-left: 5px solid var(--c-rose);
+  border-radius: 16px;
+  background: linear-gradient(120deg, var(--c-rose-soft), transparent 70%), var(--card);
+}
+.sl-overdue header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.sl-overdue header strong {
+  font-size: 15px;
+  color: var(--c-rose);
+}
+.sl-overdue header p {
+  margin: 1px 0 0;
+  color: var(--muted-foreground);
+  font-size: 12.5px;
+}
+.sl-overdue-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 10px;
+  margin-top: 12px;
+}
+.app-main .sl-overdue-list button,
+.sl-pick-list button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--card);
+  color: var(--foreground);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.app-main .sl-overdue-list button:hover,
+.sl-pick-list button:hover {
+  border-color: var(--tone);
+}
+.sl-overdue-list button > span:nth-child(2),
+.sl-pick-list button > span:nth-child(2) {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+.sl-overdue-list small,
+.sl-pick-list small {
+  color: var(--muted-foreground);
+  font-size: 12px;
+}
+.sl-overdue-list strong {
+  color: var(--c-rose);
+  font-variant-numeric: tabular-nums;
+}
+.sl-overdue-list svg,
+.sl-pick-list svg {
+  color: var(--muted-foreground);
+}
+.sl-mini-avatar {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 99px;
+  background: var(--tone, var(--page-tone));
+  color: #fff;
+  font-size: 11.5px;
+  font-weight: 800;
+}
+
+/* Panels */
+.sl-panel .pt-panel-head {
+  flex-wrap: wrap;
+}
+
+/* View switch: Cards / Floors / Table */
+.sl-switch {
+  display: inline-flex;
+  padding: 3px;
+  border-radius: 11px;
+  background: var(--muted);
+}
+.app-main .sl-switch button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 30px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--muted-foreground);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.app-main .sl-switch button[aria-pressed="true"] {
+  background: var(--card);
+  color: var(--tone);
+  box-shadow: 0 1px 4px #0f172a1a;
+}
+
+/* Status bar and status filter */
+.sl-status {
+  display: grid;
+  gap: 12px;
+}
+.sl-status-bar {
+  display: flex;
+  gap: 3px;
+  height: 14px;
+  overflow: hidden;
+  border-radius: 99px;
+  background: var(--muted);
+}
+.sl-status-bar span {
+  min-width: 6px;
+  background: var(--tone);
+}
+.sl-filters {
+  margin: 0;
+}
+
+/* Filter bar: type, floor, show cancelled */
+.sl-filterbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin: 14px 0;
+  padding: 8px 10px;
+  border-radius: 13px;
+  background: var(--muted);
+}
+.app-main .sl-filterbar label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 12.5px;
+  font-weight: 650;
+  color: var(--muted-foreground);
+}
+.app-main .sl-page .sl-filterbar select {
+  min-height: 34px;
+  padding: 0 30px 0 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background-color: var(--card);
+  color: var(--foreground);
+  font-size: 13px;
+  font-weight: 600;
+}
+.sl-filter-count {
+  margin-left: auto;
+  color: var(--muted-foreground);
+  font-size: 12.5px;
+}
+.sl-filter-count b {
+  color: var(--tone);
+}
+.app-main .sl-clear {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 32px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 9px;
+  background: var(--card);
+  color: var(--tone);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+/* A real on/off switch built from a checkbox */
+.app-main .sl-filterbar .sl-toggle {
+  position: relative;
+  cursor: pointer;
+  color: var(--foreground);
+}
+.sl-toggle input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+}
+.sl-toggle > span {
+  position: relative;
+  width: 34px;
+  height: 20px;
+  border-radius: 99px;
+  background: color-mix(in srgb, var(--muted-foreground) 35%, transparent);
+  transition: background 0.15s;
+}
+.sl-toggle > span::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 14px;
+  height: 14px;
+  border-radius: 99px;
+  background: #fff;
+  box-shadow: 0 1px 3px #0003;
+  transition: transform 0.15s;
+}
+.sl-toggle input:checked + span {
+  background: var(--tone);
+}
+.sl-toggle input:checked + span::after {
+  transform: translateX(14px);
+}
+.sl-toggle input:focus-visible + span {
+  outline: 2px solid var(--tone);
+  outline-offset: 2px;
+}
+
+/* Status chip */
+.sl-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 10px;
+  border-radius: 99px;
+  background: var(--tone-soft);
+  color: var(--tone);
+  font-size: 11.5px;
+  font-weight: 750;
+  white-space: nowrap;
+}
+.sl-chip i {
+  width: 7px;
+  height: 7px;
+  border-radius: 99px;
+  background: var(--tone);
+}
+
+/* Unit cards */
+.sl-units {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+  gap: 14px;
+}
+.app-main button.sl-unit {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  min-height: 0;
+  padding: 14px 16px;
+  border: 1px solid var(--border);
+  border-top: 4px solid var(--tone);
+  border-radius: 15px;
+  background: linear-gradient(170deg, var(--tone-soft), transparent 55%), var(--card);
+  color: var(--foreground);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    transform 0.15s,
+    box-shadow 0.15s,
+    border-color 0.15s;
+}
+.app-main button.sl-unit:hover,
+.app-main button.sl-unit:focus-visible {
+  border-color: var(--tone);
+  box-shadow: 0 10px 22px color-mix(in srgb, var(--tone) 20%, transparent);
+  transform: translateY(-2px);
+}
+.sl-unit.is-off {
+  opacity: 0.6;
+}
+.sl-unit header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.sl-unit-no {
+  font-size: 19px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+.sl-unit-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin: 0;
+  color: var(--muted-foreground);
+  font-size: 12px;
+}
+.sl-unit-meta span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.sl-unit-meta svg {
+  color: var(--tone);
+}
+.sl-unit-sale,
+.sl-unit-price {
+  display: grid;
+  gap: 7px;
+  margin-top: auto;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--card) 70%, var(--muted));
+}
+.sl-unit-who {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  font-size: 13.5px;
+}
+.sl-unit-who b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sl-unit-who .sl-mini-avatar {
+  width: 24px;
+  height: 24px;
+  font-size: 10px;
+}
+.sl-unit-money {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--muted-foreground);
+  font-size: 12px;
+}
+.sl-unit-money b {
+  color: var(--foreground);
+}
+.sl-unit-price small {
+  color: var(--muted-foreground);
+  font-size: 11.5px;
+  font-weight: 650;
+}
+.sl-unit-price strong {
+  font-size: 17px;
+  font-weight: 800;
+}
+.sl-ok {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--c-emerald) !important;
+}
+
+/* The building, floor by floor */
+.sl-building {
+  display: grid;
+  gap: 10px;
+}
+.sl-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  font-size: 12px;
+  color: var(--muted-foreground);
+}
+.sl-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.sl-legend i {
+  width: 12px;
+  height: 12px;
+  border-radius: 4px;
+  background: var(--tone);
+}
+.sl-floors {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 16px 16px 4px 4px;
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--tone, var(--page-tone)) 7%, var(--card)),
+    var(--card)
+  );
+  list-style: none;
+}
+.sl-floor {
+  display: grid;
+  grid-template-columns: 110px minmax(0, 1fr);
+  align-items: stretch;
+  gap: 10px;
+}
+.sl-floor + .sl-floor {
+  padding-top: 8px;
+  border-top: 1px dashed var(--border);
+}
+.sl-floor-label {
+  display: grid;
+  align-content: center;
+  gap: 2px;
+  padding: 8px 10px;
+  border-radius: 11px;
+  background: var(--muted);
+}
+.sl-floor-label b {
+  font-size: 13.5px;
+}
+.sl-floor-label small {
+  color: var(--muted-foreground);
+  font-size: 11.5px;
+}
+.sl-floor-units {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(118px, 1fr));
+  gap: 8px;
+}
+.app-main .sl-floor-units button,
+.sl-floor-units > span {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+  min-height: 0;
+  padding: 9px 10px;
+  border: 1px solid color-mix(in srgb, var(--tone) 40%, var(--border));
+  border-bottom: 4px solid var(--tone);
+  border-radius: 10px;
+  background: var(--tone-soft);
+  color: var(--foreground);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: transform 0.15s;
+}
+.app-main .sl-floor-units button:hover {
+  transform: translateY(-2px);
+}
+.sl-floor-units button.is-off {
+  opacity: 0.55;
+}
+.sl-floor-units strong {
+  font-size: 14px;
+  font-weight: 800;
+}
+.sl-floor-units span,
+.sl-floor-units small {
+  overflow: hidden;
+  color: var(--muted-foreground);
+  font-size: 11.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sl-floor-units small {
+  color: var(--tone);
+  font-weight: 700;
+}
+.sl-ground {
+  height: 8px;
+  margin: -10px 4px 0;
+  border-radius: 0 0 8px 8px;
+  background: repeating-linear-gradient(135deg, var(--muted-foreground) 0 2px, transparent 2px 8px);
+  opacity: 0.35;
+}
+
+/* Customer cards */
+.sl-customers {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 14px;
+}
+.sl-customer {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+  padding: 16px 18px;
+  border: 1px solid var(--border);
+  border-top: 4px solid var(--tone);
+  border-radius: 16px;
+  background: var(--card);
+  box-shadow: 0 2px 10px #0f172a0d;
+}
+.sl-customer header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.sl-customer header > div {
+  flex: 1;
+  min-width: 0;
+}
+.sl-customer .pt-avatar {
+  width: 40px;
+  height: 40px;
+  font-size: 13px;
+}
+.app-main .sl-customer h4 {
+  margin: 0;
+  overflow: hidden;
+  font-size: 16px;
+  font-weight: 800;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sl-customer header small {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--muted-foreground);
+  font-size: 12px;
+}
+.sl-customer-units {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.sl-customer-money {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.sl-customer-money > div {
+  padding: 8px 10px;
+  border-radius: 11px;
+  background: var(--muted);
+}
+.sl-customer-money > div:last-child {
+  text-align: right;
+}
+.sl-customer-money small {
+  display: block;
+  color: var(--muted-foreground);
+  font-size: 11.5px;
+  font-weight: 650;
+}
+.sl-customer-money strong {
+  font-size: 16px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.sl-muted {
+  color: var(--muted-foreground);
+  font-size: 12px;
+}
+
+/* Empty state */
+.sl-empty-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+}
+.sl-empty-actions button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Table cells */
+.sl-cell-meter {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  --tone: var(--c-emerald);
+}
+.sl-cell-meter progress {
+  height: 7px;
+}
+.sl-cell-meter small {
+  color: var(--muted-foreground);
+  font-size: 11px;
+}
+.data-grid .grid-scroll td > button.sl-open {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 10px !important;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--background);
+  color: var(--grid-tone);
+  font-weight: 700;
+  cursor: pointer;
+}
+.sl-pay-status {
+  display: inline-flex;
+  padding: 1px 9px;
+  border-radius: 99px;
+  font-size: 11.5px;
+  font-weight: 700;
+  background: var(--muted);
+  color: var(--muted-foreground);
+}
+.sl-pay-status.is-paid {
+  background: var(--c-emerald-soft);
+  color: var(--c-emerald);
+}
+.sl-pay-status.is-partial {
+  background: var(--c-sky-soft);
+  color: var(--c-sky);
+}
+.sl-pay-status.is-overdue {
+  background: var(--c-rose-soft);
+  color: var(--c-rose);
+}
+
+/* ---------- Dialogs ---------- */
+[data-slot="dialog-content"].sl-dialog {
+  padding: 0 !important;
+  border: 1px solid var(--border) !important;
+  border-top: 0 !important;
+  border-radius: 20px !important;
+  background: var(--card, var(--background)) !important;
+  box-shadow: 0 30px 80px #0f172a4d !important;
+  overflow: auto;
+}
+[data-slot="dialog-content"].sl-dialog.is-medium {
+  width: min(760px, 94vw) !important;
+  max-width: 760px !important;
+}
+[data-slot="dialog-content"].sl-dialog.is-small {
+  width: min(520px, 94vw) !important;
+  max-width: 520px !important;
+}
+.sl-dialog > :not(.sl-dialog-head):not(.sl-dialog-foot):not(button[data-slot]):not(.sl-steps) {
+  margin-inline: 24px;
+}
+.sl-dialog-head {
+  position: sticky;
+  top: 0;
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 16px;
+  padding: 20px 64px 16px 24px;
+  border-top: 5px solid var(--tone);
+  border-bottom: 1px solid var(--border);
+  background:
+    linear-gradient(120deg, var(--tone-soft), transparent 70%), var(--card, var(--background));
+  backdrop-filter: blur(8px);
+}
+.sl-dialog-head .pt-icon {
+  width: 42px;
+  height: 42px;
+  border-radius: 13px;
+  background: var(--tone);
+  color: #fff;
+  box-shadow: 0 6px 14px color-mix(in srgb, var(--tone) 35%, transparent);
+}
+.sl-dialog-head > div {
+  min-width: 0;
+}
+.sl-dialog-head h2 {
+  margin: 0;
+  font-size: 19px;
+  font-weight: 800;
+  line-height: 1.25;
+}
+.sl-dialog-head p {
+  margin: 3px 0 0;
+  color: var(--muted-foreground);
+  font-size: 13px;
+}
+.sl-dialog > button[data-slot],
+.sl-dialog > [data-slot="dialog-close"] {
+  z-index: 7;
+  top: 22px !important;
+  right: 20px !important;
+}
+
+/* Form controls in every sales-style dialog */
+.sales-dialog label {
+  color: var(--foreground);
+  font-size: 12.5px;
+  font-weight: 650;
+}
+.sales-dialog input:not([type="checkbox"]):not([type="radio"]),
+.sales-dialog select {
+  min-height: 42px;
+  padding: 0 12px;
+  border: 1px solid var(--border);
+  border-radius: 11px;
+  background: var(--background);
+  color: var(--foreground);
+  font-size: 14px;
+  font-weight: 500;
+  transition:
+    border-color 0.15s,
+    box-shadow 0.15s;
+}
+.sales-dialog input:not([type="checkbox"]):not([type="radio"]):focus,
+.sales-dialog select:focus {
+  outline: none;
+  border-color: var(--tone, #4f46e5);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--tone, #4f46e5) 18%, transparent);
+}
+.sales-dialog input::placeholder {
+  color: var(--muted-foreground);
+  opacity: 0.7;
+}
+.sales-dialog input[type="checkbox"],
+.sales-dialog input[type="radio"] {
+  accent-color: var(--tone, #4f46e5);
+}
+.sl-dialog .sales-fields {
+  gap: 4px 16px;
+}
+.sl-dialog .sales-fields label,
+.sl-dialog .sl-section > label {
+  margin: 6px 0;
+}
+.sl-fields-3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+}
+.sl-span {
+  grid-column: 1 / -1;
+}
+.sl-field-hint {
+  color: var(--muted-foreground);
+  font-size: 11.5px;
+  font-weight: 500;
+}
+
+/* Sections */
+.sl-section {
+  margin-bottom: 14px;
+  padding: 14px 16px 10px;
+  border: 1px solid var(--border);
+  border-radius: 15px;
+  background: var(--background);
+}
+.sl-section h4 {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 0 0 4px;
+  font-size: 14.5px;
+  font-weight: 800;
+}
+.sl-section h4 b {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 99px;
+  background: var(--tone);
+  color: #fff;
+  font-size: 11.5px;
+}
+.sl-section-hint {
+  margin: 0 0 8px;
+  color: var(--muted-foreground);
+  font-size: 12.5px;
+}
+
+/* Footer */
+.sl-dialog-foot {
+  position: sticky;
+  bottom: 0;
+  z-index: 6;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 6px;
+  padding: 14px 24px;
+  border-top: 1px solid var(--border);
+  background: color-mix(in srgb, var(--card, var(--background)) 92%, transparent);
+  backdrop-filter: blur(8px);
+}
+.sl-dialog-foot > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-left: auto;
+}
+.sl-dialog-foot button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.sl-foot-reason,
+.sl-foot-reason p {
+  margin: 0;
+  color: var(--muted-foreground);
+  font-size: 12.5px;
+}
+.sl-dialog .projects-primary.sl-danger-fill {
+  background: var(--c-rose) !important;
+  box-shadow: 0 6px 14px color-mix(in srgb, var(--c-rose) 30%, transparent) !important;
+}
+.sl-dialog .sl-danger {
+  color: var(--c-rose) !important;
+}
+
+/* Stepper */
+.sl-dialog .sl-steps {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0 24px 16px;
+  padding: 0;
+  list-style: none;
+}
+.sl-dialog .sl-steps li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  border-radius: 12px;
+  color: var(--muted-foreground);
+  font-size: 13px;
+  font-weight: 650;
+}
+.sl-steps li b {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 99px;
+  background: var(--muted);
+  font-size: 12px;
+}
+.sl-dialog .sl-steps li[aria-current] {
+  border-color: var(--tone);
+  background: var(--tone-soft);
+  color: var(--foreground);
+  font-weight: 800;
+}
+.sl-steps li[aria-current] b,
+.sl-steps li.is-done b {
+  background: var(--tone);
+  color: #fff;
+}
+.sl-dialog .sl-steps li.is-done {
+  color: var(--foreground);
+}
+
+/* Customer pick */
+.sl-customer-pick {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+}
+.sl-customer-pick label {
+  flex: 1 1 300px;
+}
+.sl-customer-pick button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 42px;
+  margin-bottom: 10px;
+}
+
+/* Price step */
+.sl-price-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 16px;
+}
+.sales-dialog .sl-big-money input {
+  min-height: 52px;
+  font-size: 22px !important;
+  font-weight: 800 !important;
+  font-variant-numeric: tabular-nums;
+}
+.sl-compare {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+}
+.sl-compare > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 12px;
+  border-radius: 11px;
+  background: var(--muted);
+  font-size: 13px;
+}
+.sl-compare dt {
+  color: var(--muted-foreground);
+}
+.sl-compare dd {
+  margin: 0;
+  font-weight: 800;
+}
+.sl-compare .is-off {
+  background: var(--c-amber-soft);
+}
+.sl-compare .is-off dd {
+  color: var(--c-amber);
+}
+
+/* Plan cards */
+.sl-dialog .sl-plan-cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin: 8px 0 6px;
+}
+.sl-dialog .sl-plan-cards label {
+  position: relative;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+  padding: 14px;
+  border: 1.5px solid var(--border);
+  border-radius: 14px;
+  background: var(--card, var(--background));
+  cursor: pointer;
+  transition:
+    border-color 0.15s,
+    background 0.15s;
+}
+.sl-dialog .sl-plan-cards label.is-on {
+  border-color: var(--tone);
+  background: var(--tone-soft);
+}
+.sl-plan-cards input {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+}
+.sl-plan-cards label > span:last-child {
+  display: grid;
+  gap: 2px;
+  padding-right: 18px;
+}
+.sl-plan-cards b {
+  font-size: 14px;
+}
+.sl-plan-cards small {
+  color: var(--muted-foreground);
+  font-size: 12px;
+  font-weight: 500;
+}
+.sl-with-toggle {
+  display: grid;
+}
+.sl-dialog .sl-check {
+  display: inline-flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 6px !important;
+  font-weight: 600;
+  cursor: pointer;
+}
+.sl-dialog .sl-check-card {
+  display: flex;
+  margin: 10px 0 !important;
+  padding: 12px 14px;
+  border: 1px dashed color-mix(in srgb, var(--tone) 50%, var(--border));
+  border-radius: 12px;
+  background: var(--tone-soft);
+}
+.sl-align-end {
+  display: flex;
+  align-items: flex-end;
+  padding-bottom: 6px;
+}
+.sl-align-end button {
+  width: 100%;
+}
+.sl-schedule .data-grid {
+  margin: 6px 0 0;
+}
+.sl-row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 8px;
+}
+.sl-balance {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 10px 0 4px;
+  padding: 9px 12px;
+  border-radius: 11px;
+  font-size: 13px;
+  font-weight: 700;
+}
+.sl-balance.is-good {
+  background: var(--c-emerald-soft);
+  color: var(--c-emerald);
+}
+.sl-balance.is-bad {
+  background: var(--c-rose-soft);
+  color: var(--c-rose);
+}
+
+/* Review */
+.sl-review {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin: 8px 0;
+}
+.sl-review > div {
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--muted);
+}
+.sl-review dt {
+  color: var(--muted-foreground);
+  font-size: 11.5px;
+  font-weight: 650;
+}
+.sl-review dd {
+  margin: 2px 0 0;
+  font-size: 14.5px;
+  font-weight: 700;
+}
+
+/* Receive payment */
+.sl-payer {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 14px;
+  padding: 14px 16px;
+  border: 1px solid color-mix(in srgb, var(--tone) 30%, var(--border));
+  border-radius: 15px;
+  background: linear-gradient(135deg, var(--tone-soft), transparent 85%);
+}
+.sl-payer > div {
+  display: grid;
+  flex: 1;
+  gap: 4px;
+  min-width: 0;
+}
+.sl-payer strong,
+.sl-payer h3 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 800;
+}
+.sl-payer p {
+  margin: 0;
+  color: var(--muted-foreground);
+  font-size: 12.5px;
+}
+.sl-payer p b {
+  color: var(--tone);
+}
+.sl-quick {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 2px 0 6px;
+}
+.sales-dialog .sl-quick button {
+  min-height: 30px;
+  padding: 0 12px;
+  border: 1px solid color-mix(in srgb, var(--tone) 40%, var(--border));
+  border-radius: 99px;
+  background: var(--card, var(--background));
+  color: var(--tone);
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.sales-dialog .sl-quick button[aria-pressed="true"] {
+  background: var(--tone);
+  color: #fff;
+}
+.sl-after {
+  margin: 4px 0 6px;
+  color: var(--muted-foreground);
+  font-size: 13px;
+}
+.sl-after b {
+  color: var(--foreground);
+}
+
+/* Unit editor type pick */
+.sl-type-pick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 6px 0 8px;
+}
+.sales-dialog .sl-type-pick button {
+  flex: 1 1 100px;
+  min-height: 40px;
+  border: 1.5px solid var(--border);
+  border-radius: 11px;
+  background: var(--card, var(--background));
+  color: var(--muted-foreground);
+  font-weight: 700;
+  cursor: pointer;
+}
+.sales-dialog .sl-type-pick button[aria-pressed="true"] {
+  border-color: var(--tone);
+  background: var(--tone-soft);
+  color: var(--tone);
+}
+
+/* Generate preview */
+.sl-preview {
+  display: grid;
+  gap: 10px;
+}
+.sl-preview-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.sl-preview-stats span {
+  padding: 4px 12px;
+  border-radius: 99px;
+  background: var(--muted);
+  color: var(--muted-foreground);
+  font-size: 12.5px;
+}
+.sl-preview-stats b {
+  color: var(--foreground);
+}
+.sl-preview-stats .is-new {
+  background: var(--tone);
+  color: #fff;
+}
+.sl-preview-stats .is-new b {
+  color: #fff;
+}
+.sl-floors.is-preview {
+  max-height: 340px;
+  overflow: auto;
+}
+.sl-floors.is-preview .sl-floor-units > span {
+  cursor: default;
+}
+.sl-floors.is-preview .sl-floor-units > span.is-there {
+  border-style: dashed;
+  border-bottom-width: 1px;
+  background: var(--muted);
+  opacity: 0.7;
+}
+.sl-preview-empty {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px;
+  border: 1.5px dashed var(--border);
+  border-radius: 13px;
+  color: var(--muted-foreground);
+}
+.sl-preview-empty p {
+  margin: 0;
+}
+
+/* Warning callout in confirm dialogs */
+.sl-callout {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 14px;
+  padding: 12px 14px;
+  border: 1px solid color-mix(in srgb, var(--tone) 35%, var(--border));
+  border-radius: 13px;
+  background: var(--tone-soft);
+  font-size: 13.5px;
+}
+.sl-callout svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--tone);
+}
+
+/* Unit detail side panel */
+.sl-detail {
+  display: grid;
+  gap: 14px;
+  padding-bottom: 24px;
+}
+.sl-detail-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.sl-detail-status .sl-chip {
+  font-size: 12.5px;
+  padding: 4px 12px;
+}
+.sl-detail-status strong {
+  font-size: 16px;
+}
+.sl-facts {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.sl-detail-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.sl-detail-actions button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.sl-detail .sl-payer {
+  margin: 0;
+}
+.sl-detail-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 6px 0 -6px;
+  font-size: 15px;
+  font-weight: 800;
+}
+.sl-detail-title svg {
+  color: var(--tone);
+}
+.sl-detail .data-grid {
+  margin: 0;
+}
+.sl-payments {
+  display: grid;
+  gap: 8px;
+}
+.sales-dialog .sl-payment {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 13px;
+  background: var(--background);
+}
+.sl-payment-main {
+  display: grid;
+  flex: 1;
+  min-width: 160px;
+}
+.sl-payment-main b {
+  font-size: 15px;
+}
+.sl-payment-main small {
+  color: var(--muted-foreground);
+  font-size: 12px;
+  text-transform: capitalize;
+}
+.sl-payment a {
+  color: var(--tone);
+  font-size: 12.5px;
+  font-weight: 700;
+}
+.sl-cancelled {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--muted);
+}
+
+/* Receive chooser */
+.sl-pick-list {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 20px;
+}
+.sl-dialog > .pt-empty-line {
+  margin-bottom: 20px;
+}
+
+/* Receipt */
+.sl-dialog .sales-receipt {
+  margin-bottom: 8px;
+  padding: 24px 28px;
+  border: 1px dashed var(--border);
+  border-radius: 14px;
+  background: var(--background);
+}
+
+@media (max-width: 1200px) {
+  .sl-actions {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .sl-actions .sp-actions-intro {
+    grid-column: 1 / -1;
+  }
+}
+@media (max-width: 760px) {
+  .sl-actions,
+  .sl-dialog .sl-plan-cards,
+  .sl-price-row,
+  .sl-review,
+  .sl-fields-3 {
+    grid-template-columns: 1fr !important;
+  }
+  .sl-dialog .sl-steps {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .sl-floor {
+    grid-template-columns: 1fr;
+  }
+  .sl-facts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .sl-filter-count {
+    margin-left: 0;
+  }
+}
+@media print {
+  .sl-dialog-head,
+  .sl-dialog-foot {
+    position: static;
+  }
+}
+.pt-panel-head > .sl-switch {
+  flex: none;
+}
+.sl-ready {
+  --page-tone: var(--tone);
+  --page-tone-soft: var(--tone-soft);
+  padding: 24px 18px;
+}
+.sl-ready h3 {
+  margin: 4px 0 0;
+  font-size: 17px;
+  font-weight: 800;
+}
