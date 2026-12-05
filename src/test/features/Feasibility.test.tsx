@@ -176,7 +176,7 @@ it("opens each detail tab and saves, approves and unlocks the plan", async () =>
   expect(await screen.findByRole("heading", { name: "Project steps" })).toBeInTheDocument();
   const tabs = within(screen.getByRole("navigation", { name: "Project sections" }));
   fireEvent.click(tabs.getByRole("link", { name: "Spending & thekedars" }));
-  expect(await screen.findByText(/Thekedars, suppliers, buyers and lenders/)).toBeInTheDocument();
+  expect(await screen.findByText(/No thekedars or suppliers yet/)).toBeInTheDocument();
   fireEvent.click(tabs.getByRole("link", { name: "Documents" }));
   expect(await screen.findByRole("heading", { name: "Add documents" })).toBeInTheDocument();
   fireEvent.click(tabs.getByRole("link", { name: "Feasibility" }));
