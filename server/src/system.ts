@@ -79,12 +79,19 @@ export function registerSystem(app: FastifyInstance) {
     const recent = (
       await pool.query(
         `SELECT v.id,v.date::text,v.narration,j.name AS project,
-          (SELECT sum(l.debit) FROM journal_lines l JOIN accounts a ON a.code=l.account_code AND a.book='company' WHERE l.voucher_id=v.id) AS amount
+          (SELECT sum(l.debit) FROM journal_lines l JOIN accounts a ON a.code=l.account_code AND a.book='company' WHERE l.voucher_id=v.id) AS amount,
+          (SELECT coalesce(sum(l.debit-l.credit),0) FROM journal_lines l JOIN accounts a ON a.code=l.account_code AND a.book='company'
+            WHERE l.voucher_id=v.id AND l.account_code IN (SELECT code FROM money_accounts)) AS money_change
          FROM journal_vouchers v LEFT JOIN projects j ON j.id=v.project_id
          WHERE ${active} AND EXISTS(SELECT 1 FROM journal_lines l JOIN accounts a ON a.code=l.account_code AND a.book='company' WHERE l.voucher_id=v.id)
          ORDER BY v.created_at DESC LIMIT 8`,
       )
-    ).rows.map((row) => ({ ...row, amount: num(row.amount) }));
+    ).rows.map(({ money_change, ...row }) => ({
+      ...row,
+      amount: num(row.amount),
+      // Positive when money came into a bank or cash account, negative when it went out.
+      moneyChange: num(money_change),
+    }));
     const byProject = (
       await pool.query(
         `SELECT l.project_id,

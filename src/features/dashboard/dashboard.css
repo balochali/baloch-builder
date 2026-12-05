@@ -1,0 +1,543 @@
+/*
+ * Dashboard: three money panels, this month and sales, late payments and the
+ * latest entries side by side, then project cards. Colours come from
+ * styles/palette.css through --tone on each panel.
+ */
+.db-page {
+  --db-gap: 20px;
+}
+.db-section-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  margin: 30px 0 14px;
+}
+.db-section-head h2 {
+  margin: 0;
+  font-size: 21px;
+  font-weight: 750;
+  letter-spacing: -0.015em;
+}
+.db-section-head p {
+  margin: 3px 0 0;
+  color: var(--muted-foreground);
+  font-size: 14px;
+}
+.db-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--tone, var(--c-indigo));
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.db-link:hover {
+  text-decoration: underline;
+}
+
+/* ---------- Panels ---------- */
+.db-panel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 20px 22px;
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  background: var(--card);
+  box-shadow: 0 4px 16px #091a3010;
+  overflow: hidden;
+}
+.db-panel::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 4px;
+  background: var(--tone);
+}
+.db-panel-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+.db-panel-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  background: var(--tone-soft);
+  color: var(--tone);
+}
+.db-panel-title {
+  flex: 1;
+  min-width: 0;
+}
+.db-panel-title h3 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+}
+.db-panel-title small {
+  display: block;
+  margin-top: 2px;
+  color: var(--muted-foreground);
+  font-size: 12.5px;
+  line-height: 1.35;
+}
+.db-big {
+  display: block;
+  font-size: 32px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+.db-pill {
+  flex: none;
+  padding: 4px 11px;
+  border-radius: 99px;
+  background: var(--tone-soft);
+  color: var(--tone);
+  font-size: 12px;
+  font-weight: 700;
+}
+.db-pill.is-bad {
+  background: color-mix(in srgb, var(--c-bad) 12%, transparent);
+  color: var(--c-bad);
+}
+
+/* ---------- Money panels ---------- */
+.db-money {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--db-gap);
+}
+.db-stack {
+  display: flex;
+  gap: 3px;
+  height: 10px;
+  margin: 14px 0 12px;
+  border-radius: 99px;
+  background: var(--tone-soft);
+  overflow: hidden;
+}
+.db-stack span {
+  height: 100%;
+  border-radius: 99px;
+}
+.db-parts {
+  margin: auto 0 0;
+  padding: 0;
+  list-style: none;
+}
+.db-parts a {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 4px;
+  border-top: 1px dashed var(--border);
+  color: var(--foreground);
+  font-size: 13.5px;
+  text-decoration: none;
+}
+.db-parts a:hover {
+  background: var(--tone-soft);
+}
+.db-parts i {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+}
+.db-parts span {
+  flex: 1;
+  color: var(--muted-foreground);
+}
+.db-parts strong {
+  font-variant-numeric: tabular-nums;
+}
+.db-parts .is-warn strong,
+.db-parts .is-warn span {
+  color: var(--c-bad);
+}
+
+/* ---------- This month + sales ---------- */
+.db-row {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  gap: var(--db-gap);
+  margin-top: var(--db-gap);
+}
+.db-row-even {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.db-month-figures {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+.db-figure {
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--tone-soft);
+}
+.db-figure span {
+  display: block;
+  color: color-mix(in srgb, var(--tone) 75%, var(--foreground));
+  font-size: 12.5px;
+  font-weight: 650;
+}
+.db-figure strong {
+  display: block;
+  margin-top: 4px;
+  font-size: 19px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.db-figure.is-strong {
+  background: var(--tone);
+  color: #fff;
+}
+.db-figure.is-strong span {
+  color: #ffffffd9;
+}
+.dark .db-figure.is-strong {
+  color: #0b1020;
+}
+.dark .db-figure.is-strong span {
+  color: #0b1020cc;
+}
+.db-compare {
+  display: grid;
+  gap: 8px;
+  margin-top: 16px;
+}
+.db-compare-row {
+  display: grid;
+  grid-template-columns: 64px 1fr;
+  align-items: center;
+  gap: 10px;
+  color: var(--muted-foreground);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+.db-compare-track {
+  height: 10px;
+  border-radius: 99px;
+  background: var(--muted);
+  overflow: hidden;
+}
+.db-compare-track span {
+  display: block;
+  height: 100%;
+  min-width: 3px;
+  border-radius: 99px;
+  background: var(--tone);
+}
+.db-sales-body {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 20px;
+}
+.db-sales-body p {
+  margin: 6px 0 0;
+  color: var(--muted-foreground);
+  font-size: 13.5px;
+  line-height: 1.6;
+}
+.db-ring {
+  flex: none;
+  width: 116px;
+  height: 116px;
+}
+.db-ring circle {
+  fill: none;
+  stroke-width: 11;
+}
+.db-ring-track {
+  stroke: var(--tone-soft);
+}
+.db-ring-fill {
+  stroke: var(--tone);
+  stroke-linecap: round;
+}
+.db-ring text {
+  fill: var(--foreground);
+  font-size: 20px;
+  font-weight: 800;
+}
+
+/* ---------- Lists (late payments, latest entries) ---------- */
+.db-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.db-list a {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 6px;
+  border-top: 1px solid var(--border);
+  border-radius: 10px;
+  color: var(--foreground);
+  text-decoration: none;
+}
+.db-list li:first-child a {
+  border-top: 0;
+}
+.db-list a:hover {
+  background: var(--tone-soft);
+}
+.db-list-main,
+.db-list-side {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.db-list-main {
+  flex: 1;
+}
+.db-list-main strong {
+  overflow: hidden;
+  font-size: 14px;
+  font-weight: 650;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.db-list small {
+  color: var(--muted-foreground);
+  font-size: 12px;
+}
+.db-list-side {
+  align-items: flex-end;
+  text-align: right;
+}
+.db-list-side strong {
+  font-size: 14px;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.db-avatar {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--tone-soft);
+  color: var(--tone);
+  font-weight: 800;
+}
+.db-entry-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 11px;
+  background: var(--c-slate-soft);
+  color: var(--c-slate);
+}
+.db-entry-icon.is-in {
+  background: var(--c-emerald-soft);
+  color: var(--c-emerald);
+}
+.db-entry-icon.is-out {
+  background: var(--c-rose-soft);
+  color: var(--c-rose);
+}
+.db-list .is-in {
+  color: var(--c-good);
+}
+.db-list .is-out,
+.db-list .is-bad {
+  color: var(--c-bad);
+}
+.db-empty {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 140px;
+  margin: 0;
+  border-radius: 12px;
+  background: var(--c-emerald-soft);
+  color: var(--c-emerald);
+  font-weight: 650;
+  text-align: center;
+}
+
+/* ---------- Projects ---------- */
+.db-projects {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: var(--db-gap);
+}
+.db-project {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 20px 22px 18px;
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  background: linear-gradient(160deg, var(--tone-soft) 0%, var(--card) 55%);
+  color: var(--foreground);
+  text-decoration: none;
+  box-shadow: 0 4px 16px #091a3010;
+  transition:
+    transform 0.15s,
+    box-shadow 0.15s;
+}
+.db-project:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 12px 28px color-mix(in srgb, var(--tone) 20%, transparent);
+}
+.db-project-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.db-project-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 13px;
+  background: var(--tone);
+  color: #fff;
+}
+.db-project-name {
+  flex: 1;
+  min-width: 0;
+}
+.db-project-name strong {
+  display: block;
+  font-size: 17px;
+  font-weight: 750;
+}
+.db-project-name small {
+  color: var(--muted-foreground);
+  font-size: 12.5px;
+}
+.db-project-figures {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+}
+.db-project-figures div {
+  padding: 10px 12px;
+  border-radius: 11px;
+  background: var(--card);
+  border: 1px solid var(--border);
+}
+.db-project-figures dt {
+  color: var(--muted-foreground);
+  font-size: 12px;
+}
+.db-project-figures dd {
+  margin: 3px 0 0;
+  font-size: 15px;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+}
+.db-project-open {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--tone);
+  font-size: 13px;
+  font-weight: 700;
+}
+.db-project-new {
+  align-items: center;
+  justify-content: center;
+  min-height: 150px;
+  border: 2px dashed color-mix(in srgb, var(--c-indigo) 35%, var(--border));
+  background: transparent;
+  color: var(--c-indigo);
+  font-weight: 700;
+  box-shadow: none;
+}
+
+/* ---------- Smaller windows ---------- */
+@media (max-width: 1100px) {
+  .db-money {
+    grid-template-columns: 1fr;
+  }
+  .db-row,
+  .db-row-even {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 600px) {
+  .db-month-figures {
+    grid-template-columns: 1fr;
+  }
+}
+.db-projects {
+  grid-template-columns: repeat(auto-fill, minmax(400px, 1fr));
+}
+.db-project-new {
+  min-height: 100%;
+}
+
+/* Summary at the foot of the late payments panel */
+.db-callout {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: auto;
+  padding: 16px 18px;
+  border-radius: 14px;
+  background: linear-gradient(
+    110deg,
+    var(--tone-soft),
+    color-mix(in srgb, var(--tone) 8%, var(--card))
+  );
+  border: 1px solid color-mix(in srgb, var(--tone) 25%, transparent);
+  color: var(--foreground);
+  text-decoration: none;
+}
+.db-callout small {
+  display: block;
+  color: var(--muted-foreground);
+  font-size: 12px;
+}
+.db-callout strong {
+  display: block;
+  margin: 2px 0;
+  color: var(--c-bad);
+  font-size: 24px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.db-callout-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 9px 14px;
+  border-radius: 10px;
+  background: var(--tone);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.db-list {
+  margin-bottom: 16px;
+}
