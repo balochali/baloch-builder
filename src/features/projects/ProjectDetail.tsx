@@ -200,10 +200,12 @@ export function ProjectDetail({ role }: { role: Role }) {
           )}
           {site && (tab === "building" || buildingOpened) && (
             <div hidden={tab !== "building"}>
-              {can(role, "ledger") && (
-                <BuildingSalesSummary id={project.id} building={site.building} />
-              )}
               <ProjectBuilding
+                salesSummary={
+                  can(role, "ledger") && (
+                    <BuildingSalesSummary id={project.id} building={site.building} />
+                  )
+                }
                 project={project}
                 site={site}
                 manage={manage}

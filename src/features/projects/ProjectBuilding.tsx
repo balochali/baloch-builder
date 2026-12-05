@@ -1,5 +1,15 @@
-import { useEffect, useRef, useState } from "react";
-import { Building2 } from "lucide-react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import {
+  Building2,
+  Calculator,
+  Check,
+  ClipboardList,
+  Home,
+  Layers,
+  Plus,
+  Ruler,
+  Sparkles,
+} from "lucide-react";
 import {
   amenities,
   buildingSchema,
@@ -14,7 +24,14 @@ import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { api } from "@/data/api";
 import { FeasibilityGrid, numberCell, numericValue, type Cell } from "./FeasibilityGrid";
-import { formatPercent } from "./feasibilityFormat";
+import {
+  BuildingPanel,
+  BuildingSummary,
+  FloorStack,
+  UnitTypeCards,
+  ViewSwitch,
+} from "./BuildingCards";
+import { toneStyle } from "@/lib/tone";
 import { areaNumber, totalLandSqft, type SiteData } from "./projectSite";
 import { formatLand, formatParcelArea } from "@baloch/shared";
 import { useAreaSettings } from "@/stores/areaStore";
@@ -105,6 +122,7 @@ export function ProjectBuilding({
   onSite,
   onSynced,
   feasibilityPending = false,
+  salesSummary,
 }: {
   project: Project;
   site: SiteData;
@@ -112,6 +130,8 @@ export function ProjectBuilding({
   onSite: (update: (site: SiteData) => SiteData) => void;
   onSynced: () => void;
   feasibilityPending?: boolean;
+  /** Shown under the summary: how many units from each type are already in Sales. */
+  salesSummary?: ReactNode;
 }) {
   const areaSettings = useAreaSettings();
   const [building, setBuilding] = useState(site.building);
@@ -121,6 +141,8 @@ export function ProjectBuilding({
   const [preview, setPreview] = useState<Preview>();
   const [syncing, setSyncing] = useState(false);
   const [synced, setSynced] = useState(false);
+  const [unitTable, setUnitTable] = useState(false);
+  const [floorTable, setFloorTable] = useState(false);
   const current = useRef(site.building);
   const dirty = useRef(false);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -227,14 +249,25 @@ export function ProjectBuilding({
     : project.landArea
       ? formatParcelArea(project.landArea, areaSettings)
       : "—";
+  const addUnit = () => update((b) => ({ ...b, units: [...b.units, unitRow()] }));
+  const deleteUnit = (index: number) =>
+    update((b) => ({ ...b, units: b.units.filter((_, i) => i !== index) }));
+  const addFloor = () => update((b) => ({ ...b, floors: [...b.floors, floorRow()] }));
+  const deleteFloor = (index: number) =>
+    update((b) => ({ ...b, floors: b.floors.filter((_, i) => i !== index) }));
   const display = (v: SyncValues) =>
     `${v.name} · ${v.count} units · ${areaNumber(v.area)} sq ft each`;
   return (
-    <section className="project-site">
-      <div className="project-section-heading">
-        <h2>Building</h2>
-        <span role="status" className="project-status">
-          {status}
+    <section className="project-site bd-page">
+      <div className="bd-head">
+        <div>
+          <h2>Your building</h2>
+          <p>
+            The flats, shops and floors you plan to build. Changes save by themselves as you type.
+          </p>
+        </div>
+        <span role="status" className={"bd-status" + (status === "Saved" ? "" : " is-busy")}>
+          <i aria-hidden /> {status}
         </span>
       </div>
       {error && (
@@ -245,74 +278,31 @@ export function ProjectBuilding({
           </button>
         </p>
       )}
-      <section className="project-detail-panel">
-        <h3>
-          <Building2 size={18} /> Building summary
-        </h3>
-        <dl className="feasibility-metrics">
-          {[
-            ["Total units", areaNumber(count)],
-            [
-              "Flats count",
-              areaNumber(
-                building.units
-                  .filter((u) => u.category === "Flat")
-                  .reduce((sum, u) => sum + u.count, 0),
-              ),
-            ],
-            [
-              "Shops count",
-              areaNumber(
-                building.units
-                  .filter((u) => u.category === "Shop")
-                  .reduce((sum, u) => sum + u.count, 0),
-              ),
-            ],
-            ["Total built-up area", areaNumber(covered) + " sq ft"],
-            [
-              "Floors",
-              areaNumber(
-                building.floorsAboveGround + building.basements + Number(building.hasMezzanine),
-              ),
-            ],
-          ].map(([label, value]) => (
-            <div key={label}>
-              <dt>{label}</dt>
-              <dd>{value}</dd>
-            </div>
-          ))}
-        </dl>
-        <p className="site-building-stats">
-          Saleable area <strong>{areaNumber(saleable)} sq ft</strong> · Sellable share{" "}
-          <strong>{formatPercent(covered ? (saleable / covered) * 100 : null)}</strong>
-        </p>
-        <ul className="site-breakdown">
-          {unitCategories.map((category) => {
-            const units = building.units.filter((u) => u.category === category);
-            return (
-              <li key={category}>
-                {category}: {areaNumber(units.reduce((sum, u) => sum + u.count, 0))} units /{" "}
-                {areaNumber(units.reduce((sum, u) => sum + u.count * u.sizeSqft, 0))} sq ft
-              </li>
-            );
-          })}
-        </ul>
-      </section>
-      <section className="project-detail-panel">
-        <div className="project-section-heading">
-          <h3>Unit types</h3>
-          {manage && (
-            <button
-              className="projects-primary"
-              disabled={syncing || feasibilityPending || !building.units.length}
-              onClick={() => void sync()}
-            >
-              Use these units in the Feasibility plan
-            </button>
-          )}
-        </div>
+      <BuildingSummary building={building} covered={covered} saleable={saleable} />
+      {salesSummary}
+      <BuildingPanel
+        tone="orange"
+        icon={<Home size={18} />}
+        title="Unit types"
+        hint="One card for each kind of flat, shop or office, with how many and how big."
+        action={
+          <>
+            <ViewSwitch table={unitTable} onChange={setUnitTable} label="Show unit types as" />
+            {manage && (
+              <button
+                className="projects-primary bd-small"
+                disabled={syncing || feasibilityPending || !building.units.length}
+                onClick={() => void sync()}
+                title="Copies these names, counts and sizes into the Feasibility plan's sales"
+              >
+                <Calculator size={15} /> Use these units in the Feasibility plan
+              </button>
+            )}
+          </>
+        }
+      >
         {feasibilityPending && manage && (
-          <p>Wait for Feasibility to finish saving before syncing.</p>
+          <p className="bd-note">Wait for Feasibility to finish saving before syncing.</p>
         )}
         {syncError && (
           <p role="alert" className="project-save-error">
@@ -320,288 +310,360 @@ export function ProjectBuilding({
           </p>
         )}
         {synced && (
-          <p role="status">
+          <p role="status" className="bd-note is-good">
             Feasibility sales updated. Existing rates and sold percentages were preserved.
           </p>
         )}
-        <FeasibilityGrid
-          emptyMessage="Add a row for each distinct unit size or layout."
-          locked={locked}
-          headers={[
-            "Category",
-            "Type name",
-            "Count",
-            "Size (sq ft)",
-            "Bedrooms",
-            "Bathrooms",
-            "Kitchens",
-            "Lounge",
-            "Balconies",
-            "Floors located",
-            "Notes",
-          ]}
-          rows={building.units.map((u) => ({
-            id: u.id,
-            cells: [
-              choices(u.category, categories),
-              { value: u.name },
-              numberCell(u.count, 1e6, true),
-              numberCell(u.sizeSqft, 1e12),
-              ...roomKeys.map((key) =>
-                u.category === "Flat"
-                  ? numberCell(u[key], 1e6, true)
-                  : { value: "", readOnly: true, numeric: true },
-              ),
-              { value: u.floorsText },
-              { value: u.notes },
-            ],
-          }))}
-          onAdd={() => update((b) => ({ ...b, units: [...b.units, unitRow()] }))}
-          onDelete={(index) =>
-            update((b) => ({ ...b, units: b.units.filter((_, i) => i !== index) }))
-          }
-          onChange={(changes) =>
-            update((b) => ({
-              ...b,
-              units: applyRows(b.units, changes, unitRow, (row, col, value) => {
-                if (col === 0) return { ...row, category: value as Unit["category"] };
-                if (col === 1) return { ...row, name: value };
-                if (col === 2) return { ...row, count: numericValue(value) };
-                if (col === 3) return { ...row, sizeSqft: numericValue(value) };
-                if (col >= 4 && col <= 8)
-                  return row.category === "Flat"
-                    ? { ...row, [roomKeys[col - 4]]: numericValue(value) }
-                    : row;
-                return { ...row, [col === 9 ? "floorsText" : "notes"]: value };
-              }),
-            }))
-          }
-        />
-      </section>
-      <details className="project-detail-panel funding-details">
-        <summary>Building details</summary>
-        <fieldset className="project-form-grid site-building-fields" disabled={locked}>
-          <label>
-            Building name
-            <Input
-              value={building.name}
-              maxLength={500}
-              onChange={(e) => field("name", e.target.value)}
-            />
-          </label>
-          <label>
-            Building type
-            <select
-              value={building.buildingType}
-              onChange={(e) => {
-                const type = e.target.value as SiteBuilding["buildingType"];
-                if (
-                  type === "Residential flats only" &&
-                  building.units.some((u) => u.category === "Shop")
-                ) {
-                  setError("Change the shop rows before choosing residential flats only.");
-                  return;
-                }
-                field("buildingType", type);
-              }}
-            >
-              {buildingTypes.map((t) => (
-                <option key={t}>{t}</option>
-              ))}
-            </select>
-          </label>
-          <label>
-            Total land area
-            <Input value={land} readOnly />
-          </label>
-          <label>
-            Floors above ground (including Ground)
-            <Input
-              type="number"
-              min={0}
-              max={100}
-              value={building.floorsAboveGround}
-              onChange={(e) =>
-                floorSetting(
-                  "floorsAboveGround",
-                  Math.max(0, Math.min(100, Math.floor(Number(e.target.value)))),
-                )
-              }
-            />
-          </label>
-          <label>
-            Basements
-            <Input
-              type="number"
-              min={0}
-              max={20}
-              value={building.basements}
-              onChange={(e) =>
-                floorSetting(
-                  "basements",
-                  Math.max(0, Math.min(20, Math.floor(Number(e.target.value)))),
-                )
-              }
-            />
-          </label>
-          <div className="site-checks">
+        {unitTable ? (
+          <FeasibilityGrid
+            emptyMessage="Add a row for each distinct unit size or layout."
+            locked={locked}
+            headers={[
+              "Category",
+              "Type name",
+              "Count",
+              "Size (sq ft)",
+              "Bedrooms",
+              "Bathrooms",
+              "Kitchens",
+              "Lounge",
+              "Balconies",
+              "Floors located",
+              "Notes",
+            ]}
+            rows={building.units.map((u) => ({
+              id: u.id,
+              cells: [
+                choices(u.category, categories),
+                { value: u.name },
+                numberCell(u.count, 1e6, true),
+                numberCell(u.sizeSqft, 1e12),
+                ...roomKeys.map((key) =>
+                  u.category === "Flat"
+                    ? numberCell(u[key], 1e6, true)
+                    : { value: "", readOnly: true, numeric: true },
+                ),
+                { value: u.floorsText },
+                { value: u.notes },
+              ],
+            }))}
+            onAdd={addUnit}
+            onDelete={deleteUnit}
+            onChange={(changes) =>
+              update((b) => ({
+                ...b,
+                units: applyRows(b.units, changes, unitRow, (row, col, value) => {
+                  if (col === 0) return { ...row, category: value as Unit["category"] };
+                  if (col === 1) return { ...row, name: value };
+                  if (col === 2) return { ...row, count: numericValue(value) };
+                  if (col === 3) return { ...row, sizeSqft: numericValue(value) };
+                  if (col >= 4 && col <= 8)
+                    return row.category === "Flat"
+                      ? { ...row, [roomKeys[col - 4]]: numericValue(value) }
+                      : row;
+                  return { ...row, [col === 9 ? "floorsText" : "notes"]: value };
+                }),
+              }))
+            }
+          />
+        ) : (
+          <UnitTypeCards
+            units={building.units}
+            categories={categories}
+            locked={locked}
+            onAdd={addUnit}
+            onDelete={deleteUnit}
+            onChange={(index, unit) =>
+              update((b) => ({ ...b, units: b.units.map((u, i) => (i === index ? unit : u)) }))
+            }
+          />
+        )}
+      </BuildingPanel>
+      <BuildingPanel
+        tone="indigo"
+        icon={<ClipboardList size={18} />}
+        title="Building details"
+        hint="The basics of the building. The floor count here builds the floor plan below."
+      >
+        <fieldset className="bd-groups" disabled={locked}>
+          <div className="bd-group" style={toneStyle("indigo")}>
+            <h4>
+              <Building2 size={15} /> About the building
+            </h4>
             <label>
-              <input
-                type="checkbox"
-                checked={building.hasMezzanine}
-                onChange={(e) => floorSetting("hasMezzanine", e.target.checked)}
-              />{" "}
-              Mezzanine
+              Building name
+              <Input
+                value={building.name}
+                maxLength={500}
+                onChange={(e) => field("name", e.target.value)}
+              />
             </label>
             <label>
-              <input
-                type="checkbox"
-                checked={building.hasRoof}
-                onChange={(e) => field("hasRoof", e.target.checked)}
-              />{" "}
-              Roof / terrace
+              Building type
+              <select
+                value={building.buildingType}
+                onChange={(e) => {
+                  const type = e.target.value as SiteBuilding["buildingType"];
+                  if (
+                    type === "Residential flats only" &&
+                    building.units.some((u) => u.category === "Shop")
+                  ) {
+                    setError("Change the shop rows before choosing residential flats only.");
+                    return;
+                  }
+                  field("buildingType", type);
+                }}
+              >
+                {buildingTypes.map((t) => (
+                  <option key={t}>{t}</option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Structure type
+              <select
+                value={building.structureType}
+                onChange={(e) =>
+                  field("structureType", e.target.value as SiteBuilding["structureType"])
+                }
+              >
+                {structureTypes.map((t) => (
+                  <option key={t}>{t}</option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Approval or plan reference
+              <Input
+                value={building.approvalRef}
+                maxLength={500}
+                placeholder="e.g. CDA approval number"
+                onChange={(e) => field("approvalRef", e.target.value)}
+              />
             </label>
           </div>
-          <label>
-            Covered area per typical floor (sq ft)
-            <Input
-              type="number"
-              min={0}
-              step="any"
-              value={building.coveredAreaPerFloor}
-              onChange={(e) => field("coveredAreaPerFloor", Math.max(0, Number(e.target.value)))}
-            />
-          </label>
-          <label>
-            Total covered area override (sq ft)
-            <Input
-              type="number"
-              min={0}
-              step="any"
-              value={building.coveredAreaOverride ?? ""}
-              placeholder={areaNumber(covered)}
-              onChange={(e) =>
-                field(
-                  "coveredAreaOverride",
-                  e.target.value === "" ? undefined : Math.max(0, Number(e.target.value)),
-                )
-              }
-            />
-          </label>
-          <label>
-            Lifts
-            <Input
-              type="number"
-              min={0}
-              value={building.lifts}
-              onChange={(e) => field("lifts", Math.max(0, Math.floor(Number(e.target.value))))}
-            />
-          </label>
-          <label>
-            Parking spaces
-            <Input
-              type="number"
-              min={0}
-              value={building.parkingSpaces}
-              onChange={(e) =>
-                field("parkingSpaces", Math.max(0, Math.floor(Number(e.target.value))))
-              }
-            />
-          </label>
-          <label>
-            Structure type
-            <select
-              value={building.structureType}
-              onChange={(e) =>
-                field("structureType", e.target.value as SiteBuilding["structureType"])
-              }
-            >
-              {structureTypes.map((t) => (
-                <option key={t}>{t}</option>
-              ))}
-            </select>
-          </label>
-          <label>
-            Approval or plan reference
-            <Input
-              value={building.approvalRef}
-              maxLength={500}
-              onChange={(e) => field("approvalRef", e.target.value)}
-            />
-          </label>
-          <label className="project-full">
-            Notes
-            <textarea
-              value={building.notes}
-              maxLength={500}
-              onChange={(e) => field("notes", e.target.value)}
-            />
-          </label>
-          <div className="project-full">
-            <strong>Amenities</strong>
-            <div className="site-chips">
-              {amenities.map((item) => (
-                <button
-                  type="button"
-                  key={item}
-                  className="projects-secondary"
-                  aria-pressed={building.amenities.includes(item)}
-                  onClick={() =>
-                    field(
-                      "amenities",
-                      building.amenities.includes(item)
-                        ? building.amenities.filter((value) => value !== item)
-                        : [...building.amenities, item],
+          <div className="bd-group" style={toneStyle("violet")}>
+            <h4>
+              <Layers size={15} /> Floors
+            </h4>
+            <div className="bd-pair">
+              <label>
+                Floors above ground (including Ground)
+                <Input
+                  type="number"
+                  min={0}
+                  max={100}
+                  value={building.floorsAboveGround}
+                  onChange={(e) =>
+                    floorSetting(
+                      "floorsAboveGround",
+                      Math.max(0, Math.min(100, Math.floor(Number(e.target.value)))),
                     )
                   }
-                >
-                  {item}
-                </button>
-              ))}
+                />
+              </label>
+              <label>
+                Basements
+                <Input
+                  type="number"
+                  min={0}
+                  max={20}
+                  value={building.basements}
+                  onChange={(e) =>
+                    floorSetting(
+                      "basements",
+                      Math.max(0, Math.min(20, Math.floor(Number(e.target.value)))),
+                    )
+                  }
+                />
+              </label>
+            </div>
+            <div className="bd-toggles">
+              <label className="bd-toggle">
+                <input
+                  type="checkbox"
+                  checked={building.hasMezzanine}
+                  onChange={(e) => floorSetting("hasMezzanine", e.target.checked)}
+                />
+                <span>
+                  <strong>Mezzanine</strong>
+                  <small>A half floor above Ground</small>
+                </span>
+              </label>
+              <label className="bd-toggle">
+                <input
+                  type="checkbox"
+                  checked={building.hasRoof}
+                  onChange={(e) => field("hasRoof", e.target.checked)}
+                />
+                <span>
+                  <strong>Roof / terrace</strong>
+                  <small>Usable space on top</small>
+                </span>
+              </label>
+            </div>
+            <div className="bd-readonly">
+              <span>Total land area</span>
+              <strong>{land}</strong>
             </div>
           </div>
+          <div className="bd-group" style={toneStyle("sky")}>
+            <h4>
+              <Ruler size={15} /> Size and services
+            </h4>
+            <div className="bd-pair">
+              <label>
+                Covered area per typical floor (sq ft)
+                <Input
+                  type="number"
+                  min={0}
+                  step="any"
+                  value={building.coveredAreaPerFloor}
+                  onChange={(e) =>
+                    field("coveredAreaPerFloor", Math.max(0, Number(e.target.value)))
+                  }
+                />
+              </label>
+              <label>
+                Total covered area override (sq ft)
+                <Input
+                  type="number"
+                  min={0}
+                  step="any"
+                  value={building.coveredAreaOverride ?? ""}
+                  placeholder={areaNumber(covered)}
+                  onChange={(e) =>
+                    field(
+                      "coveredAreaOverride",
+                      e.target.value === "" ? undefined : Math.max(0, Number(e.target.value)),
+                    )
+                  }
+                />
+              </label>
+            </div>
+            <p className="bd-help">
+              Leave the override empty and the total is worked out from the floors.
+            </p>
+            <div className="bd-pair">
+              <label>
+                Lifts
+                <Input
+                  type="number"
+                  min={0}
+                  value={building.lifts}
+                  onChange={(e) => field("lifts", Math.max(0, Math.floor(Number(e.target.value))))}
+                />
+              </label>
+              <label>
+                Parking spaces
+                <Input
+                  type="number"
+                  min={0}
+                  value={building.parkingSpaces}
+                  onChange={(e) =>
+                    field("parkingSpaces", Math.max(0, Math.floor(Number(e.target.value))))
+                  }
+                />
+              </label>
+            </div>
+          </div>
+          <div className="bd-group bd-wide" style={toneStyle("teal")}>
+            <h4>
+              <Sparkles size={15} /> Amenities{" "}
+              <small>
+                {building.amenities.length} of {amenities.length} chosen · tap to turn on or off
+              </small>
+            </h4>
+            <div className="bd-amenities">
+              {amenities.map((item) => {
+                const on = building.amenities.includes(item);
+                return (
+                  <button
+                    type="button"
+                    key={item}
+                    aria-pressed={on}
+                    onClick={() =>
+                      field(
+                        "amenities",
+                        on
+                          ? building.amenities.filter((value) => value !== item)
+                          : [...building.amenities, item],
+                      )
+                    }
+                  >
+                    {on ? <Check size={14} /> : <Plus size={14} />} {item}
+                  </button>
+                );
+              })}
+            </div>
+            <label>
+              Notes
+              <textarea
+                value={building.notes}
+                maxLength={500}
+                placeholder="Anything else about the building"
+                onChange={(e) => field("notes", e.target.value)}
+              />
+            </label>
+          </div>
         </fieldset>
-      </details>
-      <details className="project-detail-panel funding-details">
-        <summary>Floor plan</summary>
-        <FeasibilityGrid
-          emptyMessage="Set the floor count in Building details or add a row below."
-          headers={["Floor label", "Use", "Number of units", "Floor area (sq ft)", "Notes"]}
-          locked={locked}
-          rows={building.floors.map((f) => ({
-            id: f.id,
-            cells: [
-              { value: f.label },
-              choices(f.use, floorUses),
-              numberCell(f.unitCount, 1e6, true),
-              numberCell(f.floorAreaSqft, 1e12),
-              { value: f.notes },
-            ],
-          }))}
-          onAdd={() => update((b) => ({ ...b, floors: [...b.floors, floorRow()] }))}
-          onDelete={(index) =>
-            update((b) => ({ ...b, floors: b.floors.filter((_, i) => i !== index) }))
-          }
-          onChange={(changes) =>
-            update((b) => ({
-              ...b,
-              floors: applyRows(b.floors, changes, floorRow, (row, col, value) => {
-                if (col === 0) return { ...row, label: value };
-                if (col === 1) return { ...row, use: value as Floor["use"] };
-                if (col === 2) return { ...row, unitCount: numericValue(value) };
-                if (col === 3) return { ...row, floorAreaSqft: numericValue(value) };
-                return { ...row, notes: value };
-              }),
-            }))
-          }
-        />
+      </BuildingPanel>
+      <BuildingPanel
+        tone="violet"
+        icon={<Layers size={18} />}
+        title="Floor plan"
+        hint="Every floor from the top down, what it is used for and how many units it holds."
+        action={<ViewSwitch table={floorTable} onChange={setFloorTable} label="Show floors as" />}
+      >
+        {floorTable ? (
+          <FeasibilityGrid
+            emptyMessage="Set the floor count in Building details or add a row below."
+            headers={["Floor label", "Use", "Number of units", "Floor area (sq ft)", "Notes"]}
+            locked={locked}
+            rows={building.floors.map((f) => ({
+              id: f.id,
+              cells: [
+                { value: f.label },
+                choices(f.use, floorUses),
+                numberCell(f.unitCount, 1e6, true),
+                numberCell(f.floorAreaSqft, 1e12),
+                { value: f.notes },
+              ],
+            }))}
+            onAdd={addFloor}
+            onDelete={deleteFloor}
+            onChange={(changes) =>
+              update((b) => ({
+                ...b,
+                floors: applyRows(b.floors, changes, floorRow, (row, col, value) => {
+                  if (col === 0) return { ...row, label: value };
+                  if (col === 1) return { ...row, use: value as Floor["use"] };
+                  if (col === 2) return { ...row, unitCount: numericValue(value) };
+                  if (col === 3) return { ...row, floorAreaSqft: numericValue(value) };
+                  return { ...row, notes: value };
+                }),
+              }))
+            }
+          />
+        ) : (
+          <FloorStack
+            floors={building.floors}
+            hasRoof={building.hasRoof}
+            locked={locked}
+            onAdd={addFloor}
+            onDelete={deleteFloor}
+            onChange={(index, floor) =>
+              update((b) => ({ ...b, floors: b.floors.map((f, i) => (i === index ? floor : f)) }))
+            }
+          />
+        )}
         {floorUnits !== count && (
-          <p role="status" className="project-share-warning">
+          <p role="status" className="project-share-warning bd-note">
             Floor plan has {floorUnits} units and unit types total {count}. You can save and
             reconcile them later.
           </p>
         )}
-      </details>
+      </BuildingPanel>
       {preview && (
         <Dialog
           open
