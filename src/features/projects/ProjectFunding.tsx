@@ -7,7 +7,15 @@ import { Input } from "@/components/ui/input";
 import { api } from "@/data/api";
 import { calculateFeasibility } from "./feasibilityCalc";
 import { formatPercent } from "./feasibilityFormat";
+import { ArrowDownLeft, ArrowUpRight, Plus, Users } from "lucide-react";
 import { FundingTable, JournalTable, Metrics, Money, downloadFundingFile } from "./FundingUI";
+import {
+  FundingSummary,
+  PartnerCard,
+  PartnersEmpty,
+  ProfitSplit,
+  type PartnerRow,
+} from "./PartnerCards";
 import {
   balance,
   bankLabel,
@@ -307,7 +315,7 @@ export function ProjectFunding({
                         setDialogError("");
                       }}
                     >
-                      Void
+                      Cancel entry
                     </button>
                   </>
                 )}
@@ -322,189 +330,128 @@ export function ProjectFunding({
     (entry) => entry.status === "posted" && isFunding(entry) && entry.data.sourceType === "loan",
   );
   const inflows = posted.filter(isFunding);
+  const rows: PartnerRow[] = linked.map((partner) => {
+    const expected = planPartner(partner.id, partner.name);
+    const share = expected.length ? sum(expected.map(({ i }) => forecast!.returns[i].share)) : null;
+    const capital = expected.length ? sum(expected.map(({ row }) => row.capital)) : null;
+    const actual = partnerTotals(active, partner.id);
+    const { pending, extra } = commitmentFigures(capital, actual.contributed);
+    return {
+      partner,
+      share,
+      committed: capital,
+      contributed: actual.contributed,
+      returned: actual.returned,
+      profit: actual.profit,
+      pending,
+      extra,
+      worst: forecast && share !== null ? (forecast.profit.worst * share) / 100 : null,
+      best: forecast && share !== null ? (forecast.profit.best * share) / 100 : null,
+    };
+  });
+  const openLink = () => {
+    setLink(true);
+    setPartnerId("");
+    setDialogError("");
+  };
+  const sectionIcons = { Partners: Users, "Money in": ArrowDownLeft, "Money out": ArrowUpRight };
   return (
-    <section className="project-site">
-      <h2>Project partners & funding</h2>
+    <section className="project-site pt-page">
+      <div className="pt-head">
+        <div>
+          <h2>Partners & funding</h2>
+          <p>Who put money into this project, what they promised, and what they get back.</p>
+        </div>
+        {manage && (
+          <button className="projects-primary" onClick={openLink}>
+            <Plus size={16} /> Add partner to project
+          </button>
+        )}
+      </div>
       {error && (
         <p role="alert" className="project-save-error">
           {error}
         </p>
       )}
-      <Metrics
-        values={[
-          [
-            "Advance from buyers",
-            <Link to={`/projects/${id}/transactions?account=2200`}>
-              <Money value={-balance(active, "2200")} />
-            </Link>,
-          ],
-          ["Total committed", <Money value={committed} />],
-          ["Total contributed", <Money value={totals.contributed} />],
-          [
-            "Still pending",
-            pendingByPartner.length ? (
-              <Money value={sum(pendingByPartner.map((row) => row.pending ?? 0))} />
-            ) : (
-              "—"
-            ),
-          ],
-          [
-            "Extra contributed",
-            pendingByPartner.length ? (
-              <Money value={sum(pendingByPartner.map((row) => row.extra ?? 0))} />
-            ) : (
-              "—"
-            ),
-          ],
-          ["Returned so far", <Money value={totals.returned} />],
-          ["Loans to repay", <Money value={-balance(active, "2300")} />],
-          [
-            "Project funds available",
-            <Money value={balance(active, "1000") + balance(active, "1010")} />,
-          ],
-        ]}
+      <FundingSummary
+        id={id}
+        partners={linked.length}
+        planned={rows.filter((row) => row.committed !== null).length}
+        committed={committed}
+        contributed={totals.contributed}
+        pending={
+          pendingByPartner.length ? sum(pendingByPartner.map((row) => row.pending ?? 0)) : null
+        }
+        extra={pendingByPartner.length ? sum(pendingByPartner.map((row) => row.extra ?? 0)) : null}
+        returned={totals.returned}
+        loans={-balance(active, "2300")}
+        advances={-balance(active, "2200")}
+        available={balance(active, "1000") + balance(active, "1010")}
       />
-      <div className="funding-pills" aria-label="Funding sections">
-        {sections.map((name) => (
-          <button
-            className="projects-secondary"
-            aria-pressed={name === section}
-            key={name}
-            onClick={() => setSection(name)}
-          >
-            {name}
-          </button>
-        ))}
+      <div className="funding-pills pt-pills" aria-label="Funding sections">
+        {sections.map((name) => {
+          const Icon = sectionIcons[name];
+          return (
+            <button
+              className="projects-secondary"
+              aria-pressed={name === section}
+              key={name}
+              onClick={() => setSection(name)}
+            >
+              <Icon size={16} /> {name}
+            </button>
+          );
+        })}
       </div>
       {section === "Partners" ? (
-        <section className="project-detail-panel">
-          <div className="project-section-heading">
-            <h3>Partners</h3>
-            {manage && (
-              <button
-                className="projects-primary"
-                onClick={() => {
-                  setLink(true);
-                  setPartnerId("");
-                  setDialogError("");
-                }}
-              >
-                Add partner to project
-              </button>
-            )}
-          </div>
-          {!linked.length ? (
-            <p>No partners linked yet. Add a partner or assign one in Feasibility.</p>
-          ) : (
-            <FundingTable
-              className="funding-partners-table"
-              headers={[
-                "Partner",
-                "Profit share",
-                "Committed",
-                "Contributed",
-                "Progress",
-                "Pending",
-                "Extra contributed",
-                "Returned",
-                "Expected profit worst / best",
-                "ROI so far",
-              ]}
-            >
-              {linked.map((partner) => {
-                const expected = planPartner(partner.id, partner.name);
-                const shares = sum(expected.map(({ i }) => forecast!.returns[i].share));
-                const capital = expected.length
-                  ? sum(expected.map(({ row }) => row.capital))
-                  : null;
-                const actual = partnerTotals(active, partner.id);
-                const { pending, extra } = commitmentFigures(capital, actual.contributed);
-                const progress = capital ? (actual.contributed / capital) * 100 : null;
-                return (
-                  <tr
-                    key={partner.id}
-                    onClick={() => setStatement(partner)}
-                    className="funding-clickable"
-                  >
-                    <td>
-                      <button
-                        className="funding-name"
-                        onClick={(event) => {
-                          event.stopPropagation();
-                          setStatement(partner);
-                        }}
-                      >
-                        {partner.name}
-                      </button>
-                    </td>
-                    <td className="funding-numeric">
-                      {formatPercent(expected.length ? shares : null)}
-                    </td>
-                    <td className="funding-numeric">
-                      {capital === null ? "—" : <Money value={capital} />}
-                    </td>
-                    <td className="funding-numeric">
-                      <Money value={actual.contributed} />
-                    </td>
-                    <td>
-                      {progress === null ? (
-                        "—"
-                      ) : (
-                        <>
-                          <progress
-                            aria-label={partner.name + " contributed vs committed"}
-                            className="funding-progress"
-                            value={Math.min(100, progress)}
-                            max={100}
-                          />{" "}
-                          {formatPercent(progress)}
-                        </>
-                      )}
-                    </td>
-                    <td className="funding-numeric">
-                      {pending === null ? "—" : <Money value={pending} />}
-                    </td>
-                    <td className="funding-numeric">
-                      {extra === null ? "—" : <Money value={extra} />}
-                    </td>
-                    <td
-                      className="funding-numeric"
-                      title={`Capital returned: ${actual.returned.toLocaleString()} � Profit received: ${actual.profit.toLocaleString()}`}
-                    >
-                      <Money value={actual.returned + actual.profit} />
-                    </td>
-                    <td className="funding-numeric">
-                      {forecast && expected.length ? (
-                        <>
-                          <Money value={(forecast.profit.worst * shares) / 100} /> /{" "}
-                          <Money value={(forecast.profit.best * shares) / 100} />
-                        </>
-                      ) : (
-                        "—"
-                      )}
-                    </td>
-                    <td className="funding-numeric">
-                      {formatPercent(
-                        actual.contributed ? (actual.profit / actual.contributed) * 100 : null,
-                      )}
-                    </td>
-                  </tr>
-                );
-              })}
-            </FundingTable>
-          )}
-        </section>
+        !linked.length ? (
+          <PartnersEmpty manage={manage} onAdd={openLink} />
+        ) : (
+          <>
+            <ProfitSplit rows={rows} />
+            <div className="pt-cards">
+              {rows.map((row, index) => (
+                <PartnerCard
+                  key={row.partner.id}
+                  row={row}
+                  index={index}
+                  manage={manage}
+                  onStatement={() => setStatement(linked[index])}
+                  onRecord={() => {
+                    setSection("Money in");
+                    setEntryForm({ direction: "in" });
+                  }}
+                />
+              ))}
+            </div>
+            <p className="pt-tip">Open a partner’s statement to see every payment in and out.</p>
+          </>
+        )
       ) : (
-        <section className="project-detail-panel">
-          <div className="project-section-heading">
-            <h3>{section}</h3>
+        <section className="pt-panel">
+          <div className="pt-panel-head">
+            <span className="pt-icon">
+              {direction === "in" ? <ArrowDownLeft size={18} /> : <ArrowUpRight size={18} />}
+            </span>
+            <div>
+              <h3>{section}</h3>
+              <p>
+                {direction === "in"
+                  ? "Money that came into the project from partners, the owner, loans or buyers."
+                  : "Money the project paid back: capital, profit shares and loan repayments."}
+              </p>
+            </div>
             {manage && (
               <button className="projects-primary" onClick={() => setEntryForm({ direction })}>
-                Add money {direction}
+                <Plus size={16} /> Add money {direction}
               </button>
             )}
           </div>
-          {posted.length ? entryTable(posted) : <p>No money {direction} entries yet.</p>}
+          {posted.length ? (
+            entryTable(posted)
+          ) : (
+            <p className="pt-empty-line">No money {direction} recorded yet.</p>
+          )}
           {direction === "in" && inflows.length > 0 && (
             <div className="funding-footer">
               <Metrics
@@ -531,7 +478,7 @@ export function ProjectFunding({
           )}
           {direction === "in" && loans.length > 0 && (
             <>
-              <h3>Loans</h3>
+              <h3 className="pt-sub-title">Loans</h3>
               <FundingTable
                 headers={[
                   "Lender",
@@ -567,7 +514,7 @@ export function ProjectFunding({
           )}
           {voided.length > 0 && (
             <details className="funding-details">
-              <summary>Voided entries ({voided.length})</summary>
+              <summary>Cancelled entries ({voided.length})</summary>
               {entryTable(voided)}
             </details>
           )}
@@ -646,7 +593,7 @@ export function ProjectFunding({
           }}
         >
           <DialogContent className="project-detail-dialog">
-            <DialogTitle>Void {voiding.voucherId}</DialogTitle>
+            <DialogTitle>Cancel entry {voiding.voucherId}</DialogTitle>
             <DialogDescription>
               This entry stays in the history. A reversal will undo its effect on balances.
             </DialogDescription>
@@ -663,10 +610,10 @@ export function ProjectFunding({
                   disabled={busy}
                   onClick={() => setVoiding(undefined)}
                 >
-                  Cancel
+                  Keep it
                 </button>
                 <button className="projects-primary" disabled={busy}>
-                  Confirm void
+                  Cancel this entry
                 </button>
               </div>
             </form>
