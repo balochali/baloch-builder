@@ -4,7 +4,7 @@ import { formatPKR, formatPercent, parsePKR } from "./feasibilityFormat";
 import { sampleFeasibility } from "./sampleFeasibility";
 import { useEffect, useState } from "react";
 import { api } from "@/data/api";
-import { ChevronDown, Plus } from "lucide-react";
+import { ChevronDown, Lock, PencilLine, Plus, Trash2 } from "lucide-react";
 import type { FeasibilityData, Partner } from "@baloch/shared";
 import { FeasibilityGrid, figure, numericValue, numberCell, type Cell } from "./FeasibilityGrid";
 import {
@@ -17,6 +17,7 @@ import {
 } from "./feasibilityCalc";
 import { useFeasibility } from "./useFeasibility";
 import "./feasibility.css";
+import "./feasibility-look.css";
 
 type Change = { row: number; col: number; value: string };
 const computed = (value: number | null, percent = false): Cell => ({
@@ -72,24 +73,44 @@ function revise<T>(
   }
   return next;
 }
-function Section({ title, children }: { title: string; children: React.ReactNode }) {
+function Section({
+  step,
+  title,
+  hint,
+  total,
+  children,
+}: {
+  step: number;
+  title: string;
+  hint: string;
+  total?: React.ReactNode;
+  children: React.ReactNode;
+}) {
   return (
     <details open className="feasibility-section">
       <summary>
-        {title}
+        <span className="fz-step" aria-hidden="true">
+          {step}
+        </span>
+        <span className="fz-section-title">
+          <span className="fz-section-name">{title}</span>
+          <small>{hint}</small>
+        </span>
+        {total && <span className="fz-section-total">{total}</span>}
         <ChevronDown size={18} />
       </summary>
       <div className="feasibility-section-body">{children}</div>
     </details>
   );
 }
-function Metrics({ values }: { values: [string, React.ReactNode][] }) {
+function Metrics({ values }: { values: [string, React.ReactNode, string?][] }) {
   return (
     <dl className="feasibility-metrics">
-      {values.map(([label, value]) => (
+      {values.map(([label, value, hint]) => (
         <div key={label}>
           <dt>{label}</dt>
           <dd>{value}</dd>
+          {hint && <small>{hint}</small>}
         </div>
       ))}
     </dl>
@@ -176,11 +197,11 @@ export function Feasibility({
   }
 
   const totals = calculateFeasibility(plan);
-  const values: [string, React.ReactNode][] = [
-    ["Total estimated cost (PKR)", moneyRange(totals.cost)],
-    ["Expected sales (PKR)", moneyRange(totals.expected)],
+  const values: [string, React.ReactNode, string?][] = [
+    ["Total cost", moneyRange(totals.cost), "Land, approvals, building and other costs"],
+    ["Expected sales", moneyRange(totals.expected), "What you expect to sell for"],
     [
-      "Expected profit (PKR)",
+      "Expected profit",
       <>
         <span
           title={`${totals.profit.worst.toLocaleString("en-PK")} to ${totals.profit.best.toLocaleString("en-PK")} PKR`}
@@ -188,10 +209,12 @@ export function Feasibility({
           {formatPKR(totals.profit.worst)} – {formatPKR(totals.profit.best)}
         </span>
       </>,
+      "Expected sales minus total cost",
     ],
     [
       "Profit margin",
       `${formatPercent(totals.margin.worst)} – ${formatPercent(totals.margin.best)}`,
+      "Profit out of every 100 rupees of sales",
     ],
   ];
   function changeCategory(
@@ -209,11 +232,30 @@ export function Feasibility({
   }
   return (
     <div className="feasibility">
-      <div className="feasibility-sticky">
+      <div className="feasibility-sticky fz-summary">
         <div className="feasibility-toolbar">
+          <div className="fz-status">
+            <span
+              className={"fz-badge" + (plan.status === "approved" ? " is-locked" : "")}
+              aria-hidden="true"
+            >
+              {plan.status === "approved" ? <Lock size={18} /> : <PencilLine size={18} />}
+            </span>
+            <span>
+              <span className="fz-title-row">
+                <h2>{plan.status === "approved" ? "Plan locked" : "Draft plan"}</h2>
+                <span role="status" className="fz-saved">
+                  {status}
+                </span>
+              </span>
+              <small>
+                {plan.status === "approved"
+                  ? "The numbers are fixed. Unlock the plan to change them."
+                  : "You can still change any number. Lock the plan when you are happy with it."}
+              </small>
+            </span>
+          </div>
           <div>
-            <h2>Feasibility</h2>
-            <span role="status">{status}</span>
             {import.meta.env.DEV && import.meta.env.MODE === "development" && manage && (
               <button
                 type="button"
@@ -225,11 +267,6 @@ export function Feasibility({
                 Load sample data
               </button>
             )}
-          </div>
-          <div>
-            <span className="project-status">
-              {plan.status === "approved" ? "Approved" : "Draft"}
-            </span>
             {manage && (
               <button className="projects-primary" disabled={locking} onClick={() => void toggle()}>
                 {plan.status === "approved" ? "Unlock to edit" : "Lock this plan"}
@@ -238,6 +275,9 @@ export function Feasibility({
           </div>
         </div>
         <Metrics values={values} />
+        <p className="feasibility-intro">
+          Every figure is a range: the lowest and the highest you expect. Amounts are in PKR.
+        </p>
         {sampleError && <p role="alert">{sampleError}</p>}
         {error && (
           <div className="feasibility-error" role="alert">
@@ -248,10 +288,12 @@ export function Feasibility({
           </div>
         )}
       </div>
-      <p className="feasibility-intro">
-        Plan estimated costs, sales and funding for this project. Figures are in PKR unless noted.
-      </p>
-      <Section title="Cost estimate">
+      <Section
+        step={1}
+        title="Costs"
+        hint="Everything you will spend, group by group. Type a lowest and a highest amount."
+        total={moneyRange(totals.cost)}
+      >
         {plan.costCategories.map((category, index) => (
           <div className="feasibility-category" key={category.id}>
             <div className="feasibility-band">
@@ -262,11 +304,13 @@ export function Feasibility({
                 readOnly={locked}
                 onChange={(e) => changeCategory(index, (c) => ({ ...c, name: e.target.value }))}
               />
-              <strong>{moneyRange(totals.subtotals[index])} PKR</strong>
+              <strong className="fz-group-total">{moneyRange(totals.subtotals[index])}</strong>
               {!locked && category.contingencyPercent === undefined && (
                 <button
                   className="feasibility-delete-category"
                   type="button"
+                  aria-label={"Remove group " + category.name}
+                  title="Remove this group"
                   onClick={() =>
                     update((p) => ({
                       ...p,
@@ -274,7 +318,7 @@ export function Feasibility({
                     }))
                   }
                 >
-                  Remove category
+                  <Trash2 size={16} aria-hidden="true" />
                 </button>
               )}
             </div>
@@ -369,7 +413,7 @@ export function Feasibility({
               }))
             }
           >
-            <Plus size={16} /> Add category
+            <Plus size={16} /> Add a cost group
           </button>
         )}
         <p className="feasibility-total">
@@ -387,7 +431,12 @@ export function Feasibility({
           </span>
         </p>
       </Section>
-      <Section title="Sales estimate">
+      <Section
+        step={2}
+        title="Sales"
+        hint="The flats and shops you will sell, their size and the rate per square foot."
+        total={moneyRange(totals.expected)}
+      >
         <FeasibilityGrid
           locked={locked}
           headers={[
@@ -455,7 +504,11 @@ export function Feasibility({
           }
         />
       </Section>
-      <Section title="Partners & funding">
+      <Section
+        step={3}
+        title="Partners & money"
+        hint="Who puts in how much, and their share of the profit."
+      >
         {!locked && (
           <button
             type="button"
@@ -568,7 +621,11 @@ export function Feasibility({
           </p>
         ))}
       </Section>
-      <Section title="Summary">
+      <Section
+        step={4}
+        title="Result"
+        hint="What the project earns, and what each partner gets back."
+      >
         <Metrics
           values={[
             ...values,

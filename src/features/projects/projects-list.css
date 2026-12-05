@@ -1,0 +1,280 @@
+/* Projects list: summary tiles, a search + status bar, and wide project cards. */
+.pl-summary {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 18px;
+  margin-bottom: 26px;
+}
+.pl-tile {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 18px 20px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: linear-gradient(160deg, var(--tone-soft) 0%, var(--card) 65%);
+  box-shadow: 0 4px 16px #091a300f;
+}
+.pl-tile-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  background: var(--tone);
+  color: #fff;
+}
+.pl-tile small {
+  display: block;
+  color: color-mix(in srgb, var(--tone) 75%, var(--foreground));
+  font-size: 12.5px;
+  font-weight: 650;
+}
+.pl-tile strong {
+  display: block;
+  margin: 2px 0;
+  font-size: 24px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+.pl-tile em {
+  display: block;
+  color: var(--muted-foreground);
+  font-size: 12px;
+  font-style: normal;
+}
+
+.pl-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  margin-bottom: 18px;
+}
+.pl-toolbar h2 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  font-size: 21px;
+  font-weight: 750;
+}
+.pl-toolbar h2 span {
+  padding: 2px 10px;
+  border-radius: 99px;
+  background: var(--c-violet-soft);
+  color: var(--c-violet);
+  font-size: 13px;
+}
+.pl-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+.pl-search {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: min(340px, 100%);
+}
+.pl-search svg {
+  position: absolute;
+  left: 13px;
+  color: var(--muted-foreground);
+  pointer-events: none;
+}
+.pl-search input {
+  height: 42px;
+  padding-left: 38px;
+  border-radius: 12px;
+  background: var(--card);
+}
+.pl-chips {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 12px;
+  background: var(--muted);
+}
+.pl-chips button {
+  min-height: 34px;
+  padding: 0 13px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--muted-foreground);
+  font-size: 13px;
+  font-weight: 650;
+  cursor: pointer;
+}
+.pl-chips button:hover {
+  color: var(--foreground);
+}
+.pl-chips button[aria-pressed="true"] {
+  background: var(--card);
+  color: var(--c-violet);
+  box-shadow: 0 2px 8px #0f172a14;
+}
+
+.pl-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(520px, 1fr));
+  gap: 20px;
+}
+.pl-card {
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr);
+  overflow: hidden;
+  min-height: 220px;
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  background: var(--card);
+  color: var(--foreground);
+  text-decoration: none;
+  box-shadow: 0 4px 16px #091a3010;
+  transition:
+    transform 0.15s,
+    box-shadow 0.15s;
+}
+.pl-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 14px 30px color-mix(in srgb, var(--tone, var(--c-violet)) 22%, transparent);
+}
+.pl-card:focus-visible {
+  outline: 2px solid var(--tone, var(--c-violet));
+  outline-offset: 2px;
+}
+.app-main .pl-card-art {
+  height: auto;
+  min-height: 100%;
+}
+.pl-card-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 20px 22px;
+}
+.pl-card-body h3 {
+  margin: 0;
+  font-size: 21px;
+  font-weight: 750;
+  letter-spacing: -0.01em;
+}
+.pl-card-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.pl-card-facts li {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 99px;
+  background: var(--tone-soft);
+  color: color-mix(in srgb, var(--tone) 75%, var(--foreground));
+  font-size: 12.5px;
+  font-weight: 600;
+}
+.pl-card-body .project-figures {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: 4px 0 0;
+}
+.pl-card-body .project-figures > div {
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 11px;
+  background: var(--card);
+  box-shadow: none;
+}
+.pl-card-body .project-figures dt {
+  color: var(--muted-foreground);
+  font-size: 12px;
+}
+.pl-card-body .project-figures dd {
+  margin: 2px 0 0;
+  font-size: 15px;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+}
+.pl-card-open {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: auto;
+  color: var(--tone);
+  font-size: 13.5px;
+  font-weight: 700;
+}
+.pl-card-new {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 24px;
+  border: 2px dashed color-mix(in srgb, var(--c-violet) 35%, var(--border));
+  background: transparent;
+  box-shadow: none;
+  text-align: center;
+  cursor: pointer;
+  font: inherit;
+}
+.pl-card-new:hover {
+  background: var(--c-violet-soft);
+}
+.pl-card-new-icon {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 16px;
+  background: var(--btn-main, var(--c-violet));
+  color: #fff;
+}
+.pl-card-new strong {
+  font-size: 17px;
+}
+.pl-card-new span:last-child {
+  max-width: 300px;
+  color: var(--muted-foreground);
+  font-size: 13.5px;
+}
+
+@media (max-width: 1100px) {
+  .pl-summary {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .pl-grid {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 620px) {
+  .pl-card {
+    grid-template-columns: 1fr;
+  }
+  .app-main .pl-card-art {
+    min-height: 150px;
+  }
+}
+.pl-filters {
+  flex-wrap: nowrap;
+}
+.pl-filters .pl-search {
+  width: 300px;
+  margin: 0;
+}
+@media (max-width: 1100px) {
+  .pl-filters {
+    flex-wrap: wrap;
+  }
+}
