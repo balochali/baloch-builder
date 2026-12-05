@@ -1,5 +1,18 @@
 import { formatDate } from "@/lib/dates";
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent, type ReactNode } from "react";
+import {
+  ArrowRight,
+  FilePlus2,
+  Handshake,
+  Hourglass,
+  MapPin,
+  PieChart,
+  Receipt,
+  Ruler,
+  Wallet,
+} from "lucide-react";
+import { toneStyle, type Tone } from "@/lib/tone";
+import { formatSummaryPKR } from "./feasibilityFormat";
 import { Link } from "react-router-dom";
 import {
   landCategories,
@@ -24,8 +37,9 @@ import {
 import { api } from "@/data/api";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { FundingTable, Metrics, Money } from "./FundingUI";
+import { FundingTable, Money } from "./FundingUI";
 import "./land.css";
+import "./land-look.css";
 export function useLandSheet(id: string, enabled: boolean) {
   const [sheet, setSheet] = useState<LandSheet>();
   const [error, setError] = useState("");
@@ -53,23 +67,152 @@ export function useLandSheet(id: string, enabled: boolean) {
   }, [id, enabled]);
   return { sheet, error, refresh };
 }
-export function LandMetrics({ figures }: { figures: LandFigures }) {
+function amount(value: number) {
+  return value ? formatSummaryPKR(value) : "0";
+}
+function SummaryTile({
+  tone,
+  icon,
+  label,
+  value,
+  hint,
+  title,
+  children,
+}: {
+  tone: Tone;
+  icon: ReactNode;
+  label: string;
+  value: ReactNode;
+  hint: string;
+  title?: string;
+  children?: ReactNode;
+}) {
+  const long = typeof value === "string" && value.length > 14;
   return (
-    <Metrics
-      values={[
-        ["Land value", <Money value={figures.agreedPrice} />],
-        ["Paid so far", <Money value={figures.totalPaid} />],
-        ["Remaining", <Money value={figures.remaining} />],
-        ["Related costs", <Money value={figures.relatedCosts} />],
-        ["Total land cost", <Money value={figures.totalLandCost} />],
-      ]}
-    />
+    <div className={`ld-tile${long ? " is-long" : ""}`} style={toneStyle(tone)}>
+      <div className="ld-tile-head">
+        <span className="ld-tile-icon">{icon}</span>
+        <span>{label}</span>
+      </div>
+      <strong title={title}>{value}</strong>
+      {children}
+      <small>{hint}</small>
+    </div>
+  );
+}
+function percent(part: number, whole: number) {
+  return whole > 0 ? Math.min(100, Math.round((part / whole) * 100)) : 0;
+}
+/** One even row of land totals: area first, then the money when the user can see it. */
+export function LandSummary({
+  plots,
+  area,
+  figures,
+}: {
+  plots: number;
+  area: string;
+  figures?: LandFigures;
+}) {
+  const plotText = `${plots} ${plots === 1 ? "plot" : "plots"} on this project`;
+  if (!figures)
+    return (
+      <div className="ld-summary">
+        <SummaryTile
+          tone="emerald"
+          icon={<Ruler size={18} />}
+          label="Land area"
+          value={area}
+          hint="All plots added together"
+        />
+        <SummaryTile
+          tone="sky"
+          icon={<MapPin size={18} />}
+          label="Plots"
+          value={plots}
+          hint={plotText}
+        />
+      </div>
+    );
+  const paid = percent(figures.totalPaid, figures.agreedPrice);
+  const full = (v: number) => `${v.toLocaleString("en-PK")} PKR`;
+  return (
+    <div className="ld-summary">
+      <SummaryTile
+        tone="emerald"
+        icon={<Ruler size={18} />}
+        label="Land area"
+        value={area}
+        hint={plotText}
+      />
+      <SummaryTile
+        tone="indigo"
+        icon={<Handshake size={18} />}
+        label="Land price"
+        value={amount(figures.agreedPrice)}
+        title={full(figures.agreedPrice)}
+        hint={figures.agreedPrice ? "Agreed with sellers and partners" : "No price recorded yet"}
+      />
+      <SummaryTile
+        tone="teal"
+        icon={<Wallet size={18} />}
+        label="Paid so far"
+        value={amount(figures.totalPaid)}
+        title={full(figures.totalPaid)}
+        hint={figures.agreedPrice ? `${paid}% of the land price` : "Nothing paid yet"}
+      >
+        <span className="ld-meter" aria-hidden>
+          <span style={{ width: `${paid}%` }} />
+        </span>
+      </SummaryTile>
+      <SummaryTile
+        tone="amber"
+        icon={<Hourglass size={18} />}
+        label="Still to pay"
+        value={amount(figures.remaining)}
+        title={full(figures.remaining)}
+        hint={figures.remaining ? "Owed to the sellers" : "Nothing owed to sellers"}
+      />
+      <SummaryTile
+        tone="rose"
+        icon={<Receipt size={18} />}
+        label="Total land cost"
+        value={amount(figures.totalLandCost)}
+        title={full(figures.totalLandCost)}
+        hint={`Price + ${amount(figures.relatedCosts)} extra costs`}
+      />
+    </div>
+  );
+}
+function PanelHead({
+  icon,
+  title,
+  hint,
+  children,
+}: {
+  icon: ReactNode;
+  title: string;
+  hint: string;
+  children?: ReactNode;
+}) {
+  return (
+    <div className="ld-panel-head">
+      <span className="ld-panel-icon">{icon}</span>
+      <div>
+        <h3>{title}</h3>
+        <p>{hint}</p>
+      </div>
+      {children}
+    </div>
   );
 }
 export function LandBreakdown({ figures }: { figures: LandFigures }) {
   return (
-    <section className="land-breakdown">
-      <h4>Where the land money came from</h4>
+    <section className="ld-panel" style={toneStyle("teal")}>
+      <PanelHead
+        icon={<PieChart size={18} />}
+        title="Where the land money came from"
+        hint="Who paid for the land, and their share"
+      />
       {figures.breakdown.length ? (
         <>
           <div
@@ -87,20 +230,23 @@ export function LandBreakdown({ figures }: { figures: LandFigures }) {
               />
             ))}
           </div>
-          <FundingTable headers={["Source", "Amount", "Share"]}>
-            {figures.breakdown.map((s) => (
-              <tr key={s.key}>
-                <td>{s.label}</td>
-                <td className="funding-numeric">
+          <ul className="ld-legend">
+            {figures.breakdown.map((s, i) => (
+              <li key={s.key}>
+                <span className="ld-dot" style={{ background: `var(--land-color-${i % 5})` }} />
+                <span className="ld-legend-name">{s.label}</span>
+                <strong>
                   <Money value={s.amount} />
-                </td>
-                <td className="funding-numeric">{s.percentage.toFixed(1)}%</td>
-              </tr>
+                </strong>
+                <span className="ld-legend-share">{s.percentage.toFixed(1)}%</span>
+              </li>
             ))}
-          </FundingTable>
+          </ul>
         </>
       ) : (
-        <p>No land payments or contributions recorded yet.</p>
+        <p className="ld-empty-line">
+          Nothing paid yet. When you record a payment or a partner’s land, the sources appear here.
+        </p>
       )}
     </section>
   );
@@ -484,7 +630,7 @@ export function LandEntryModal({
                     )}
                   </div>
                 ))}
-                <div className="funding-actions">
+                <div className="funding-actions ld-actions">
                   {kind === "payments" && (
                     <button
                       type="button"
@@ -593,12 +739,12 @@ export function LandFinancePanel({
       className="land-ledger"
       to={`/projects/${id}/transactions?voucher=${encodeURIComponent(r.voucherId)}`}
     >
-      View in ledger
+      Open
     </Link>
   );
   function actions(kind: Kind, r: RecordValue) {
     return (
-      <div className="funding-actions">
+      <div className="funding-actions ld-actions">
         {ledger(r)}
         {manage && r.status === "posted" && (
           <>
@@ -612,7 +758,7 @@ export function LandFinancePanel({
                 setError("");
               }}
             >
-              Void
+              Cancel
             </button>
           </>
         )}
@@ -636,146 +782,194 @@ export function LandFinancePanel({
       setBusy(false);
     }
   }
-  return (
-    <section className="land-finances">
-      {figures && (
-        <>
-          <LandMetrics figures={figures} />
-          <LandBreakdown figures={figures} />
-        </>
-      )}
-      {parcel && (
-        <>
-          <div className="project-section-heading">
-            <h4>
-              {parcel.acquisitionType === "purchase" ? "Purchase agreement" : "Land contribution"}
-            </h4>
-            {manage && !purchase && !contribution && (
-              <button
-                className="projects-primary"
-                onClick={() =>
-                  setForm({
-                    kind: parcel.acquisitionType === "purchase" ? "purchase" : "contribution",
-                  })
-                }
-              >
-                {parcel.acquisitionType === "purchase" ? "Record purchase" : "Record contribution"}
-              </button>
-            )}
-          </div>
-          {purchase ? (
-            <div className="land-agreement">
-              <p>
-                {sheet.sellers.find((s) => s.id === purchase.sellerPartyId)?.name} ·{" "}
-                {formatDate(purchase.agreementDate)} · <Money value={purchase.agreedPrice} />
-              </p>
-              {actions("purchase", purchase)}
-            </div>
-          ) : contribution ? (
-            <div className="land-agreement">
-              <p>
-                {sheet.partners.find((s) => s.id === contribution.partnerId)?.name} ·{" "}
-                <Money value={contribution.agreedValue} />
-              </p>
-              {actions("contribution", contribution)}
-            </div>
-          ) : (
-            <p>
-              Record the{" "}
-              {parcel.acquisitionType === "purchase" ? "purchase agreement" : "contribution value"}{" "}
-              to start tracking this parcel.
-            </p>
-          )}
-          {(purchase || payments.length > 0) && (
-            <>
-              <div className="project-section-heading">
-                <h4>Payments</h4>
-                {manage && purchase && (
-                  <button
-                    className="projects-primary"
-                    onClick={() => setForm({ kind: "payments" })}
-                  >
-                    Add payment
-                  </button>
-                )}
-              </div>
-              {payments.length ? (
-                <FundingTable
-                  headers={["Date", "Reference", "Sources", "Amount", "Status", "Actions"]}
-                >
-                  {payments.map((p) => (
-                    <tr key={p.id} className={p.status === "void" ? "funding-void" : ""}>
-                      <td>{p.paidOn}</td>
-                      <td>{p.reference || "—"}</td>
-                      <td className="land-sources-summary">
-                        {p.sources.map((s, i) => (
-                          <span key={i}>
-                            {i > 0 ? " + " : ""}
-                            {s.sourceType === "partner_direct"
-                              ? `${sheet.partners.find((x) => x.id === s.partnerId)?.name ?? "Partner"}`
-                              : s.sourceType === "loan_direct"
-                                ? sheet.lenders.find((x) => x.id === s.lenderPartyId)?.name
-                                : landSourceLabels[s.sourceType]}{" "}
-                            <Money value={s.amount} />
-                          </span>
-                        ))}
-                      </td>
-                      <td>
-                        <Money value={p.amount} />
-                      </td>
-                      <td>{p.status}</td>
-                      <td>{actions("payments", p)}</td>
-                    </tr>
-                  ))}
-                </FundingTable>
-              ) : (
-                <p>No payments recorded; add the first instalment.</p>
-              )}
-            </>
-          )}
-          {history.some((p) => p.status === "void") && (
-            <details>
-              <summary>Previous purchase agreements</summary>
-              {history
-                .filter((p) => p.status === "void")
-                .map((p) => (
-                  <p key={p.id}>
-                    {formatDate(p.agreementDate)} · Cancelled · {ledger(p)}
-                  </p>
-                ))}
-            </details>
-          )}
-        </>
-      )}
-      <div className="project-section-heading">
-        <h4>{parcel ? "Related costs" : "Costs not linked to a purchase"}</h4>
-        {manage && (!parcel || purchase) && (
-          <button className="projects-secondary" onClick={() => setForm({ kind: "costs" })}>
-            Add cost
-          </button>
-        )}
-      </div>
+  const partyName = (r: RecordValue) =>
+    "partnerId" in r
+      ? (sheet.partners.find((x) => x.id === r.partnerId)?.name ?? "Partner")
+      : "sellerPartyId" in r
+        ? (sheet.sellers.find((x) => x.id === r.sellerPartyId)?.name ?? "Seller")
+        : "";
+  const sourceText = (p: LandPayment) =>
+    p.sources
+      .map((s) =>
+        s.sourceType === "partner_direct"
+          ? (sheet.partners.find((x) => x.id === s.partnerId)?.name ?? "Partner")
+          : s.sourceType === "loan_direct"
+            ? (sheet.lenders.find((x) => x.id === s.lenderPartyId)?.name ?? "Loan")
+            : landSourceLabels[s.sourceType],
+      )
+      .join(" + ");
+  const cancelled = <span className="ld-chip is-off">Cancelled</span>;
+  const costTable = (
+    <>
       {costs.length ? (
-        <FundingTable headers={["Date", "Category", "Paid from", "Amount", "Status", "Actions"]}>
+        <FundingTable headers={["Date", "What for", "Amount", ""]}>
           {costs.map((c) => (
             <tr key={c.id} className={c.status === "void" ? "funding-void" : ""}>
-              <td>{c.paidOn}</td>
-              <td>{landCategoryLabels[c.category]}</td>
-              <td>{landSourceLabels[c.source.sourceType]}</td>
               <td>
+                {formatDate(c.paidOn)}
+                {c.status === "void" && cancelled}
+              </td>
+              <td>
+                {landCategoryLabels[c.category]}
+                <small className="ld-sub">Paid from {landSourceLabels[c.source.sourceType]}</small>
+              </td>
+              <td className="funding-numeric">
                 <Money value={c.amount} />
               </td>
-              <td>{c.status}</td>
               <td>{actions("costs", c)}</td>
             </tr>
           ))}
         </FundingTable>
       ) : (
-        <p>
+        <p className="ld-empty-line">
           {parcel
-            ? "No related costs recorded yet."
-            : "No unlinked costs. Costs added to a purchase appear under that parcel."}
+            ? "No extra costs yet, such as registry fees, stamp duty or the dealer’s fee."
+            : "None yet. Fees or surveys that are not for one plot’s purchase go here."}
         </p>
+      )}
+    </>
+  );
+  const addCost = manage && (!parcel || purchase) && (
+    <button className="projects-secondary ld-small" onClick={() => setForm({ kind: "costs" })}>
+      <Receipt size={14} /> Add cost
+    </button>
+  );
+  const deal = purchase ?? contribution;
+  const isPurchase = parcel?.acquisitionType === "purchase";
+  const paid = figures ? percent(figures.totalPaid, figures.agreedPrice) : 0;
+  return (
+    <section
+      className={parcel ? "ld-money" : "ld-panel"}
+      style={parcel ? undefined : toneStyle("rose")}
+    >
+      {!parcel && (
+        <>
+          <PanelHead
+            icon={<Receipt size={18} />}
+            title="Other land costs"
+            hint="Costs for the land as a whole, not for one plot"
+          >
+            {addCost}
+          </PanelHead>
+          {costTable}
+        </>
+      )}
+      {parcel && !deal && (
+        <div className="ld-next">
+          <span className="ld-next-icon">
+            <FilePlus2 size={20} />
+          </span>
+          <div>
+            <strong>
+              Next step:{" "}
+              {isPurchase ? "record the purchase agreement" : "record the partner’s land"}
+            </strong>
+            <p>
+              {isPurchase
+                ? "Enter the agreed price and date. Then you can add payments to the seller and costs like registry fees."
+                : "Enter what this land is worth. It counts as the partner’s share in the project."}
+            </p>
+          </div>
+          {manage && (
+            <button
+              className="projects-primary"
+              onClick={() => setForm({ kind: isPurchase ? "purchase" : "contribution" })}
+            >
+              {isPurchase ? "Record purchase" : "Record contribution"} <ArrowRight size={15} />
+            </button>
+          )}
+        </div>
+      )}
+      {parcel && deal && figures && (
+        <div className="ld-deal">
+          <div className="ld-deal-top">
+            <div>
+              <small>{purchase ? "Bought from" : "Given by partner"}</small>
+              <strong>{partyName(deal)}</strong>
+              {purchase && <span>Agreement on {formatDate(purchase.agreementDate)}</span>}
+            </div>
+            <div className="ld-deal-price">
+              <small>{purchase ? "Agreed price" : "Agreed value"}</small>
+              <strong>
+                <Money value={purchase ? purchase.agreedPrice : contribution!.agreedValue} />
+              </strong>
+            </div>
+            {actions(purchase ? "purchase" : "contribution", deal)}
+          </div>
+          {purchase ? (
+            <div className="ld-progress">
+              <span className="ld-meter">
+                <span style={{ width: `${paid}%` }} />
+              </span>
+              <p>
+                <strong>{amount(figures.totalPaid)}</strong> paid ({paid}%) ·{" "}
+                <strong>{amount(figures.remaining)}</strong> still to pay
+              </p>
+            </div>
+          ) : (
+            <p className="ld-empty-line">
+              No payments needed. This land counts as the partner’s investment in the project.
+            </p>
+          )}
+        </div>
+      )}
+      {parcel && purchase && (
+        <div className="ld-two">
+          <div className="ld-block">
+            <div className="ld-block-head">
+              <h4>Payments to the seller</h4>
+              {manage && (
+                <button
+                  className="projects-secondary ld-small"
+                  onClick={() => setForm({ kind: "payments" })}
+                >
+                  <Wallet size={14} /> Add payment
+                </button>
+              )}
+            </div>
+            {payments.length ? (
+              <FundingTable headers={["Date", "Paid from", "Amount", ""]}>
+                {payments.map((p) => (
+                  <tr key={p.id} className={p.status === "void" ? "funding-void" : ""}>
+                    <td>
+                      {formatDate(p.paidOn)}
+                      {p.reference && <small className="ld-sub">{p.reference}</small>}
+                      {p.status === "void" && cancelled}
+                    </td>
+                    <td className="land-sources-summary">{sourceText(p)}</td>
+                    <td className="funding-numeric">
+                      <Money value={p.amount} />
+                    </td>
+                    <td>{actions("payments", p)}</td>
+                  </tr>
+                ))}
+              </FundingTable>
+            ) : (
+              <p className="ld-empty-line">
+                No payments yet. Add the first instalment to the seller.
+              </p>
+            )}
+          </div>
+          <div className="ld-block">
+            <div className="ld-block-head">
+              <h4>Extra costs for this plot</h4>
+              {addCost}
+            </div>
+            {costTable}
+          </div>
+        </div>
+      )}
+      {parcel && history.some((p) => p.status === "void") && (
+        <details className="ld-history">
+          <summary>Cancelled purchase agreements</summary>
+          {history
+            .filter((p) => p.status === "void")
+            .map((p) => (
+              <p key={p.id}>
+                {formatDate(p.agreementDate)} · Cancelled · {ledger(p)}
+              </p>
+            ))}
+        </details>
       )}
       {form && (
         <LandEntryModal
@@ -796,9 +990,9 @@ export function LandFinancePanel({
           }}
         >
           <DialogContent className="project-detail-dialog">
-            <DialogTitle>Void {voiding.record?.voucherId}</DialogTitle>
+            <DialogTitle>Cancel this entry</DialogTitle>
             <DialogDescription>
-              The record stays in history. A reversal will undo its accounting effect.
+              It stays in the history marked as cancelled, and its amount no longer counts.
             </DialogDescription>
             <form onSubmit={voidRecord}>
               <label>
@@ -813,10 +1007,10 @@ export function LandFinancePanel({
                   disabled={busy}
                   onClick={() => setVoiding(undefined)}
                 >
-                  Cancel
+                  Keep it
                 </button>
                 <button className="projects-primary" disabled={busy}>
-                  Confirm void
+                  Cancel entry
                 </button>
               </div>
             </form>
