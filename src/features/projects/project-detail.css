@@ -1,0 +1,510 @@
+/*
+ * Project page: full-width colourful tabs, a step-by-step journey and
+ * colour-coded summary cards. Colours come from styles/palette.css; each
+ * element sets --tone (and --tone-soft) for the section it belongs to.
+ */
+
+/* Edit button inside the colourful banner */
+.page-hero-vivid .projects-primary {
+  border: 0;
+  background: #fff;
+  color: #312e81;
+  box-shadow: 0 6px 18px #0f172a33;
+}
+
+/* ---------- Tabs: stretched across the full width ---------- */
+.pd-tabs {
+  display: grid;
+  grid-template-columns: repeat(9, minmax(0, 1fr));
+  gap: 6px;
+  margin: 0 0 14px;
+  padding: 6px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--card);
+  box-shadow: 0 4px 16px #091a300d;
+}
+.pd-tabs a {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 10px 6px;
+  border-radius: 11px;
+  color: var(--muted-foreground);
+  font-size: 13px;
+  font-weight: 600;
+  text-align: center;
+  text-decoration: none;
+  transition:
+    background 0.15s,
+    color 0.15s,
+    transform 0.15s;
+}
+.pd-tab-icon {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: var(--tone-soft);
+  color: var(--tone);
+}
+.pd-tab-label {
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+.pd-tabs a:hover {
+  background: var(--tone-soft);
+  color: var(--foreground);
+}
+.pd-tabs a[aria-current="page"] {
+  background: var(--tone);
+  color: #fff;
+  box-shadow: 0 8px 18px color-mix(in srgb, var(--tone) 35%, transparent);
+}
+.pd-tabs a[aria-current="page"] .pd-tab-icon {
+  background: #ffffff2e;
+  color: #fff;
+}
+.pd-tabs a:focus-visible {
+  outline: 2px solid var(--tone);
+  outline-offset: 2px;
+}
+.dark .pd-tabs a[aria-current="page"] {
+  color: #0b1320;
+}
+.dark .pd-tabs a[aria-current="page"] .pd-tab-icon {
+  background: #0b13201f;
+  color: #0b1320;
+}
+
+/* One plain sentence explaining the open tab */
+.pd-tab-intro {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 22px;
+  padding: 12px 16px;
+  border-left: 4px solid var(--tone);
+  border-radius: 10px;
+  background: var(--tone-soft);
+  color: var(--foreground);
+  font-size: 14px;
+}
+.pd-tab-intro svg {
+  flex: none;
+  color: var(--tone);
+}
+.pd-tab-intro span {
+  color: var(--muted-foreground);
+}
+
+/* ---------- Project steps (journey) ---------- */
+.pd-journey {
+  margin-bottom: 20px;
+  padding: 22px 24px;
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  background: var(--card);
+  box-shadow: 0 4px 16px #091a3010;
+}
+.pd-journey-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+.pd-journey h2 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+.pd-journey-head p {
+  margin: 4px 0 0;
+  color: var(--muted-foreground);
+  font-size: 14px;
+}
+.pd-journey-score {
+  text-align: right;
+  line-height: 1;
+}
+.pd-journey-score strong {
+  display: block;
+  font-size: 34px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  background: linear-gradient(90deg, var(--c-indigo), var(--c-teal));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.pd-journey-score span {
+  color: var(--muted-foreground);
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+/* Segmented progress bar: one coloured piece per step */
+.pd-journey-bar {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  gap: 5px;
+  margin: 16px 0 20px;
+}
+.pd-journey-bar span {
+  height: 10px;
+  border-radius: 99px;
+  background: var(--muted);
+}
+.pd-journey-bar span.is-done {
+  background: var(--tone);
+}
+
+.pd-steps {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.pd-steps li {
+  position: relative;
+}
+/* Connecting line between the step circles */
+.pd-steps li:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  top: 31px;
+  left: calc(50% + 24px);
+  right: calc(-50% + 19px);
+  height: 2px;
+  background: var(--border);
+}
+.pd-steps li.is-done:not(:last-child)::after {
+  background: var(--tone);
+}
+.pd-steps a {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  height: 100%;
+  padding: 12px 6px 14px;
+  border-radius: 14px;
+  color: var(--foreground);
+  text-align: center;
+  text-decoration: none;
+  transition: background 0.15s;
+}
+.pd-steps a:hover {
+  background: var(--tone-soft);
+}
+.pd-steps a:focus-visible {
+  outline: 2px solid var(--tone);
+  outline-offset: 2px;
+}
+.pd-step-dot {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 2px solid var(--tone);
+  border-radius: 50%;
+  background: var(--card);
+  color: var(--tone);
+  font-size: 15px;
+  font-weight: 800;
+}
+.is-done .pd-step-dot {
+  background: var(--tone);
+  color: #fff;
+}
+.is-next .pd-step-dot {
+  box-shadow: 0 0 0 6px var(--tone-soft);
+  animation: pd-pulse 2s ease-in-out infinite;
+}
+@keyframes pd-pulse {
+  50% {
+    box-shadow: 0 0 0 10px var(--tone-soft);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .is-next .pd-step-dot {
+    animation: none;
+  }
+}
+.pd-step-label {
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+.pd-step-state {
+  padding: 2px 9px;
+  border-radius: 99px;
+  background: var(--muted);
+  color: var(--muted-foreground);
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+.is-done .pd-step-state,
+.is-next .pd-step-state {
+  background: var(--tone-soft);
+  color: var(--tone);
+}
+
+/* Call-out naming the next thing to do */
+.pd-next {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 16px 0 0;
+  padding: 14px 18px;
+  border-radius: 14px;
+  background: linear-gradient(
+    100deg,
+    var(--tone-soft),
+    color-mix(in srgb, var(--tone) 6%, var(--card))
+  );
+  border: 1px solid color-mix(in srgb, var(--tone) 30%, transparent);
+  color: var(--foreground);
+  font-weight: 600;
+  text-decoration: none;
+}
+.pd-next > svg {
+  flex: none;
+  color: var(--tone);
+}
+.pd-next span {
+  flex: 1;
+}
+.pd-next small {
+  display: block;
+  color: var(--tone);
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+.pd-next:hover > svg:last-child {
+  transform: translateX(3px);
+}
+.pd-next.is-finished {
+  --tone: var(--c-emerald);
+  --tone-soft: var(--c-emerald-soft);
+}
+
+/* ---------- Summary cards ---------- */
+.pd-cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+}
+.pd-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding: 20px 22px 18px;
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  background: var(--card);
+  color: var(--foreground);
+  text-decoration: none;
+  box-shadow: 0 4px 16px #091a3010;
+  transition:
+    transform 0.15s,
+    box-shadow 0.15s,
+    border-color 0.15s;
+}
+.pd-card::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 4px;
+  background: var(--tone);
+}
+.pd-card:hover {
+  transform: translateY(-2px);
+  border-color: color-mix(in srgb, var(--tone) 40%, transparent);
+  box-shadow: 0 12px 28px color-mix(in srgb, var(--tone) 18%, transparent);
+}
+.pd-card:focus-visible {
+  outline: 2px solid var(--tone);
+  outline-offset: 2px;
+}
+.pd-card-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.pd-card-icon {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: var(--tone-soft);
+  color: var(--tone);
+}
+.pd-card-name {
+  flex: 1;
+  font-size: 15px;
+  font-weight: 700;
+}
+.pd-card-open {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--tone);
+  font-size: 12px;
+  font-weight: 700;
+  opacity: 0.8;
+}
+.pd-card:hover .pd-card-open {
+  opacity: 1;
+}
+.pd-card-value-label {
+  color: var(--muted-foreground);
+  font-size: 12px;
+  font-weight: 600;
+}
+.pd-card-value {
+  margin: 2px 0 10px;
+  font-size: 28px;
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.pd-card-meter {
+  display: block;
+  margin-bottom: 12px;
+}
+.pd-card-meter-track {
+  display: block;
+  height: 8px;
+  border-radius: 99px;
+  background: var(--tone-soft);
+  overflow: hidden;
+}
+.pd-card-meter-track span {
+  display: block;
+  height: 100%;
+  border-radius: 99px;
+  background: var(--tone);
+}
+.pd-card-meter small {
+  display: block;
+  margin-top: 5px;
+  color: var(--muted-foreground);
+  font-size: 12px;
+}
+.pd-card-rows {
+  display: grid;
+  gap: 0;
+  margin: auto 0 0;
+  border-top: 1px dashed var(--border);
+}
+.pd-card-rows div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 7px 0;
+  border-bottom: 1px dashed var(--border);
+  font-size: 13px;
+}
+.pd-card-rows div:last-child {
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+.pd-card-rows dt {
+  color: var(--muted-foreground);
+}
+.pd-card-rows dd {
+  margin: 0;
+  font-weight: 650;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.pd-card-rows .is-warn dd {
+  color: var(--c-bad);
+}
+
+/* ---------- Smaller windows ---------- */
+@media (max-width: 1000px) {
+  .pd-tabs {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+}
+@media (max-width: 1100px) {
+  .pd-steps {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    row-gap: 14px;
+  }
+  .pd-steps li:nth-child(4n)::after {
+    display: none;
+  }
+  .pd-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 700px) {
+  .pd-tabs {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .pd-steps {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .pd-steps li::after {
+    display: none;
+  }
+  .pd-cards {
+    grid-template-columns: 1fr;
+  }
+}
+@media print {
+  .pd-tabs,
+  .pd-tab-intro {
+    display: none !important;
+  }
+}
+
+/* Quick facts under the project name in the banner */
+.pd-hero-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.pd-hero-facts li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border: 1px solid #ffffff33;
+  border-radius: 99px;
+  background: #ffffff1a;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+}
+.pd-hero-facts li.project-status {
+  margin: 0;
+  background: #fff;
+  color: #312e81;
+}

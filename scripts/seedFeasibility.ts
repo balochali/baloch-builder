@@ -35,30 +35,39 @@ function verify(plan: ReturnType<typeof feasibilitySchema.parse>) {
     money(label + " max", expected[1], computed.max, display[1]);
   }
   const categories = [
-    [63600000, 63750000, "6.36 C", "6.38 C"],
-    [2600000, 3250000, "26 L", "32.5 L"],
-    [53000000, 64500000, "5.3 C", "6.45 C"],
-    [16000000, 19000000, "1.6 C", "1.9 C"],
-    [4000000, 5000000, "40 L", "50 L"],
-    [2800000, 4200000, "28 L", "42 L"],
-    [2800000, 4200000, "28 L", "42 L"],
-    [7240000, 8195000, "72.4 L", "81.95 L"],
+    [63600000, 63750000, "6.36 crore", "6.38 crore"],
+    [2600000, 3250000, "26 lakh", "32.5 lakh"],
+    [53000000, 64500000, "5.3 crore", "6.45 crore"],
+    [16000000, 19000000, "1.6 crore", "1.9 crore"],
+    [4000000, 5000000, "40 lakh", "50 lakh"],
+    [2800000, 4200000, "28 lakh", "42 lakh"],
+    [2800000, 4200000, "28 lakh", "42 lakh"],
+    [7240000, 8195000, "72.4 lakh", "81.95 lakh"],
   ] as const;
   categories.forEach(([min, max, minShort, maxShort], i) =>
     checkRange(plan.costCategories[i].name, [min, max], totals.subtotals[i], [minShort, maxShort]),
   );
-  checkRange("Total estimated cost", [152040000, 172095000], totals.cost, ["15.2 C", "17.21 C"]);
-  checkRange("Total sales value", [196900000, 226150000], totals.value, ["19.69 C", "22.62 C"]);
-  checkRange("Expected sales", [190300000, 218050000], totals.expected, ["19.03 C", "21.81 C"]);
+  checkRange("Total estimated cost", [152040000, 172095000], totals.cost, [
+    "15.2 crore",
+    "17.21 crore",
+  ]);
+  checkRange("Total sales value", [196900000, 226150000], totals.value, [
+    "19.69 crore",
+    "22.62 crore",
+  ]);
+  checkRange("Expected sales", [190300000, 218050000], totals.expected, [
+    "19.03 crore",
+    "21.81 crore",
+  ]);
   add("Total units", 19, totals.units);
-  money("Worst profit", 18205000, totals.profit.worst, "1.82 C");
-  money("Best profit", 66010000, totals.profit.best, "6.6 C");
+  money("Worst profit", 18205000, totals.profit.worst, "1.82 crore");
+  money("Best profit", 66010000, totals.profit.best, "6.6 crore");
   add("Worst margin", "9.57%", formatPercent(totals.margin.worst));
   add("Best margin", "30.27%", formatPercent(totals.margin.best));
   add("Worst break-even", "87.40%", formatPercent(totals.breakEven.worst));
   add("Best break-even", "67.23%", formatPercent(totals.breakEven.best));
-  money("Partner capital", 130000000, totals.capital, "13 C");
-  checkRange("Funding gap", [22040000, 42095000], totals.gap, ["2.2 C", "4.21 C"]);
+  money("Partner capital", 130000000, totals.capital, "13 crore");
+  checkRange("Funding gap", [22040000, 42095000], totals.gap, ["2.2 crore", "4.21 crore"]);
   add("Profit share total", "100.00%", formatPercent(totals.share));
   (
     [

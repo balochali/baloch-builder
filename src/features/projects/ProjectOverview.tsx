@@ -1,6 +1,18 @@
-import { Check, Circle } from "lucide-react";
+import {
+  ArrowRight,
+  Building2,
+  Calculator,
+  Check,
+  Handshake,
+  KeyRound,
+  MapPin,
+  Sparkles,
+  Wallet,
+  type LucideIcon,
+} from "lucide-react";
+import { toneOf, toneStyle } from "./projectSections";
 import { formatSummaryPKR } from "./feasibilityFormat";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { feasibilitySchema, type Project, type LandSheet, type SalesSheet } from "@baloch/shared";
 import { api } from "@/data/api";
@@ -61,139 +73,293 @@ export function ProjectOverview({
   const contributed = partnerTotals(lines).contributed;
   const committed = plan?.partners.reduce((s, p) => s + p.capital, 0) ?? 0;
   const units = site?.building.units.reduce((s, u) => s + u.count, 0) ?? 0;
-  const checks: [string, boolean, string][] = [
-    ["Feasibility plan locked", plan?.status === "approved", "feasibility"],
-    ["Land recorded", !!site?.parcels.length, "land"],
-    [
-      "Land payments complete",
-      data.land.totals.agreedPrice > 0 && data.land.totals.remaining === 0,
-      "land",
-    ],
-    [
-      "Partners added and their money received",
-      data.funding.links.length > 0 && committed > 0 && contributed >= committed,
-      "partners",
-    ],
-    ["Building details filled", units > 0, "building"],
-    [
-      "Flats and shops added for sale",
-      data.sales.totals.total > 0 && data.sales.totals.total >= units,
-      "sales",
-    ],
-    [
-      "All flats and shops sold",
-      data.sales.totals.total > 0 && data.sales.totals.available === 0,
-      "sales",
-    ],
-    [
-      "Buyers have paid in full",
-      data.sales.totals.total > 0 && data.sales.totals.fullyPaid === data.sales.totals.total,
-      "sales",
-    ],
+  const soldUnits = data.sales.totals.total - data.sales.totals.available;
+  // Each step: what it means when done, whether it is done, where to do it, and
+  // the plain instruction shown when it is the next thing to do.
+  const steps: { label: string; done: boolean; tab: string; todo: string }[] = [
+    {
+      label: "Feasibility plan locked",
+      done: plan?.status === "approved",
+      tab: "feasibility",
+      todo: "Finish and lock the feasibility plan",
+    },
+    {
+      label: "Land recorded",
+      done: !!site?.parcels.length,
+      tab: "land",
+      todo: "Add the plots of land for this project",
+    },
+    {
+      label: "Land payments complete",
+      done: data.land.totals.agreedPrice > 0 && data.land.totals.remaining === 0,
+      tab: "land",
+      todo: "Pay the rest of the land price to the seller",
+    },
+    {
+      label: "Partners added and their money received",
+      done: data.funding.links.length > 0 && committed > 0 && contributed >= committed,
+      tab: "partners",
+      todo: "Collect the money partners promised",
+    },
+    {
+      label: "Building details filled",
+      done: units > 0,
+      tab: "building",
+      todo: "Fill in the floors, flats and shops of the building",
+    },
+    {
+      label: "Flats and shops added for sale",
+      done: data.sales.totals.total > 0 && data.sales.totals.total >= units,
+      tab: "sales",
+      todo: "Put the flats and shops up for sale",
+    },
+    {
+      label: "All flats and shops sold",
+      done: data.sales.totals.total > 0 && data.sales.totals.available === 0,
+      tab: "sales",
+      todo: "Sell the flats and shops still available",
+    },
+    {
+      label: "Buyers have paid in full",
+      done: data.sales.totals.total > 0 && data.sales.totals.fullyPaid === data.sales.totals.total,
+      tab: "sales",
+      todo: "Collect the remaining instalments from buyers",
+    },
   ];
-  const done = checks.filter((c) => c[1]).length;
+  const done = steps.filter((c) => c.done).length;
+  const next = steps.find((c) => !c.done);
+  const percent = Math.round((done / steps.length) * 100);
   const money = (value: number) => <span title={whole(value)}>{formatSummaryPKR(value)}</span>;
-  const cards = [
-    { name: "Project facts", tab: "overview", value: project.name, caption: project.status },
+  const cards: OverviewCardData[] = [
     {
       name: "Land",
       tab: "land",
+      icon: MapPin,
+      valueLabel: "Total land price",
       value: money(data.land.totals.agreedPrice),
-      caption: (
-        <>
-          {site?.parcels.length ?? 0} plots ·{" "}
-          {formatLand(site ? totalLandSqft(site.parcels) : 0, areaSettings)}
-          <br />
-          Paid {money(data.land.totals.totalPaid)} · Remaining {money(data.land.totals.remaining)}
-        </>
-      ),
+      rows: [
+        ["Plots", String(site?.parcels.length ?? 0)],
+        ["Total size", formatLand(site ? totalLandSqft(site.parcels) : 0, areaSettings)],
+        ["Paid to seller", money(data.land.totals.totalPaid)],
+        ["Still to pay", money(data.land.totals.remaining)],
+      ],
+      meter: {
+        part: data.land.totals.totalPaid,
+        whole: data.land.totals.agreedPrice,
+        label: "of land price paid",
+      },
     },
     {
       name: "Building",
       tab: "building",
-      value: `${units} flats and shops planned`,
-      caption: (
-        <>
-          {site?.building.buildingType ?? "Not entered"} · {site?.building.floors.length ?? 0}{" "}
-          floors
-        </>
-      ),
+      icon: Building2,
+      valueLabel: "Flats and shops planned",
+      value: String(units),
+      rows: [
+        ["Type", site?.building.buildingType || "Not entered"],
+        ["Floors", String(site?.building.floors.length ?? 0)],
+        ...(site?.building.units ?? [])
+          .slice(0, 3)
+          .map((u) => [u.name || u.category, String(u.count)] as [string, string]),
+      ],
     },
     {
       name: "Partners' money",
       tab: "partners",
+      icon: Handshake,
+      valueLabel: "Put in so far",
       value: money(contributed),
-      caption: (
-        <>
-          {data.funding.links.length} {data.funding.links.length === 1 ? "partner" : "partners"} ·
-          Put in so far · Promised {money(committed)}
-          <br />
-          Still to come {money(Math.max(0, committed - contributed))}
-          <br />
-          Loans to repay {money(-balance(lines, "2300"))}
-          <br />
-          Cash and bank now {money(balance(lines, "1000") + balance(lines, "1010"))}
-          <br />
-          Advance money from buyers {money(-balance(lines, "2200"))}
-        </>
-      ),
+      rows: [
+        ["Partners", String(data.funding.links.length)],
+        ["Promised", money(committed)],
+        ["Still to come", money(Math.max(0, committed - contributed))],
+      ],
+      meter: { part: contributed, whole: committed, label: "of promised money received" },
     },
     {
       name: "Sales",
       tab: "sales",
+      icon: KeyRound,
+      valueLabel: "Value of flats and shops sold",
       value: money(data.sales.totals.saleValue),
-      caption: (
-        <>
-          Sold value · Received {money(data.sales.totals.received)}
-          <br />
-          Still to receive {money(data.sales.totals.remaining)} · Late{" "}
-          {money(data.sales.totals.overdue)}
-        </>
-      ),
+      rows: [
+        ["Sold", `${soldUnits} of ${data.sales.totals.total}`],
+        ["Received from buyers", money(data.sales.totals.received)],
+        ["Still to receive", money(data.sales.totals.remaining)],
+        ["Late payments", money(data.sales.totals.overdue), data.sales.totals.overdue > 0],
+      ],
+      meter: {
+        part: data.sales.totals.received,
+        whole: data.sales.totals.saleValue,
+        label: "of sold value received",
+      },
+    },
+    {
+      name: "Cash & loans",
+      tab: "transactions",
+      icon: Wallet,
+      valueLabel: "Cash and bank now",
+      value: money(balance(lines, "1000") + balance(lines, "1010")),
+      rows: [
+        ["In the bank", money(balance(lines, "1010"))],
+        ["Cash in hand", money(balance(lines, "1000"))],
+        ["Loans to repay", money(-balance(lines, "2300"))],
+        ["Advance money from buyers", money(-balance(lines, "2200"))],
+      ],
     },
     {
       name: "Feasibility",
       tab: "feasibility",
-      value: plan?.status === "approved" ? "Plan locked" : "Plan not locked yet",
-      caption: (
-        <>
-          Lowest profit {money(forecast?.profit.worst ?? 0)} · Highest profit{" "}
-          {money(forecast?.profit.best ?? 0)}
-        </>
-      ),
+      icon: Calculator,
+      valueLabel: "Plan",
+      value: plan?.status === "approved" ? "Locked" : "Not locked yet",
+      rows: [
+        [
+          "Expected cost",
+          forecast ? (
+            <>
+              {money(forecast.cost.min)} to {money(forecast.cost.max)}
+            </>
+          ) : (
+            "Not planned"
+          ),
+        ],
+        [
+          "Expected sales",
+          forecast ? (
+            <>
+              {money(forecast.expected.min)} to {money(forecast.expected.max)}
+            </>
+          ) : (
+            "Not planned"
+          ),
+        ],
+        ["Lowest expected profit", money(forecast?.profit.worst ?? 0)],
+        ["Highest expected profit", money(forecast?.profit.best ?? 0)],
+      ],
     },
   ];
   return (
     <>
-      <div className="sales-summary">
-        {cards.map((card) => (
-          <Link className="overview-card" key={card.name} to={base + "/" + card.tab}>
-            <span className="overview-card-label">{card.name}</span>
-            <strong className="overview-card-value">{card.value}</strong>
-            <p className="overview-card-caption">{card.caption}</p>
-          </Link>
-        ))}
-      </div>
-      <section className="project-detail-panel">
-        <h2>Project steps</h2>
-        <p>{done} of 8 steps done</p>
-        <progress max={8} value={done} aria-label="Project progress" />
-        <ul className="overview-checklist">
-          {checks.map(([label, complete, tab]) => (
-            <li key={label}>
-              <Link to={base + "/" + tab}>
-                {complete ? (
-                  <Check size={18} aria-label="Done" />
-                ) : (
-                  <Circle size={18} aria-label="Not done" />
-                )}{" "}
-                {label}
+      <section className="pd-journey" aria-labelledby="pd-journey-title">
+        <header className="pd-journey-head">
+          <div>
+            <h2 id="pd-journey-title">Project steps</h2>
+            <p>
+              {done} of {steps.length} steps done. Click any step to open it.
+            </p>
+          </div>
+          <div className="pd-journey-score" aria-hidden="true">
+            <strong>{percent}%</strong>
+            <span>complete</span>
+          </div>
+        </header>
+        <div
+          className="pd-journey-bar"
+          role="progressbar"
+          aria-label="Project progress"
+          aria-valuemin={0}
+          aria-valuemax={steps.length}
+          aria-valuenow={done}
+        >
+          {steps.map((step) => (
+            <span
+              key={step.label}
+              className={step.done ? "is-done" : ""}
+              style={toneStyle(toneOf(step.tab))}
+            />
+          ))}
+        </div>
+        <ol className="pd-steps">
+          {steps.map((step, i) => (
+            <li
+              key={step.label}
+              className={(step.done ? "is-done" : "") + (step === next ? " is-next" : "")}
+              style={toneStyle(toneOf(step.tab))}
+            >
+              <Link to={base + "/" + step.tab}>
+                <span className="pd-step-dot">
+                  {step.done ? <Check size={18} aria-label="Done" /> : i + 1}
+                </span>
+                <span className="pd-step-label">{step.label}</span>
+                <span className="pd-step-state">
+                  {step.done ? "Done" : step === next ? "Next" : "To do"}
+                </span>
               </Link>
             </li>
           ))}
-        </ul>
+        </ol>
+        {next ? (
+          <Link className="pd-next" to={base + "/" + next.tab} style={toneStyle(toneOf(next.tab))}>
+            <Sparkles size={18} aria-hidden="true" />
+            <span>
+              <small>Next step</small>
+              {next.todo}
+            </span>
+            <ArrowRight size={18} aria-hidden="true" />
+          </Link>
+        ) : (
+          <p className="pd-next is-finished">
+            <Check size={18} aria-hidden="true" /> Every step is done. Well done!
+          </p>
+        )}
       </section>
+      <div className="pd-cards">
+        {cards.map((card) => (
+          <OverviewCard key={card.name} card={card} href={base + "/" + card.tab} />
+        ))}
+      </div>
     </>
+  );
+}
+
+type OverviewCardData = {
+  name: string;
+  tab: string;
+  icon: LucideIcon;
+  valueLabel: string;
+  value: ReactNode;
+  rows: ([string, ReactNode] | [string, ReactNode, boolean])[];
+  meter?: { part: number; whole: number; label: string };
+};
+
+function OverviewCard({ card, href }: { card: OverviewCardData; href: string }) {
+  const share =
+    card.meter && card.meter.whole > 0
+      ? Math.min(100, Math.round((card.meter.part / card.meter.whole) * 100))
+      : 0;
+  return (
+    <Link className="pd-card" to={href} style={toneStyle(toneOf(card.tab))}>
+      <span className="pd-card-head">
+        <span className="pd-card-icon" aria-hidden="true">
+          <card.icon size={20} />
+        </span>
+        <span className="pd-card-name">{card.name}</span>
+        <span className="pd-card-open">
+          Open <ArrowRight size={14} aria-hidden="true" />
+        </span>
+      </span>
+      <span className="pd-card-value-label">{card.valueLabel}</span>
+      <strong className="pd-card-value">{card.value}</strong>
+      {card.meter && (
+        <span className="pd-card-meter">
+          <span className="pd-card-meter-track">
+            <span style={{ width: share + "%" }} />
+          </span>
+          <small>
+            {share}% {card.meter.label}
+          </small>
+        </span>
+      )}
+      <dl className="pd-card-rows">
+        {card.rows.map(([label, value, warn]) => (
+          <div key={label} className={warn ? "is-warn" : ""}>
+            <dt>{label}</dt>
+            <dd>{value}</dd>
+          </div>
+        ))}
+      </dl>
+    </Link>
   );
 }
 export function BuildingSalesSummary({

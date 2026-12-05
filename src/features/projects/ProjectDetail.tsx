@@ -4,7 +4,11 @@ import { Sales } from "./Sales";
 import { ProjectFunding } from "./ProjectFunding";
 import { useCallback, useEffect, useState } from "react";
 import { Link, NavLink, Navigate, useOutletContext, useParams } from "react-router-dom";
-import { ArrowLeft, Building2, FileText, HardHat, Landmark, Users, Wallet } from "lucide-react";
+import { ArrowLeft, Building2, KeyRound, MapPin } from "lucide-react";
+import { formatLand } from "@baloch/shared";
+import { useAreaSettings } from "@/stores/areaStore";
+import { projectSections as sections, toneStyle } from "./projectSections";
+import "./project-detail.css";
 import { can, type Project, type Role } from "@baloch/shared";
 import { api } from "@/data/api";
 import { ProjectParties } from "./ProjectParties";
@@ -14,22 +18,10 @@ import { Feasibility } from "./Feasibility";
 import { ProjectWizard } from "./ProjectWizard";
 import { ProjectLand } from "./ProjectLand";
 import { ProjectBuilding } from "./ProjectBuilding";
-import { type SiteData } from "./projectSite";
+import { totalLandSqft, type SiteData } from "./projectSite";
 import "./projects.css";
 import "./project-site.css";
 
-// Tabs follow the life of a project: plan, land, partners' money, building, spending, sales.
-const sections = [
-  { title: "Overview", slug: "overview", icon: Building2 },
-  { title: "Feasibility", slug: "feasibility", icon: HardHat },
-  { title: "Land", slug: "land", icon: Landmark },
-  { title: "Partners", slug: "partners", icon: Users },
-  { title: "Building", slug: "building", icon: Building2 },
-  { title: "Spending & thekedars", slug: "parties", icon: Users },
-  { title: "Sales", slug: "sales", icon: Wallet },
-  { title: "Money in & out", slug: "transactions", icon: Wallet },
-  { title: "Documents", slug: "documents", icon: FileText },
-];
 export function ProjectDetail({ role }: { role: Role }) {
   const { id, tab = "overview" } = useParams();
   const setTitle = useOutletContext<((title: string | undefined) => void) | undefined>();
@@ -60,6 +52,7 @@ export function ProjectDetail({ role }: { role: Role }) {
     };
   }, [id]);
 
+  const areaSettings = useAreaSettings();
   const manage = can(role, "manageProjects");
   useEffect(() => {
     let active = true;
@@ -98,6 +91,7 @@ export function ProjectDetail({ role }: { role: Role }) {
         <>
           <PageHero
             art="building"
+            tone="vivid"
             icon={<Building2 size={16} />}
             eyebrow={`Project ${project.id}${project.city ? " · " + project.city : ""}`}
             title={project.name}
@@ -109,25 +103,53 @@ export function ProjectDetail({ role }: { role: Role }) {
               )
             }
           >
-            <span className="project-status">
-              {project.status}
-              {project.draft ? " / Draft" : ""}
-            </span>
+            <ul className="pd-hero-facts" aria-label="Project at a glance">
+              <li className="project-status">
+                {project.status}
+                {project.draft ? " / Draft" : ""}
+              </li>
+              {site && (
+                <>
+                  <li>
+                    <MapPin size={14} aria-hidden="true" />
+                    {formatLand(totalLandSqft(site.parcels), areaSettings)}
+                  </li>
+                  <li>
+                    <Building2 size={14} aria-hidden="true" />
+                    {site.building.floors.length} floors
+                  </li>
+                  <li>
+                    <KeyRound size={14} aria-hidden="true" />
+                    {site.building.units.reduce((n, u) => n + u.count, 0)} flats and shops
+                  </li>
+                </>
+              )}
+            </ul>
           </PageHero>
-          <nav className="project-detail-tabs" aria-label="Project sections">
+          <nav className="pd-tabs" aria-label="Project sections">
             {sections.map((item) => (
               <NavLink
                 key={item.title}
                 end
+                title={item.hint}
+                style={toneStyle(item.tone)}
                 onClick={() => {
                   if (item.title === "Building") setBuildingOpened(true);
                 }}
                 to={item.slug === "overview" ? base : base + "/" + item.slug}
               >
-                {item.title}
+                <span className="pd-tab-icon" aria-hidden="true">
+                  <item.icon size={18} />
+                </span>
+                <span className="pd-tab-label">{item.title}</span>
               </NavLink>
             ))}
           </nav>
+          <p className="pd-tab-intro" style={toneStyle(section.tone)}>
+            <section.icon size={18} aria-hidden="true" />
+            <strong>{section.title}</strong>
+            <span>{section.hint}</span>
+          </p>
           {tab === "sales" &&
             (can(role, "ledger") ? (
               <Sales id={project.id} manage={manage} />

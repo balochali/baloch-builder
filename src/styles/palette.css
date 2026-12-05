@@ -1,0 +1,90 @@
+/*
+ * The shared colour palette. Every page picks from these named colours so the
+ * whole app feels like one set: each section of the work keeps its own colour
+ * (Land is always green, Sales always teal, and so on).
+ */
+:root {
+  --c-indigo: #4f46e5;
+  --c-violet: #7c3aed;
+  --c-emerald: #059669;
+  --c-sky: #0284c7;
+  --c-orange: #ea580c;
+  --c-rose: #e11d48;
+  --c-teal: #0d9488;
+  --c-amber: #d97706;
+  --c-slate: #475569;
+
+  --c-indigo-soft: #eef2ff;
+  --c-violet-soft: #f5f3ff;
+  --c-emerald-soft: #ecfdf5;
+  --c-sky-soft: #f0f9ff;
+  --c-orange-soft: #fff7ed;
+  --c-rose-soft: #fff1f2;
+  --c-teal-soft: #f0fdfa;
+  --c-amber-soft: #fffbeb;
+  --c-slate-soft: #f1f5f9;
+
+  --c-good: #059669;
+  --c-bad: #dc2626;
+  --hero-vivid: linear-gradient(118deg, #312e81 0%, #4338ca 38%, #0e7490 78%, #0d9488 100%);
+}
+
+.dark {
+  --c-indigo: #818cf8;
+  --c-violet: #a78bfa;
+  --c-emerald: #34d399;
+  --c-sky: #38bdf8;
+  --c-orange: #fb923c;
+  --c-rose: #fb7185;
+  --c-teal: #2dd4bf;
+  --c-amber: #fbbf24;
+  --c-slate: #94a3b8;
+
+  --c-indigo-soft: #818cf81f;
+  --c-violet-soft: #a78bfa1f;
+  --c-emerald-soft: #34d3991f;
+  --c-sky-soft: #38bdf81f;
+  --c-orange-soft: #fb923c1f;
+  --c-rose-soft: #fb71851f;
+  --c-teal-soft: #2dd4bf1f;
+  --c-amber-soft: #fbbf241f;
+  --c-slate-soft: #94a3b81f;
+
+  --c-good: #34d399;
+  --c-bad: #f87171;
+  --hero-vivid: linear-gradient(118deg, #1e1b4b 0%, #312e81 40%, #134e4a 100%);
+}
+
+/* The colourful page banner: a rich indigo-to-teal gradient with white line art. */
+.page-hero.page-hero-vivid {
+  border: 0;
+  background: var(--hero-vivid);
+  box-shadow: 0 14px 34px #312e8133;
+}
+.page-hero.page-hero-vivid::before {
+  background-image:
+    radial-gradient(circle at 85% 20%, #ffffff26 0, transparent 38%),
+    linear-gradient(#ffffff0d 1px, transparent 1px),
+    linear-gradient(90deg, #ffffff0d 1px, transparent 1px);
+  background-size:
+    auto,
+    28px 28px,
+    28px 28px;
+}
+.page-hero-vivid .page-hero-art {
+  color: #ffffffb0;
+}
+.page-hero-vivid .page-hero-eyebrow {
+  color: #a5f3fc;
+}
+.page-hero-vivid h1 {
+  color: #fff;
+}
+.page-hero-vivid p {
+  color: #e0e7ff;
+}
+.page-hero-vivid .project-status {
+  border: 1px solid #ffffff40;
+  background: #ffffff1f;
+  color: #fff;
+}
