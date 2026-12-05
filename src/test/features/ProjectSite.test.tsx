@@ -101,6 +101,8 @@ it("pastes unit types, calculates the building summary and previews sync before 
   expect(screen.getByRole("textbox", { name: "Floor label, row 5" })).toHaveValue("4th");
   const section = screen.getByRole("heading", { name: "Unit types" }).closest("section")!;
   const units = within(section);
+  // Pasting from a spreadsheet works in the table view.
+  fireEvent.click(units.getByRole("button", { name: "Table" }));
   fireEvent.click(units.getByRole("button", { name: "Add row" }));
   const clipboard = [
     ["Flat", "2-bed flat", "10", "900"],

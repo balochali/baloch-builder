@@ -24,6 +24,7 @@ import { totalLandSqft, type SiteData } from "./projectSite";
 import { formatLand } from "@baloch/shared";
 import { useAreaSettings } from "@/stores/areaStore";
 import { friendlyError } from "./Sales";
+import { BuildingIcon, BuildingPanel, categoryLook } from "./BuildingCards";
 export function ProjectOverview({
   project,
   site,
@@ -388,24 +389,61 @@ export function BuildingSalesSummary({
       JSON.stringify(u.source_snapshot) !==
         JSON.stringify(building.units.find((t) => t.id === u.source_unit_type_id)),
   );
+  const total = building.units.reduce((sum, t) => sum + t.count, 0);
+  const made = building.units.reduce(
+    (sum, t) =>
+      sum + Math.min(t.count, sheet.units.filter((u) => u.source_unit_type_id === t.id).length),
+    0,
+  );
   return (
-    <section className="project-detail-panel">
-      <h3>Sellable units</h3>
-      {building.units.map((t) => (
-        <p key={t.id}>
-          {t.name || t.category}: Generated units:{" "}
-          {sheet.units.filter((u) => u.source_unit_type_id === t.id).length} of {t.count}
-        </p>
-      ))}
+    <BuildingPanel
+      tone="teal"
+      icon={<KeyRound size={18} />}
+      title="Sellable units"
+      hint={
+        total
+          ? `${made} of ${total} units are set up in Sales, ready to book for buyers.`
+          : "Add unit types below, then set them up in Sales to book buyers."
+      }
+      action={
+        <Link className="projects-primary bd-small" to={`/projects/${id}/sales`}>
+          Open Sales <ArrowRight size={15} />
+        </Link>
+      }
+    >
       {changed && (
-        <p>
-          Building has changed since units were generated.{" "}
-          <Link to={`/projects/${id}/sales`}>Review</Link>
+        <p className="bd-note is-warn">
+          The building has changed since these units were set up.{" "}
+          <Link to={`/projects/${id}/sales`}>Review in Sales</Link>
         </p>
       )}
-      <Link className="projects-primary" to={`/projects/${id}/sales`}>
-        Open Sales
-      </Link>
-    </section>
+      {building.units.length > 0 && (
+        <ul className="bd-sellable">
+          {building.units.map((t) => {
+            const look = categoryLook[t.category];
+            const Icon = look.icon;
+            const done = sheet.units.filter((u) => u.source_unit_type_id === t.id).length;
+            const share = t.count ? Math.min(100, (done / t.count) * 100) : 0;
+            return (
+              <li key={t.id} style={toneStyle(look.tone)}>
+                <BuildingIcon>
+                  <Icon size={16} />
+                </BuildingIcon>
+                <div>
+                  <strong>{t.name || t.category}</strong>
+                  <span className="bd-meter" aria-hidden>
+                    <span style={{ width: `${share}%` }} />
+                  </span>
+                  <small>
+                    {done} of {t.count} set up in Sales
+                    {done >= t.count && t.count > 0 ? " · all ready" : ""}
+                  </small>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </BuildingPanel>
   );
 }
