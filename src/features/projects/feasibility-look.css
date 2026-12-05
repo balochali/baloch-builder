@@ -1,0 +1,256 @@
+/*
+ * Feasibility, colourful look: a plan summary card (not sticky, so it never
+ * covers the tables), numbered steps, and tidy cost groups.
+ */
+.app-main .feasibility-sticky.fz-summary {
+  position: static;
+  padding: 20px 22px;
+  border-radius: 18px;
+  box-shadow: 0 4px 16px #091a3010;
+}
+.fz-status {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: nowrap !important;
+}
+.fz-badge {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 14px;
+  background: var(--c-amber-soft);
+  color: var(--c-amber);
+}
+.fz-badge.is-locked {
+  background: var(--c-emerald-soft);
+  color: var(--c-emerald);
+}
+.app-main .fz-status h2 {
+  margin: 0;
+  font-size: 19px;
+  font-weight: 750;
+}
+.fz-status small {
+  display: block;
+  color: var(--muted-foreground);
+  font-size: 13px;
+}
+.app-main .fz-saved {
+  align-self: flex-start;
+  padding: 3px 10px;
+  border-radius: 99px;
+  background: var(--muted);
+  font-size: 11.5px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+.app-main .fz-summary .feasibility-metrics {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+  margin-top: 18px;
+}
+.app-main .fz-summary .feasibility-metrics > div {
+  padding: 14px 16px;
+}
+.app-main .fz-summary .feasibility-metrics dd {
+  margin-top: 6px;
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+.app-main .fz-summary .feasibility-metrics small {
+  display: block;
+  margin-top: 4px;
+  color: var(--muted-foreground);
+  font-size: 12px;
+}
+.app-main .fz-summary .feasibility-intro {
+  margin: 14px 0 0;
+  font-size: 12.5px;
+}
+
+/* Numbered sections */
+.app-main .feasibility-section {
+  margin-top: 20px;
+  border-radius: 18px;
+  overflow: hidden;
+}
+.app-main .feasibility-section summary {
+  gap: 14px;
+  padding: 18px 22px;
+}
+.fz-step {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--page-tone);
+  color: #fff;
+  font-size: 15px;
+  font-weight: 800;
+}
+.dark .fz-step {
+  color: #0b1020;
+}
+.fz-section-title {
+  flex: 1;
+  min-width: 0;
+}
+.fz-section-name {
+  display: block;
+  font-size: 17px;
+  font-weight: 750;
+}
+.fz-section-title small {
+  display: block;
+  margin-top: 2px;
+  color: var(--muted-foreground);
+  font-size: 12.5px;
+  font-weight: 500;
+}
+.fz-section-total {
+  padding: 6px 12px;
+  border-radius: 99px;
+  background: var(--page-tone-soft);
+  color: var(--page-tone);
+  font-size: 13.5px;
+  font-weight: 750;
+  white-space: nowrap;
+}
+.app-main .feasibility-section-body {
+  padding: 0 22px 22px;
+}
+
+/* Cost groups: one card each */
+.app-main .feasibility-category {
+  margin-bottom: 18px;
+  padding: 0 0 12px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  overflow: hidden;
+}
+.app-main .feasibility-category .feasibility-band {
+  flex-wrap: nowrap;
+  gap: 12px;
+  padding: 10px 14px;
+  border-left: 0;
+  border-bottom: 1px solid var(--border);
+  border-radius: 0;
+  background: var(--page-tone-soft);
+}
+.app-main .feasibility-band input {
+  font-size: 15px;
+  border-radius: 8px;
+}
+.app-main .feasibility-band input:not([readonly]):hover {
+  background: var(--card);
+}
+.app-main .fz-group-total {
+  padding: 4px 11px;
+  border-radius: 99px;
+  background: var(--card);
+  color: var(--page-tone);
+  font-size: 13px;
+  white-space: nowrap;
+}
+.app-main .feasibility-delete-category {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  margin-left: 6px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--muted-foreground);
+  cursor: pointer;
+}
+.app-main .feasibility-delete-category:hover {
+  border-color: color-mix(in srgb, var(--c-bad) 30%, transparent);
+  background: color-mix(in srgb, var(--c-bad) 10%, transparent);
+  color: var(--c-bad);
+}
+.app-main .feasibility-category .feasibility-grid-scroll {
+  margin: 0;
+}
+.app-main .feasibility-category .fg-actions {
+  padding: 0 12px;
+}
+
+/* Tables: sensible column widths instead of stretching every column */
+.app-main .feasibility .feasibility-grid.feasibility-items {
+  width: 100%;
+  table-layout: fixed;
+}
+.app-main .feasibility .feasibility-items thead tr:last-child th:nth-child(1) {
+  width: 30%;
+}
+.app-main .feasibility .feasibility-items thead tr:last-child th:nth-child(2),
+.app-main .feasibility .feasibility-items thead tr:last-child th:nth-child(3) {
+  width: 17%;
+}
+.app-main .feasibility .feasibility-items thead tr:last-child th[aria-label="Row actions"] {
+  width: 44px;
+}
+.app-main .feasibility .feasibility-grid th {
+  font-size: 12px;
+  text-transform: none;
+}
+
+/* Add row and Filter & export sit together under each table */
+.fg-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 10px;
+}
+.fg-tools {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--muted-foreground);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.fg-tools:hover {
+  background: var(--muted);
+  color: var(--foreground);
+}
+.fg-actions .feasibility-add {
+  margin: 0;
+}
+
+@media (max-width: 1000px) {
+  .app-main .fz-summary .feasibility-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .fz-section-total {
+    display: none;
+  }
+}
+.fz-title-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.app-main .fz-title-row .fz-saved {
+  align-self: center;
+}
+/* Totals and funding gap rows: tinted in the page colour instead of beige */
+.app-main .feasibility .feasibility-grid tfoot td,
+.app-main .feasibility .feasibility-total {
+  border-radius: 10px;
+  background: var(--page-tone-soft);
+}
