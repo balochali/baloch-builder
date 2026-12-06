@@ -118,11 +118,19 @@ export function ProjectFunding({
   const [section, setSection] = useState<(typeof sections)[number]>(
     search.get("section") === "money-in" || search.get("action") === "money-in"
       ? "Money in"
-      : "Partners",
+      : search.get("action") === "money-out"
+        ? "Money out"
+        : "Partners",
   );
   const [entryForm, setEntryForm] = useState<
     { direction: "in" | "out"; entry?: MoneyEntry } | undefined
-  >(search.get("action") === "money-in" ? { direction: "in" } : undefined);
+  >(
+    search.get("action") === "money-in"
+      ? { direction: "in" }
+      : search.get("action") === "money-out"
+        ? { direction: "out" }
+        : undefined,
+  );
   const [statement, setStatement] = useState<FundingData["partners"][number]>();
   const [link, setLink] = useState(false);
   const [partnerId, setPartnerId] = useState("");
@@ -199,6 +207,21 @@ export function ProjectFunding({
             search.get("voucher")
               ? sheet.lines.filter((line) => line.voucherId === search.get("voucher"))
               : sheet.lines
+          }
+          actions={
+            manage ? (
+              <>
+                <Link
+                  className="projects-secondary"
+                  to={`/projects/${id}/partners?action=money-out`}
+                >
+                  <ArrowUpRight size={16} /> Record money out
+                </Link>
+                <Link className="projects-primary" to={`/projects/${id}/partners?action=money-in`}>
+                  <ArrowDownLeft size={16} /> Record money in
+                </Link>
+              </>
+            ) : undefined
           }
           emptyAction={
             manage ? (

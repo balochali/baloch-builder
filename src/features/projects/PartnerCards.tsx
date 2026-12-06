@@ -50,7 +50,7 @@ const initials = (name: string) =>
     .map((word) => word[0]!.toUpperCase())
     .join("");
 
-function Tile({
+export function Tile({
   tone,
   icon,
   label,
@@ -61,7 +61,7 @@ function Tile({
   tone: Tone;
   icon: ReactNode;
   label: string;
-  value: number;
+  value: number | string;
   hint: string;
   children?: ReactNode;
 }) {
@@ -71,14 +71,18 @@ function Tile({
         <span className="pt-icon">{icon}</span>
         <span>{label}</span>
       </div>
-      <strong title={full(value)}>{short(value)}</strong>
+      {typeof value === "string" ? (
+        <strong>{value}</strong>
+      ) : (
+        <strong title={full(value)}>{short(value)}</strong>
+      )}
       <small>{hint}</small>
       {children}
     </div>
   );
 }
 
-function Line({ label, value, to }: { label: string; value: number | string; to?: string }) {
+export function Line({ label, value, to }: { label: string; value: number | string; to?: string }) {
   const shown =
     typeof value === "string" ? <b>{value}</b> : <b title={full(value)}>{short(value)}</b>;
   return (
