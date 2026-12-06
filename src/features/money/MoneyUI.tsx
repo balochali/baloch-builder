@@ -13,13 +13,13 @@ import {
 } from "@baloch/shared";
 import { api } from "@/data/api";
 import { DataGrid, whole, type GridColumn } from "@/components/grid/DataGrid";
-import { MoneyInput, SalesDialog, friendlyError } from "@/features/projects/Sales";
+import { Footer, MoneyInput, SalesDialog, friendlyError } from "@/features/projects/Sales";
 import { navigation } from "@/app/navigation";
 import "@/features/projects/sales.css";
 import "@/features/projects/projects.css";
 import "./money.css";
 import { PageHero, type HeroArt } from "@/components/PageHero";
-import { ListChecks, Plus } from "lucide-react";
+import { Ban, ListChecks, Pencil, Plus } from "lucide-react";
 import { toneStyle, type Tone } from "@/lib/tone";
 import "@/features/projects/partners-look.css";
 import "@/features/projects/sales-look.css";
@@ -320,6 +320,18 @@ const stepTitles: Partial<Record<EntryKind, [string, string]>> = {
     "Whose starting balance",
     "A cash or bank account, or a person who owes you or whom you owe.",
   ],
+  personal_expense: [
+    "What it was for and where it came from",
+    "Pick the type of spending and the account you paid from. A business account counts as money you took out of the company.",
+  ],
+  personal_deposit: [
+    "What kind of money and where it went",
+    "Pick where the money came from and the personal cash or bank account it went into.",
+  ],
+  udhaar: [
+    "Who and which account",
+    "Pick the person and your personal cash or bank account the money left or came into.",
+  ],
 };
 
 /** One form for every general entry. Posting is balanced and journal-backed on the server. */
@@ -331,6 +343,7 @@ export function EntryForm({
   onSaved,
   onCancel,
   grouped = false,
+  hide = [],
 }: {
   kind: EntryKind;
   options: EntryOptions;
@@ -340,6 +353,8 @@ export function EntryForm({
   onCancel?: () => void;
   /** Show the boxes in numbered steps with a summary next to the save button. */
   grouped?: boolean;
+  /** Boxes the page already asks with its own buttons, such as the Udhaar action. */
+  hide?: string[];
 }) {
   const [d, setD] = useState<Draft>(() => ({
     ...defaults,
@@ -525,10 +540,12 @@ export function EntryForm({
       )}
       {kind === "personal_deposit" && (
         <>
-          <Select label="Type" value={s("source")} onChange={set("source")}>
-            <option value="income">Income</option>
-            <option value="opening">Opening balance / own savings</option>
-          </Select>
+          {!hide.includes("source") && (
+            <Select label="Type" value={s("source")} onChange={set("source")}>
+              <option value="income">Income</option>
+              <option value="opening">Opening balance / own savings</option>
+            </Select>
+          )}
           {s("source") === "income" && (
             <Select label="Category" value={s("category")} onChange={set("category")}>
               {depositCategories.map((c) => (
@@ -543,13 +560,15 @@ export function EntryForm({
       )}
       {kind === "udhaar" && (
         <>
-          <Select label="What happened" value={s("action")} onChange={set("action")}>
-            {udhaarActions.map((a) => (
-              <option key={a} value={a}>
-                {udhaarLabels[a]}
-              </option>
-            ))}
-          </Select>
+          {!hide.includes("action") && (
+            <Select label="What happened" value={s("action")} onChange={set("action")}>
+              {udhaarActions.map((a) => (
+                <option key={a} value={a}>
+                  {udhaarLabels[a]}
+                </option>
+              ))}
+            </Select>
+          )}
           <Select label="Person" value={s("partyId")} onChange={set("partyId")}>
             <PartyOptions parties={options.parties} />
           </Select>
@@ -830,7 +849,17 @@ export function EntryList({
         </span>
       ),
     },
-    { key: "project", label: "Project", width: 130, value: (e) => e.projectName ?? "" },
+    // Personal money never belongs to a project.
+    ...(book === "personal"
+      ? []
+      : [
+          {
+            key: "project",
+            label: "Project",
+            width: 130,
+            value: (e: GeneralEntry) => e.projectName ?? "",
+          },
+        ]),
     {
       key: "amount",
       label: "Amount",
@@ -886,10 +915,14 @@ export function EntryList({
       {editing && options && (
         <SalesDialog
           title={`Edit ${entryKindLabels[editing.kind].toLowerCase()}`}
+          subtitle="Change what is wrong and save. The old version is kept in the history."
+          icon={<Pencil size={18} />}
+          tone={entryKindTones[editing.kind]}
           close={() => setEditing(undefined)}
           money
         >
           <EntryForm
+            grouped
             kind={editing.kind}
             options={options}
             editId={editing.id}
@@ -917,35 +950,54 @@ export function EntryList({
         </SalesDialog>
       )}
       {voiding && (
-        <SalesDialog title="Cancel this entry" close={() => setVoiding(undefined)}>
-          <p>
-            {voiding.description} · {pkr(voiding.amount)}. A reversing voucher will be posted and
-            the original stays in history.
-          </p>
-          <Text label="Reason" value={reason} onChange={setReason} />
-          {actionError && <p role="alert">{actionError}</p>}
-          <div className="sales-actions">
-            <button
-              className="projects-primary"
-              disabled={!reason.trim() || busy}
-              onClick={async () => {
-                setBusy(true);
-                setActionError("");
-                try {
-                  await api(`entries/${voiding.id}/void`, "POST", { reason });
-                  setVoiding(undefined);
-                  setReason("");
-                  setNotice("Entry cancelled. It stays in the history, crossed out.");
-                  refresh();
-                } catch (e) {
-                  setActionError(friendlyError(e));
-                } finally {
-                  setBusy(false);
-                }
-              }}
-            >
-              Void entry
-            </button>
+        <SalesDialog
+          title="Cancel this entry"
+          subtitle="The money is put back as if it never happened. The entry stays in the history, crossed out."
+          icon={<Ban size={18} />}
+          tone="rose"
+          size="small"
+          close={() => setVoiding(undefined)}
+        >
+          <div className="ae-void">
+            <div className="ae-void-what" style={toneStyle(entryKindTones[voiding.kind])}>
+              <span>{entryKindLabels[voiding.kind]}</span>
+              <b>{pkr(voiding.amount)}</b>
+              <small>
+                {formatDate(voiding.date)} · {voiding.description}
+              </small>
+            </div>
+            <Text label="Why are you cancelling it?" value={reason} onChange={setReason} />
+            {actionError && <p role="alert">{actionError}</p>}
+            <Footer reason={!reason.trim() && "Write a short reason to cancel."}>
+              <button
+                type="button"
+                className="projects-secondary"
+                onClick={() => setVoiding(undefined)}
+              >
+                Keep it
+              </button>
+              <button
+                className="projects-primary"
+                disabled={!reason.trim() || busy}
+                onClick={async () => {
+                  setBusy(true);
+                  setActionError("");
+                  try {
+                    await api(`entries/${voiding.id}/void`, "POST", { reason });
+                    setVoiding(undefined);
+                    setReason("");
+                    setNotice("Entry cancelled. It stays in the history, crossed out.");
+                    refresh();
+                  } catch (e) {
+                    setActionError(friendlyError(e));
+                  } finally {
+                    setBusy(false);
+                  }
+                }}
+              >
+                {busy ? "Cancelling…" : "Cancel entry"}
+              </button>
+            </Footer>
           </div>
         </SalesDialog>
       )}

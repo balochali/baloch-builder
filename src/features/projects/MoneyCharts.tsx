@@ -24,7 +24,7 @@ const nextMonth = (key: string) => {
 };
 
 /** Money in vs money out for each month, as paired bars on one axis. */
-function MonthBars({ entries }: { entries: ChartEntry[] }) {
+export function MonthBars({ entries }: { entries: ChartEntry[] }) {
   const [hover, setHover] = useState<number>();
   const keys = [...new Set(entries.map((e) => e.date.slice(0, 7)))].sort();
   const months: string[] = [];

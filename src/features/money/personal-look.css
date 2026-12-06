@@ -1,0 +1,152 @@
+/*
+ * Personal page (sidebar > Personal): Spending, Money In, Udhaar and Summary.
+ * Builds on the Add Entry form (ae-*), the Partners boxes (pt-*), the Reports
+ * charts (rp-*) and the Buyers & Suppliers charts (bs-*). --tone is the colour
+ * of the current tab or choice.
+ */
+
+/* Form on the left, charts on the right, both the same height */
+.ps-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(300px, 2fr);
+  gap: 20px;
+  align-items: stretch;
+}
+.ps-side {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  min-width: 0;
+}
+.ps-side .rp-chart {
+  flex: 1 1 0;
+}
+.ps-side .rp-hint {
+  margin: 0;
+}
+.ps-form {
+  align-content: start;
+}
+
+/* Choice cards above the form (Money In type, Udhaar action) */
+.ps-choices {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+body .app-main .ps-choices .ae-kind-card {
+  white-space: normal;
+}
+
+/* Small period chips inside a chart panel */
+.ps-chips {
+  display: inline-flex;
+  gap: 4px;
+  margin: 4px 0 6px;
+  padding: 3px;
+  border-radius: 99px;
+  background: var(--muted);
+}
+body .app-main .ps-chips button {
+  min-height: 0;
+  height: auto;
+  padding: 5px 12px;
+  border: 0;
+  border-radius: 99px;
+  background: transparent;
+  box-shadow: none;
+  color: var(--muted-foreground);
+  font-size: 12.5px;
+  font-weight: 700;
+}
+body .app-main .ps-chips button[aria-pressed="true"] {
+  background: var(--card);
+  color: var(--tone, var(--page-tone));
+  box-shadow: 0 1px 4px #091a3018;
+}
+
+/* Status chips in the Udhaar table */
+.ps-chips-cell {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+/* Personal accounts on the Summary tab */
+.ps-accounts {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 12px;
+}
+.ps-account {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+  border: 1px solid color-mix(in srgb, var(--tone) 25%, var(--border));
+  border-left: 4px solid var(--tone);
+  border-radius: 14px;
+  background: linear-gradient(100deg, var(--tone-soft), transparent 75%);
+}
+.ps-account > div {
+  display: grid;
+  flex: 1;
+  gap: 2px;
+  min-width: 0;
+}
+.ps-account b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ps-account small {
+  color: var(--muted-foreground);
+  font-size: 12px;
+}
+.ps-account strong {
+  color: var(--tone);
+  font-size: 17px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.ps-account strong.is-negative {
+  color: var(--c-rose);
+}
+.ps-account-total {
+  border-style: dashed;
+  border-left-style: solid;
+}
+
+/* Buttons in panel heads keep their icon beside the text */
+body .app-main .ps-page .pt-panel-head .projects-primary,
+body .app-main .ps-page .pt-panel-head .projects-secondary {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+}
+
+@media (max-width: 1100px) {
+  .ps-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Month chart colours: the same checked pair as All Entries */
+.ps-page {
+  --chart-in: #0d9488;
+  --chart-out: #e11d48;
+}
+.ps-layout > .rp-chart {
+  display: flex;
+  flex-direction: column;
+}
+.ps-layout > .rp-chart .mf-chart-wrap {
+  display: flex;
+  align-items: center;
+}
+
+/* Accounts beside the month chart: one card per row */
+.ps-accounts-panel .ps-accounts {
+  grid-template-columns: minmax(0, 1fr);
+}

@@ -68,7 +68,7 @@ const yearStart = () => {
   const year = d.getMonth() >= 6 ? d.getFullYear() : d.getFullYear() - 1;
   return `${year}-07-01`;
 };
-const rangePresets: { label: string; get: () => [string, string] }[] = [
+export const rangePresets: { label: string; get: () => [string, string] }[] = [
   { label: "This financial year", get: () => [yearStart(), today()] },
   {
     label: "This month",
@@ -111,7 +111,7 @@ export function Hint({ children, tone = "teal" }: { children: ReactNode; tone?: 
 }
 
 /** A panel with a title, an explanation and one row per account with its share. */
-function StatementCard({
+export function StatementCard({
   title,
   hint,
   icon: Icon,

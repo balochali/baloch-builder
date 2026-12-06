@@ -509,3 +509,31 @@ body .app-main .money-section-head h2:has(.pt-icon)::before {
 .ae-page .ae-form .money-journal .money-warn {
   white-space: nowrap;
 }
+
+/* Cancel-an-entry dialog: what is being cancelled, then the reason */
+.ae-void {
+  display: grid;
+  gap: 12px;
+}
+.ae-void-what {
+  display: grid;
+  gap: 3px;
+  padding: 12px 14px;
+  border: 1px solid color-mix(in srgb, var(--tone) 25%, var(--border));
+  border-left: 4px solid var(--tone);
+  border-radius: 12px;
+  background: linear-gradient(100deg, var(--tone-soft), transparent 70%);
+}
+.ae-void-what span {
+  color: var(--tone);
+  font-size: 12px;
+  font-weight: 750;
+}
+.ae-void-what b {
+  font-size: 18px;
+  font-variant-numeric: tabular-nums;
+}
+.ae-void-what small {
+  color: var(--muted-foreground);
+  font-size: 12.5px;
+}
