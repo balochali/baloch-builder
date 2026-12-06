@@ -19,6 +19,25 @@ import "@/features/projects/sales.css";
 import "@/features/projects/projects.css";
 import "./money.css";
 import { PageHero, type HeroArt } from "@/components/PageHero";
+import { ListChecks, Plus } from "lucide-react";
+import { toneStyle, type Tone } from "@/lib/tone";
+import "@/features/projects/partners-look.css";
+import "@/features/projects/sales-look.css";
+import "./entry-look.css";
+
+/** One colour per entry type, used by the Add Entry cards and the Type column. */
+export const entryKindTones: Record<EntryKind, Tone> = {
+  expense: "rose",
+  bill: "orange",
+  pay_party: "amber",
+  receive: "emerald",
+  transfer: "sky",
+  opening: "violet",
+  journal: "slate",
+  personal_expense: "pink",
+  personal_deposit: "teal",
+  udhaar: "cyan",
+};
 
 export const today = () => new Date().toLocaleDateString("en-CA");
 export const pkr = (n: number) =>
@@ -281,6 +300,28 @@ const defaults: Draft = {
   action: "given",
 };
 
+/** Title and help line for step 2 of the grouped form, by entry type. */
+const stepTitles: Partial<Record<EntryKind, [string, string]>> = {
+  expense: [
+    "What it was for and who got paid",
+    "Pick the type of spending and the cash or bank account it came from.",
+  ],
+  bill: [
+    "What the bill is for and who sent it",
+    "Nothing leaves your bank now. It is added to what you owe them.",
+  ],
+  pay_party: [
+    "Who you paid and from where",
+    "Pick the supplier or thekedar and the account the money left.",
+  ],
+  receive: ["Where the money came from", "Say who paid you and which account the money went into."],
+  transfer: ["Which accounts", "Money leaves the first account and arrives in the second."],
+  opening: [
+    "Whose starting balance",
+    "A cash or bank account, or a person who owes you or whom you owe.",
+  ],
+};
+
 /** One form for every general entry. Posting is balanced and journal-backed on the server. */
 export function EntryForm({
   kind,
@@ -289,6 +330,7 @@ export function EntryForm({
   editId,
   onSaved,
   onCancel,
+  grouped = false,
 }: {
   kind: EntryKind;
   options: EntryOptions;
@@ -296,6 +338,8 @@ export function EntryForm({
   editId?: string;
   onSaved: (message: string) => void;
   onCancel?: () => void;
+  /** Show the boxes in numbered steps with a summary next to the save button. */
+  grouped?: boolean;
 }) {
   const [d, setD] = useState<Draft>(() => ({
     ...defaults,
@@ -357,175 +401,238 @@ export function EntryForm({
       setBusy(false);
     }
   }
-  return (
-    <form className="money-form" onSubmit={submit}>
-      <div className="sales-fields">
-        <Text label="Date" type="date" value={s("date")} onChange={set("date")} />
-        {kind !== "journal" && amount}
-        {kind === "expense" && (
-          <>
-            <Select
-              label="What was it for?"
-              value={s("expenseAccount")}
-              onChange={set("expenseAccount")}
-            >
-              <option value="">Choose what it was for</option>
-              {expenseAccounts.map((a) => (
-                <option key={a.code} value={a.code}>
-                  {a.code} {a.name}
-                </option>
-              ))}
-            </Select>
-            <Select label="Paid from" value={s("paidFrom")} onChange={set("paidFrom")}>
-              <MoneyAccountOptions accounts={options.moneyAccounts} book="company" />
-            </Select>
-            <Select label="Paid to (optional)" value={s("partyId")} onChange={set("partyId")}>
-              <PartyOptions parties={options.parties} />
-            </Select>
-            {projectSelect}
-          </>
-        )}
-        {kind === "bill" && (
-          <>
-            <Select
-              label="What was it for?"
-              value={s("expenseAccount")}
-              onChange={set("expenseAccount")}
-            >
-              <option value="">Choose what it was for</option>
-              {expenseAccounts.map((a) => (
-                <option key={a.code} value={a.code}>
-                  {a.code} {a.name}
-                </option>
-              ))}
-            </Select>
-            <Select label="Supplier or thekedar" value={s("partyId")} onChange={set("partyId")}>
-              <PartyOptions parties={options.parties} types={["supplier", "contractor", "other"]} />
-            </Select>
-            {projectSelect}
-          </>
-        )}
-        {kind === "pay_party" && (
-          <>
-            <Select label="Pay to" value={s("partyId")} onChange={set("partyId")}>
-              <PartyOptions parties={options.parties} />
-            </Select>
-            <Select label="Paid from" value={s("paidFrom")} onChange={set("paidFrom")}>
-              <MoneyAccountOptions accounts={options.moneyAccounts} book="company" />
-            </Select>
-            {projectSelect}
-          </>
-        )}
-        {kind === "receive" && (
-          <>
-            <Select label="What is this money for?" value={s("against")} onChange={set("against")}>
-              <option value="receivable">Amount a party owes us</option>
-              <option value="other_income">Other income</option>
-            </Select>
-            <Select
-              label={s("against") === "receivable" ? "Received from" : "Received from (optional)"}
-              value={s("partyId")}
-              onChange={set("partyId")}
-            >
-              <PartyOptions parties={options.parties} />
-            </Select>
-            <Select label="Deposited to" value={s("depositTo")} onChange={set("depositTo")}>
-              <MoneyAccountOptions accounts={options.moneyAccounts} book="company" />
-            </Select>
-            {projectSelect}
-          </>
-        )}
-        {kind === "transfer" && (
-          <>
-            <Select label="From account" value={s("from")} onChange={set("from")}>
+  const basics = (
+    <>
+      <Text label="Date" type="date" value={s("date")} onChange={set("date")} />
+      {kind !== "journal" && amount}
+    </>
+  );
+  const specific = (
+    <>
+      {kind === "expense" && (
+        <>
+          <Select
+            label="What was it for?"
+            value={s("expenseAccount")}
+            onChange={set("expenseAccount")}
+          >
+            <option value="">Choose what it was for</option>
+            {expenseAccounts.map((a) => (
+              <option key={a.code} value={a.code}>
+                {a.code} {a.name}
+              </option>
+            ))}
+          </Select>
+          <Select label="Paid from" value={s("paidFrom")} onChange={set("paidFrom")}>
+            <MoneyAccountOptions accounts={options.moneyAccounts} book="company" />
+          </Select>
+          <Select label="Paid to (optional)" value={s("partyId")} onChange={set("partyId")}>
+            <PartyOptions parties={options.parties} />
+          </Select>
+          {projectSelect}
+        </>
+      )}
+      {kind === "bill" && (
+        <>
+          <Select
+            label="What was it for?"
+            value={s("expenseAccount")}
+            onChange={set("expenseAccount")}
+          >
+            <option value="">Choose what it was for</option>
+            {expenseAccounts.map((a) => (
+              <option key={a.code} value={a.code}>
+                {a.code} {a.name}
+              </option>
+            ))}
+          </Select>
+          <Select label="Supplier or thekedar" value={s("partyId")} onChange={set("partyId")}>
+            <PartyOptions parties={options.parties} types={["supplier", "contractor", "other"]} />
+          </Select>
+          {projectSelect}
+        </>
+      )}
+      {kind === "pay_party" && (
+        <>
+          <Select label="Pay to" value={s("partyId")} onChange={set("partyId")}>
+            <PartyOptions parties={options.parties} />
+          </Select>
+          <Select label="Paid from" value={s("paidFrom")} onChange={set("paidFrom")}>
+            <MoneyAccountOptions accounts={options.moneyAccounts} book="company" />
+          </Select>
+          {projectSelect}
+        </>
+      )}
+      {kind === "receive" && (
+        <>
+          <Select label="What is this money for?" value={s("against")} onChange={set("against")}>
+            <option value="receivable">Amount a party owes us</option>
+            <option value="other_income">Other income</option>
+          </Select>
+          <Select
+            label={s("against") === "receivable" ? "Received from" : "Received from (optional)"}
+            value={s("partyId")}
+            onChange={set("partyId")}
+          >
+            <PartyOptions parties={options.parties} />
+          </Select>
+          <Select label="Deposited to" value={s("depositTo")} onChange={set("depositTo")}>
+            <MoneyAccountOptions accounts={options.moneyAccounts} book="company" />
+          </Select>
+          {projectSelect}
+        </>
+      )}
+      {kind === "transfer" && (
+        <>
+          <Select label="From account" value={s("from")} onChange={set("from")}>
+            <MoneyAccountOptions accounts={options.moneyAccounts} />
+          </Select>
+          <Select label="To account" value={s("to")} onChange={set("to")}>
+            <MoneyAccountOptions accounts={options.moneyAccounts} />
+          </Select>
+          {projectSelect}
+        </>
+      )}
+      {kind === "opening" && (
+        <>
+          <Select label="Starting balance for" value={s("target")} onChange={set("target")}>
+            <option value="money">Cash or bank account</option>
+            <option value="receivable">A party that owes us</option>
+            <option value="payable">A party we owe</option>
+          </Select>
+          {s("target") === "money" ? (
+            <Select label="Account" value={s("account")} onChange={set("account")}>
               <MoneyAccountOptions accounts={options.moneyAccounts} />
             </Select>
-            <Select label="To account" value={s("to")} onChange={set("to")}>
-              <MoneyAccountOptions accounts={options.moneyAccounts} />
+          ) : (
+            <Select label="Contact" value={s("partyId")} onChange={set("partyId")}>
+              <PartyOptions parties={options.parties} />
             </Select>
-            {projectSelect}
-          </>
-        )}
-        {kind === "opening" && (
-          <>
-            <Select label="Starting balance for" value={s("target")} onChange={set("target")}>
-              <option value="money">Cash or bank account</option>
-              <option value="receivable">A party that owes us</option>
-              <option value="payable">A party we owe</option>
-            </Select>
-            {s("target") === "money" ? (
-              <Select label="Account" value={s("account")} onChange={set("account")}>
-                <MoneyAccountOptions accounts={options.moneyAccounts} />
-              </Select>
-            ) : (
-              <Select label="Contact" value={s("partyId")} onChange={set("partyId")}>
-                <PartyOptions parties={options.parties} />
-              </Select>
-            )}
-          </>
-        )}
-        {kind === "personal_expense" && (
-          <>
+          )}
+        </>
+      )}
+      {kind === "personal_expense" && (
+        <>
+          <Select label="Category" value={s("category")} onChange={set("category")}>
+            {personalCategories.map((c) => (
+              <option key={c}>{c}</option>
+            ))}
+          </Select>
+          <Select label="Paid from" value={s("paidFrom")} onChange={set("paidFrom")}>
+            <MoneyAccountOptions accounts={options.moneyAccounts} />
+          </Select>
+        </>
+      )}
+      {kind === "personal_deposit" && (
+        <>
+          <Select label="Type" value={s("source")} onChange={set("source")}>
+            <option value="income">Income</option>
+            <option value="opening">Opening balance / own savings</option>
+          </Select>
+          {s("source") === "income" && (
             <Select label="Category" value={s("category")} onChange={set("category")}>
-              {personalCategories.map((c) => (
+              {depositCategories.map((c) => (
                 <option key={c}>{c}</option>
               ))}
             </Select>
-            <Select label="Paid from" value={s("paidFrom")} onChange={set("paidFrom")}>
-              <MoneyAccountOptions accounts={options.moneyAccounts} />
-            </Select>
-          </>
-        )}
-        {kind === "personal_deposit" && (
-          <>
-            <Select label="Type" value={s("source")} onChange={set("source")}>
-              <option value="income">Income</option>
-              <option value="opening">Opening balance / own savings</option>
-            </Select>
-            {s("source") === "income" && (
-              <Select label="Category" value={s("category")} onChange={set("category")}>
-                {depositCategories.map((c) => (
-                  <option key={c}>{c}</option>
-                ))}
-              </Select>
-            )}
-            <Select label="Deposited to" value={s("depositTo")} onChange={set("depositTo")}>
-              <MoneyAccountOptions accounts={options.moneyAccounts} book="personal" />
-            </Select>
-          </>
-        )}
-        {kind === "udhaar" && (
-          <>
-            <Select label="What happened" value={s("action")} onChange={set("action")}>
-              {udhaarActions.map((a) => (
-                <option key={a} value={a}>
-                  {udhaarLabels[a]}
-                </option>
-              ))}
-            </Select>
-            <Select label="Person" value={s("partyId")} onChange={set("partyId")}>
-              <PartyOptions parties={options.parties} />
-            </Select>
-            <Select
-              label={["given", "repaid"].includes(s("action")) ? "Paid from" : "Received into"}
-              value={s("account")}
-              onChange={set("account")}
-            >
-              <MoneyAccountOptions accounts={options.moneyAccounts} book="personal" />
-            </Select>
-          </>
-        )}
-        {kind !== "opening" && kind !== "udhaar" && (
-          <Text label="Reference (optional)" value={s("reference")} onChange={set("reference")} />
-        )}
-        <Text
-          label={kind === "journal" ? "Description" : "Note (optional)"}
-          value={s("memo")}
-          onChange={set("memo")}
-        />
-      </div>
+          )}
+          <Select label="Deposited to" value={s("depositTo")} onChange={set("depositTo")}>
+            <MoneyAccountOptions accounts={options.moneyAccounts} book="personal" />
+          </Select>
+        </>
+      )}
+      {kind === "udhaar" && (
+        <>
+          <Select label="What happened" value={s("action")} onChange={set("action")}>
+            {udhaarActions.map((a) => (
+              <option key={a} value={a}>
+                {udhaarLabels[a]}
+              </option>
+            ))}
+          </Select>
+          <Select label="Person" value={s("partyId")} onChange={set("partyId")}>
+            <PartyOptions parties={options.parties} />
+          </Select>
+          <Select
+            label={["given", "repaid"].includes(s("action")) ? "Paid from" : "Received into"}
+            value={s("account")}
+            onChange={set("account")}
+          >
+            <MoneyAccountOptions accounts={options.moneyAccounts} book="personal" />
+          </Select>
+        </>
+      )}
+    </>
+  );
+  const extras = (
+    <>
+      {kind !== "opening" && kind !== "udhaar" && (
+        <Text label="Reference (optional)" value={s("reference")} onChange={set("reference")} />
+      )}
+      <Text
+        label={kind === "journal" ? "Description" : "Note (optional)"}
+        value={s("memo")}
+        onChange={set("memo")}
+      />
+    </>
+  );
+  const total = kind === "journal" ? debit : Number(d.amount) || 0;
+  const step = (n: number, title: string, hint: string, children: ReactNode) => (
+    <fieldset className="ae-group">
+      <legend>
+        <span className="ae-step">{n}</span>
+        <span>
+          <b>{title}</b>
+          <small>{hint}</small>
+        </span>
+      </legend>
+      <div className="sales-fields">{children}</div>
+    </fieldset>
+  );
+  return (
+    <form className={"money-form" + (grouped ? " ae-form" : "")} onSubmit={submit}>
+      {grouped ? (
+        <>
+          {step(
+            1,
+            kind === "journal" ? "When" : "When and how much",
+            kind === "journal"
+              ? "The date of the entry. Amounts go in the lines below."
+              : "The day it happened and the amount in rupees.",
+            basics,
+          )}
+          {kind !== "journal" &&
+            step(2, stepTitles[kind]?.[0] ?? "Details", stepTitles[kind]?.[1] ?? "", specific)}
+          {step(
+            kind === "journal" ? 2 : 3,
+            kind === "journal" ? "Description" : "Extra details",
+            kind === "journal"
+              ? "Say what this entry is for, and add a reference if you have one."
+              : "Optional. A bill or receipt number and a short note help you find it later.",
+            extras,
+          )}
+        </>
+      ) : (
+        <div className="sales-fields">
+          {basics}
+          {specific}
+          {extras}
+        </div>
+      )}
       {kind === "journal" && (
         <div className="money-journal">
+          {grouped && (
+            <p className="ae-journal-help">
+              <span className="ae-step">3</span>
+              <span>
+                <b>Lines</b>
+                <small>
+                  Each line is one account. Put the amount in Debit or Credit. The two totals must
+                  be equal before you can save.
+                </small>
+              </span>
+            </p>
+          )}
           <table>
             <thead>
               <tr>
@@ -621,7 +728,7 @@ export function EntryForm({
                     type="button"
                     onClick={() => setD((v) => ({ ...v, lines: [...lines, blankLine()] }))}
                   >
-                    Add line
+                    <Plus size={14} /> Add line
                   </button>
                 </td>
                 <td className="num">{whole(debit)}</td>
@@ -641,7 +748,16 @@ export function EntryForm({
           {error}
         </p>
       )}
-      <div className="sales-actions">
+      <div className={"sales-actions" + (grouped ? " ae-savebar" : "")}>
+        {grouped && (
+          <p className="ae-save-summary">
+            <span>You are saving</span>
+            <b>
+              {entryKindLabels[kind]} · {pkr(total)}
+            </b>
+            <small>{d.date ? formatDate(String(d.date)) : "No date yet"}</small>
+          </p>
+        )}
         <button className="projects-primary" disabled={busy}>
           {busy
             ? "Saving…"
@@ -690,11 +806,22 @@ export function EntryList({
     (e) => (!kinds || kinds.includes(e.kind)) && (showVoid || e.status === "posted"),
   );
   const columns: GridColumn<GeneralEntry>[] = [
-    { key: "date", label: "Date", value: (e) => e.date },
-    { key: "kind", label: "Type", value: (e) => entryKindLabels[e.kind] },
+    { key: "date", label: "Date", width: 115, value: (e) => e.date },
+    {
+      key: "kind",
+      label: "Type",
+      width: 150,
+      value: (e) => entryKindLabels[e.kind],
+      render: (e) => (
+        <span className="ae-kind" style={toneStyle(entryKindTones[e.kind])}>
+          {entryKindLabels[e.kind]}
+        </span>
+      ),
+    },
     {
       key: "description",
       label: "Details",
+      width: 240,
       value: (e) => e.description,
       render: (e) => (
         <span className={e.status === "void" ? "sales-void" : ""}>
@@ -703,14 +830,22 @@ export function EntryList({
         </span>
       ),
     },
-    { key: "project", label: "Project", value: (e) => e.projectName ?? "" },
-    { key: "amount", label: "Amount", value: (e) => e.amount, numeric: true, total: true },
-    { key: "voucher", label: "Entry no.", value: (e) => e.voucherId },
+    { key: "project", label: "Project", width: 130, value: (e) => e.projectName ?? "" },
+    {
+      key: "amount",
+      label: "Amount",
+      width: 120,
+      value: (e) => e.amount,
+      numeric: true,
+      total: true,
+    },
+    { key: "voucher", label: "Entry no.", width: 100, value: (e) => e.voucherId },
     ...(canWrite
       ? [
           {
             key: "actions",
             label: "Actions",
+            width: 180,
             value: () => "",
             render: (e: GeneralEntry) =>
               e.status === "posted" ? (
@@ -728,13 +863,21 @@ export function EntryList({
   return (
     <section className="money-section">
       <div className="money-section-head">
-        <h2>{title}</h2>
-        <label>
+        <h2>
+          <span className="pt-icon" aria-hidden>
+            <ListChecks size={17} />
+          </span>
+          {title}
+          <span className="ae-count">{rows.length}</span>
+        </h2>
+        <label className="sl-toggle">
           <input
             type="checkbox"
+            role="switch"
             checked={showVoid}
             onChange={(e) => setShowVoid(e.target.checked)}
-          />{" "}
+          />
+          <span aria-hidden />
           Show cancelled
         </label>
       </div>
