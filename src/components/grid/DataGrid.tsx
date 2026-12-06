@@ -10,6 +10,8 @@ export type GridColumn<T> = {
   render?: (row: T) => ReactNode;
   numeric?: boolean;
   total?: boolean;
+  /** Starting width in pixels (people can still drag it wider or narrower). */
+  width?: number;
   editable?: (row: T) => boolean;
   validate?: (value: string) => boolean;
 };
@@ -44,6 +46,7 @@ export function DataGrid<T extends { id: string }>({
   bulk,
   emptyAction,
   onTotal,
+  rowClassName,
 }: {
   name: string;
   columns: GridColumn<T>[];
@@ -52,6 +55,8 @@ export function DataGrid<T extends { id: string }>({
   bulk?: (ids: string[], clear: () => void) => ReactNode;
   emptyAction?: ReactNode;
   onTotal?: (key: string) => void;
+  /** Extra class for a body row, for example to mark where a new entry starts. */
+  rowClassName?: (row: T) => string | undefined;
 }) {
   const [query, setQuery] = useState("");
   const [filters, setFilters] = useState<Record<string, string>>({});
@@ -327,7 +332,10 @@ export function DataGrid<T extends { id: string }>({
               {cols.map((c) => (
                 <th
                   key={c.key}
-                  style={{ width: widths[c.key] ?? 160, minWidth: widths[c.key] ?? 160 }}
+                  style={{
+                    width: widths[c.key] ?? c.width ?? 160,
+                    minWidth: widths[c.key] ?? c.width ?? 160,
+                  }}
                   aria-sort={
                     sort?.key === c.key
                       ? sort.direction === 1
@@ -363,13 +371,13 @@ export function DataGrid<T extends { id: string }>({
                           ...w,
                           [c.key]: Math.max(
                             80,
-                            (w[c.key] ?? 160) + (e.key === "ArrowRight" ? 10 : -10),
+                            (w[c.key] ?? c.width ?? 160) + (e.key === "ArrowRight" ? 10 : -10),
                           ),
                         }));
                     }}
                     onPointerDown={(e) => {
                       const x = e.clientX;
-                      const w = widths[c.key] ?? 160;
+                      const w = widths[c.key] ?? c.width ?? 160;
                       e.currentTarget.setPointerCapture(e.pointerId);
                       const el = e.currentTarget;
                       el.onpointermove = (ev) =>
@@ -392,7 +400,7 @@ export function DataGrid<T extends { id: string }>({
             {visible.slice(start, end).map((row, i) => {
               const r = start + i;
               return (
-                <tr key={row.id}>
+                <tr key={row.id} className={rowClassName?.(row)}>
                   <td>
                     <input
                       type="checkbox"

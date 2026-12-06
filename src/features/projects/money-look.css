@@ -1,0 +1,411 @@
+/*
+ * Money in & out tab (and All Entries), colourful look. Reuses the Partners
+ * boxes (pt-*), the Sales switch, chips and filter bar (sl-*), and adds the
+ * entry cards, the in/out filter and the accountant table touches (mf-*).
+ */
+.mf-page {
+  display: grid;
+  gap: 20px;
+  min-width: 0;
+}
+.app-main .mf-page .pt-head {
+  margin-bottom: 0;
+}
+.mf-head-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.app-main .mf-head-actions a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+  text-decoration: none;
+}
+.mf-panel .pt-panel-head {
+  flex-wrap: wrap;
+}
+
+/* All / Money in / Money out / No cash moved */
+.mf-kinds {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  margin: 16px 0 0;
+}
+.app-main .mf-kinds button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 14px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--card);
+  color: var(--foreground);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition:
+    border-color 0.15s,
+    background 0.15s,
+    box-shadow 0.15s;
+}
+.mf-kinds button svg {
+  color: var(--tone);
+}
+.mf-kinds button b {
+  min-width: 22px;
+  padding: 1px 7px;
+  border-radius: 99px;
+  background: var(--tone-soft);
+  color: var(--tone);
+  font-size: 11.5px;
+}
+.app-main .mf-kinds button:hover {
+  border-color: var(--tone);
+}
+.app-main .mf-kinds button[aria-pressed="true"] {
+  border-color: var(--tone);
+  background: var(--tone);
+  color: #fff;
+  box-shadow: 0 6px 16px color-mix(in srgb, var(--tone) 28%, transparent);
+}
+.mf-kinds button[aria-pressed="true"] svg {
+  color: #fff;
+}
+.mf-kinds button[aria-pressed="true"] b {
+  background: #ffffff33;
+  color: #fff;
+}
+
+/* Filter bar extras */
+.mf-filterbar {
+  margin-bottom: 14px;
+}
+.app-main .mf-filterbar .mf-search {
+  position: relative;
+  flex: 0 1 280px;
+  min-width: 180px;
+}
+.mf-search svg {
+  position: absolute;
+  left: 11px;
+  color: var(--muted-foreground);
+  pointer-events: none;
+}
+.app-main .mf-search input {
+  width: 100%;
+  min-height: 34px;
+  padding: 0 12px 0 32px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--card);
+  color: var(--foreground);
+  font-size: 13px;
+}
+.app-main .mf-search input:focus {
+  outline: none;
+  border-color: var(--tone);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--tone) 18%, transparent);
+}
+.app-main .mf-page .mf-filterbar select {
+  min-width: 200px;
+  min-height: 34px;
+  padding: 0 30px 0 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background-color: var(--card);
+  color: var(--foreground);
+  font-size: 13px;
+  font-weight: 600;
+}
+.app-main a.mf-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 32px;
+  padding: 0 10px;
+  border-radius: 9px;
+  background: var(--card);
+  color: var(--tone);
+  font-size: 12.5px;
+  font-weight: 700;
+  text-decoration: none;
+}
+.app-main a.mf-link:hover {
+  text-decoration: underline;
+}
+.mf-account-note {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 14px;
+  padding: 10px 14px;
+  border: 1px solid color-mix(in srgb, var(--tone) 35%, var(--border));
+  border-radius: 12px;
+  background: var(--tone-soft);
+  font-size: 13px;
+}
+.mf-account-note svg {
+  flex: none;
+  color: var(--tone);
+}
+
+/* Entry cards */
+.mf-entries {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 460px), 1fr));
+  gap: 14px;
+}
+.mf-entry {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  padding: 16px 18px;
+  border: 1px solid var(--border);
+  border-left: 5px solid var(--tone);
+  border-radius: 14px;
+  background: linear-gradient(150deg, var(--tone-soft), transparent 55%), var(--card);
+  transition:
+    box-shadow 0.15s,
+    transform 0.15s;
+}
+.mf-entry:hover {
+  box-shadow: 0 8px 20px color-mix(in srgb, var(--tone) 16%, transparent);
+  transform: translateY(-1px);
+}
+.mf-entry.is-off {
+  opacity: 0.62;
+}
+.mf-entry.is-off h4 {
+  text-decoration: line-through;
+}
+.mf-entry header {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  min-width: 0;
+}
+.mf-entry-title {
+  flex: 1;
+  min-width: 0;
+}
+.app-main .mf-entry h4 {
+  margin: 0;
+  overflow: hidden;
+  font-size: 14.5px;
+  font-weight: 750;
+  line-height: 1.35;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mf-entry-title p {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin: 3px 0 0;
+  color: var(--muted-foreground);
+  font-size: 12px;
+}
+.mf-entry-title p span + span::before {
+  content: "•";
+  margin-right: 12px;
+  opacity: 0.5;
+}
+.mf-no {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.mf-entry-amount {
+  display: grid;
+  justify-items: end;
+  gap: 4px;
+  flex: none;
+}
+.mf-entry-amount strong {
+  color: var(--tone);
+  font-size: 19px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+}
+.mf-flow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: stretch;
+  gap: 10px;
+}
+.mf-side {
+  display: grid;
+  align-content: start;
+  gap: 4px;
+  min-width: 0;
+  padding: 10px 12px;
+  border-radius: 11px;
+  background: color-mix(in srgb, var(--muted) 75%, transparent);
+}
+.mf-side-title {
+  color: var(--muted-foreground);
+  font-size: 11px;
+  font-weight: 750;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.mf-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+  font-size: 13px;
+}
+.mf-line b {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+}
+.mf-none {
+  color: var(--muted-foreground);
+}
+.mf-arrow {
+  display: grid;
+  place-items: center;
+  align-self: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 99px;
+  background: var(--tone-soft);
+  color: var(--tone);
+}
+.mf-warn {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  color: var(--c-rose);
+  font-size: 12.5px;
+  font-weight: 650;
+}
+
+/* Clickable account name, used in cards and the table */
+.app-main button.mf-account {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  max-width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--foreground);
+  font: inherit;
+  font-weight: 650;
+  text-align: left;
+  cursor: pointer;
+}
+.mf-account i {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 3px;
+  background: var(--c-slate);
+}
+.mf-account i.is-cash {
+  background: var(--c-emerald);
+}
+.mf-account small {
+  flex: none;
+  color: var(--muted-foreground);
+  font-size: 11px;
+  font-weight: 600;
+}
+.app-main button.mf-account:hover {
+  color: var(--tone, var(--page-tone));
+  text-decoration: underline;
+}
+.mf-empty {
+  --page-tone: var(--tone);
+  --page-tone-soft: var(--tone-soft);
+  color: var(--muted-foreground);
+}
+.mf-empty svg {
+  color: var(--tone);
+}
+
+/* Accountant table */
+.mf-panel .data-grid {
+  margin: 0;
+}
+.mf-panel .data-grid .grid-scroll {
+  max-height: 640px;
+}
+.mf-cell-no {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.mf-cell-no b {
+  font-variant-numeric: tabular-nums;
+}
+.mf-cell-no em {
+  padding: 0 8px;
+  border-radius: 99px;
+  font-size: 10.5px;
+  font-style: normal;
+  font-weight: 750;
+  line-height: 18px;
+}
+.mf-cell-no em.is-ok {
+  background: var(--c-emerald-soft);
+  color: var(--c-emerald);
+}
+.mf-cell-no em.is-bad {
+  background: var(--c-rose-soft);
+  color: var(--c-rose);
+}
+.mf-cell-no em.is-void {
+  background: var(--muted);
+  color: var(--muted-foreground);
+}
+.mf-cell-cont {
+  padding-left: 10px;
+  color: var(--muted-foreground);
+}
+.data-grid .grid-scroll tbody tr.mf-row-start td {
+  border-top: 2px solid color-mix(in srgb, var(--page-tone) 30%, var(--border));
+}
+.data-grid .grid-scroll tbody tr.mf-row-start:first-child td {
+  border-top: 0;
+}
+.data-grid .grid-scroll tbody tr.mf-row-start td,
+.data-grid .grid-scroll tbody tr.mf-row-cont td {
+  background: var(--background);
+}
+.data-grid .grid-scroll tbody tr.mf-row-void td {
+  color: var(--muted-foreground);
+}
+
+@media (max-width: 900px) {
+  .mf-kinds {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .mf-flow {
+    grid-template-columns: 1fr;
+  }
+  .mf-arrow {
+    transform: rotate(90deg);
+  }
+}
+.data-grid .grid-scroll tbody tr.mf-row-start:hover td,
+.data-grid .grid-scroll tbody tr.mf-row-cont:hover td {
+  background: color-mix(in srgb, var(--grid-tone) 6%, var(--background));
+}
+.mf-line .mf-account {
+  align-items: flex-start;
+}
+.mf-line .mf-account i {
+  margin-top: 6px;
+}

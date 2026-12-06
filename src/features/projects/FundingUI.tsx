@@ -57,11 +57,13 @@ export function Metrics({ values }: { values: [string, ReactNode][] }) {
 export function JournalTable({
   lines,
   emptyAction,
+  actions,
 }: {
   lines: JournalRow[];
   emptyAction?: ReactNode;
+  actions?: ReactNode;
 }) {
-  return <LedgerGrid lines={lines} emptyAction={emptyAction} />;
+  return <LedgerGrid lines={lines} emptyAction={emptyAction} actions={actions} inProject />;
 }
 export async function downloadFundingFile(url: string) {
   const { name, content } = await api<{ name: string; content: string }>(url);
