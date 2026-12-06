@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode, type KeyboardEvent } from "react";
 import { api } from "@/data/api";
+import { Columns3, FileSpreadsheet, Inbox, Printer, Search } from "lucide-react";
 import "./grid.css";
 import { formatDate, isPlainDate } from "@/lib/dates";
 export type GridColumn<T> = {
@@ -236,9 +237,12 @@ export function DataGrid<T extends { id: string }>({
   return (
     <section className="data-grid" aria-label={name}>
       <div className="grid-tools">
-        <label>
-          Search{" "}
+        <label className="grid-search">
+          <Search size={15} aria-hidden />
+          <span className="sr-only">Search</span>
           <input
+            type="search"
+            placeholder="Search…"
             value={query}
             onChange={(e) => {
               setQuery(e.target.value);
@@ -246,29 +250,43 @@ export function DataGrid<T extends { id: string }>({
             }}
           />
         </label>
-        <details>
-          <summary>Columns</summary>
-          {columns.map((c) => (
-            <label key={c.key}>
-              <input
-                type="checkbox"
-                checked={!hidden.includes(c.key)}
-                onChange={() =>
-                  setHidden((h) =>
-                    h.includes(c.key)
-                      ? h.filter((k) => k !== c.key)
-                      : cols.length > 1
-                        ? [...h, c.key]
-                        : h,
-                  )
-                }
-              />
-              {c.label}
-            </label>
-          ))}
+        <span className="grid-count">
+          {visible.length} {visible.length === 1 ? "row" : "rows"}
+          {visible.length !== rows.length && <> of {rows.length}</>}
+        </span>
+        <span className="grid-tools-gap" />
+        <details className="grid-columns">
+          <summary>
+            <Columns3 size={15} aria-hidden /> Columns
+            {hidden.length > 0 && <b>{cols.length}</b>}
+          </summary>
+          <div className="grid-menu">
+            <p>Show these columns</p>
+            {columns.map((c) => (
+              <label key={c.key}>
+                <input
+                  type="checkbox"
+                  checked={!hidden.includes(c.key)}
+                  onChange={() =>
+                    setHidden((h) =>
+                      h.includes(c.key)
+                        ? h.filter((k) => k !== c.key)
+                        : cols.length > 1
+                          ? [...h, c.key]
+                          : h,
+                    )
+                  }
+                />
+                {c.label}
+              </label>
+            ))}
+          </div>
         </details>
-        <button onClick={() => void download()}>Export to Excel (.xlsx)</button>
+        <button title="Export to Excel (.xlsx)" onClick={() => void download()}>
+          <FileSpreadsheet size={15} aria-hidden /> Export to Excel
+        </button>
         <button
+          title="Print this table"
           onClick={() => {
             setPrinting(true);
             setTimeout(() => {
@@ -282,12 +300,12 @@ export function DataGrid<T extends { id: string }>({
             }, 100);
           }}
         >
-          Print
+          <Printer size={15} aria-hidden /> Print
         </button>
       </div>
       {selected.length > 0 && (
         <div className="grid-bulk">
-          {selected.length} selected {bulk?.(selected, () => setSelected([]))}
+          <strong>{selected.length} selected</strong> {bulk?.(selected, () => setSelected([]))}
           <button onClick={() => void download(true)}>Export selected</button>
           <button onClick={() => setSelected([])}>Clear selection</button>
         </div>
@@ -326,6 +344,7 @@ export function DataGrid<T extends { id: string }>({
                     {c.label}
                   </button>
                   <input
+                    placeholder="Filter"
                     aria-label={`Filter ${c.label}`}
                     value={filters[c.key] ?? ""}
                     onChange={(e) => {
@@ -506,10 +525,32 @@ export function DataGrid<T extends { id: string }>({
           </tfoot>
         </table>
       </div>
-      {!visible.length && <div className="grid-empty">No matching records yet. {emptyAction}</div>}
-      <small>
-        {visible.length} rows · Arrow keys move · F2 edits · Shift + arrows selects · Ctrl+C /
-        Ctrl+V · Ctrl+Z undoes
+      {!visible.length && (
+        <div className="grid-empty">
+          <Inbox size={20} aria-hidden />
+          <span>{rows.length ? "Nothing matches your search or filters." : "No records yet."}</span>
+          {emptyAction}
+        </div>
+      )}
+      <small className="grid-hint">
+        <span>
+          {visible.length} {visible.length === 1 ? "row" : "rows"}
+        </span>
+        <span>
+          <kbd>↑↓←→</kbd> move
+        </span>
+        <span>
+          <kbd>F2</kbd> edits
+        </span>
+        <span>
+          <kbd>Shift</kbd> + arrows selects
+        </span>
+        <span>
+          <kbd>Ctrl+C</kbd> / <kbd>Ctrl+V</kbd> copy, paste
+        </span>
+        <span>
+          <kbd>Ctrl+Z</kbd> undoes
+        </span>
       </small>
     </section>
   );

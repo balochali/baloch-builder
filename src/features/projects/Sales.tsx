@@ -1,6 +1,31 @@
 import { createPortal } from "react-dom";
-import { formatPKR, formatSummaryPKR } from "./feasibilityFormat";
+import { formatPKR } from "./feasibilityFormat";
 import { useEffect, useState, type ReactNode } from "react";
+import {
+  AlertTriangle,
+  ArrowRight,
+  BadgeCheck,
+  Building2,
+  CalendarDays,
+  Check,
+  CircleDollarSign,
+  ClipboardList,
+  FileText,
+  HandCoins,
+  KeyRound,
+  Layers,
+  LayoutGrid,
+  ListOrdered,
+  Pencil,
+  Printer,
+  ReceiptText,
+  Ruler,
+  Table2,
+  Undo2,
+  UserPlus,
+  Users,
+  XCircle,
+} from "lucide-react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import {
   agreementStatus,
@@ -17,7 +42,22 @@ import {
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { api } from "@/data/api";
 import { DataGrid, whole, type GridColumn } from "@/components/grid/DataGrid";
+import { toneStyle, type Tone } from "@/lib/tone";
+import { formatDate } from "@/lib/dates";
 import "./sales.css";
+import {
+  CustomerCards,
+  FloorGrid,
+  GeneratePreview,
+  OverdueList,
+  SalesEmpty,
+  SalesShortcuts,
+  SalesSummary,
+  StatusFilter,
+  UnitCards,
+  statusTones,
+  type CustomerRow,
+} from "./SalesCards";
 const today = () => new Date().toLocaleDateString("en-CA");
 export const friendlyError = (error: unknown) => {
   const s = error instanceof Error ? error.message : String(error);
@@ -29,13 +69,17 @@ export function MoneyInput({
   value,
   onChange,
   label,
+  hint,
+  big = false,
 }: {
   value: number;
   onChange: (n: number) => void;
   label: string;
+  hint?: ReactNode;
+  big?: boolean;
 }) {
   return (
-    <label>
+    <label className={big ? "sl-big-money" : undefined}>
       {label}
       <input
         inputMode="numeric"
@@ -45,6 +89,7 @@ export function MoneyInput({
           if (/^\d*$/.test(s) && Number.isSafeInteger(Number(s))) onChange(Number(s));
         }}
       />
+      {hint && <small className="sl-field-hint">{hint}</small>}
     </label>
   );
 }
@@ -53,16 +98,23 @@ function Field({
   value,
   onChange,
   type = "text",
+  placeholder,
 }: {
   label: string;
   value: string;
   onChange: (s: string) => void;
   type?: string;
+  placeholder?: string;
 }) {
   return (
     <label>
       {label}
-      <input type={type} value={value} onChange={(e) => onChange(e.target.value)} />
+      <input
+        type={type}
+        value={value}
+        placeholder={placeholder}
+        onChange={(e) => onChange(e.target.value)}
+      />
     </label>
   );
 }
@@ -113,17 +165,40 @@ export const depositFields = (value: string, field: "deposit" | "refund") =>
     : field === "deposit"
       ? { deposited_to: value }
       : { refund_paid_from: value };
+const pct = (part: number, total: number) =>
+  total > 0 ? Math.max(0, Math.min(100, Math.round((part / total) * 100))) : 0;
+const initials = (name: string) =>
+  name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((w) => w[0]!.toUpperCase())
+    .join("");
+
 export function SalesDialog({
   title,
   close,
   children,
   money = false,
+  icon,
+  subtitle,
+  tone = "indigo",
+  size,
 }: {
   money?: boolean;
   title: string;
   close: () => void;
   children: ReactNode;
+  /** Optional icon shown in a coloured box beside the title. */
+  icon?: ReactNode;
+  /** Optional one-line explanation under the title. */
+  subtitle?: string;
+  tone?: Tone;
+  size?: "small" | "medium";
 }) {
+  const description =
+    subtitle ??
+    (money ? "Amounts are in whole Pakistani rupees. Your saved history stays recorded." : "");
   return (
     <Dialog
       open
@@ -131,16 +206,54 @@ export function SalesDialog({
         if (!o) close();
       }}
     >
-      <DialogContent className="sales-dialog">
-        <DialogTitle>{title}</DialogTitle>
-        <DialogDescription className={money ? undefined : "sr-only"}>
-          {money
-            ? "Amounts are in whole Pakistani rupees. Your saved history stays recorded."
-            : title}
-        </DialogDescription>
+      <DialogContent
+        className={`sales-dialog sl-dialog ${size ? "is-" + size : ""}`}
+        style={toneStyle(tone)}
+      >
+        <header className="sl-dialog-head">
+          {icon && <span className="pt-icon">{icon}</span>}
+          <div>
+            <DialogTitle>{title}</DialogTitle>
+            <DialogDescription className={description ? undefined : "sr-only"}>
+              {description || title}
+            </DialogDescription>
+          </div>
+        </header>
         {children}
       </DialogContent>
     </Dialog>
+  );
+}
+/** A titled group of fields inside a dialog. */
+function Section({
+  n,
+  title,
+  hint,
+  children,
+}: {
+  n?: number;
+  title: string;
+  hint?: string;
+  children: ReactNode;
+}) {
+  return (
+    <section className="sl-section">
+      <h4>
+        {n !== undefined && <b>{n}</b>}
+        {title}
+      </h4>
+      {hint && <p className="sl-section-hint">{hint}</p>}
+      {children}
+    </section>
+  );
+}
+/** Buttons pinned to the bottom of a dialog, with the reason a save is blocked. */
+function Footer({ reason, children }: { reason?: ReactNode; children: ReactNode }) {
+  return (
+    <footer className="sl-dialog-foot">
+      <span className="sl-foot-reason">{reason}</span>
+      <div>{children}</div>
+    </footer>
   );
 }
 export function AddCustomer({
@@ -158,7 +271,14 @@ export function AddCustomer({
     [error, setError] = useState(""),
     [busy, setBusy] = useState(false);
   return (
-    <SalesDialog title="Add customer" close={close}>
+    <SalesDialog
+      title="Add customer"
+      subtitle="A buyer you can sell flats, shops or land to."
+      icon={<UserPlus size={18} />}
+      tone="sky"
+      size="medium"
+      close={close}
+    >
       <form
         onSubmit={async (e) => {
           e.preventDefault();
@@ -184,18 +304,35 @@ export function AddCustomer({
           }
         }}
       >
-        <div className="sales-fields">
-          <Field label="Customer name" value={name} onChange={setName} />
-          <Field label="Phone" value={phone} onChange={setPhone} />
-          <Field label="CNIC (optional)" value={cnic} onChange={setCnic} />
-          <Field label="Address (optional)" value={address} onChange={setAddress} />
-          <Field label="Second contact (optional)" value={second} onChange={setSecond} />
-        </div>
+        <Section title="Who is buying">
+          <div className="sales-fields">
+            <Field label="Customer name" value={name} onChange={setName} placeholder="Full name" />
+            <Field label="Phone" value={phone} onChange={setPhone} placeholder="03xx-xxxxxxx" />
+          </div>
+        </Section>
+        <Section title="More details" hint="Optional. Useful on agreements and receipts.">
+          <div className="sales-fields">
+            <Field
+              label="CNIC (optional)"
+              value={cnic}
+              onChange={setCnic}
+              placeholder="xxxxx-xxxxxxx-x"
+            />
+            <Field label="Second contact (optional)" value={second} onChange={setSecond} />
+            <div className="sl-span">
+              <Field label="Address (optional)" value={address} onChange={setAddress} />
+            </div>
+          </div>
+        </Section>
         {error && <p role="alert">{error}</p>}
-        <button className="projects-primary" disabled={!name.trim() || busy}>
-          Save customer
-        </button>
-        {!name.trim() && <small>Enter the customer's name to save.</small>}
+        <Footer reason={!name.trim() && "Enter the customer's name to save."}>
+          <button type="button" className="projects-secondary" onClick={close}>
+            Cancel
+          </button>
+          <button className="projects-primary" disabled={!name.trim() || busy}>
+            Save customer
+          </button>
+        </Footer>
       </form>
     </SalesDialog>
   );
@@ -209,7 +346,7 @@ export function ScheduleEditor({
 }) {
   const values = rows.map((r, i) => ({ ...r, id: r.id ?? `new-${i}` }));
   return (
-    <>
+    <div className="sl-schedule">
       <DataGrid
         name="Payment plan"
         rows={values}
@@ -250,28 +387,54 @@ export function ScheduleEditor({
           onChange(next);
         }}
       />
-      <button
-        type="button"
-        onClick={() =>
-          onChange([
-            ...rows,
-            {
-              seq: Math.max(0, ...rows.map((r) => r.seq)) + 1,
-              label: `Instalment ${rows.length + 1}`,
-              due_date: today(),
-              amount: 1,
-            },
-          ])
-        }
-      >
-        Add payment row
-      </button>
-      <button type="button" disabled={!rows.length} onClick={() => onChange(rows.slice(0, -1))}>
-        Remove last unpaid row
-      </button>
-    </>
+      <div className="sl-row-actions">
+        <button
+          type="button"
+          className="projects-secondary"
+          onClick={() =>
+            onChange([
+              ...rows,
+              {
+                seq: Math.max(0, ...rows.map((r) => r.seq)) + 1,
+                label: `Instalment ${rows.length + 1}`,
+                due_date: today(),
+                amount: 1,
+              },
+            ])
+          }
+        >
+          Add payment row
+        </button>
+        <button
+          type="button"
+          className="projects-secondary"
+          disabled={!rows.length}
+          onClick={() => onChange(rows.slice(0, -1))}
+        >
+          Remove last unpaid row
+        </button>
+        <span className="sl-muted">Double-click a cell, or press F2, to change it.</span>
+      </div>
+    </div>
   );
 }
+const planInfo = {
+  full: {
+    title: "Full payment",
+    hint: "The whole price in one go",
+    icon: <CircleDollarSign size={20} />,
+  },
+  installments: {
+    title: "Instalments",
+    hint: "Down payment, then equal parts on set dates",
+    icon: <CalendarDays size={20} />,
+  },
+  custom: {
+    title: "Custom plan",
+    hint: "Type each payment and date yourself",
+    icon: <ListOrdered size={20} />,
+  },
+} as const;
 export function SellUnit({
   unit,
   customers,
@@ -379,139 +542,217 @@ export function SellUnit({
       setBusy(false);
     }
   }
+  const discount = Math.max(0, unit.list_price - price);
+  const buyer = people.find((c) => c.id === customer);
   return (
     <SalesDialog
       money
       title={`${existing ? "Edit payment plan" : "Sell this unit"} · ${unit.unit_no}`}
+      icon={existing ? <ClipboardList size={18} /> : <KeyRound size={18} />}
+      tone="teal"
       close={close}
     >
-      <ol className="sales-steps">
+      <ol className="sales-steps sl-steps">
         {["Customer", "Price", "Payment plan", "Review"].map((s, i) => (
-          <li key={s} aria-current={step === i + 1 ? "step" : undefined}>
-            {i + 1}. {s}
+          <li
+            key={s}
+            aria-current={step === i + 1 ? "step" : undefined}
+            className={step > i + 1 ? "is-done" : ""}
+          >
+            <b>{step > i + 1 ? <Check size={13} /> : i + 1}</b>
+            <span>{s}</span>
           </li>
         ))}
       </ol>
       {step === 1 && (
-        <>
-          <label>
-            Customer
-            <select
-              disabled={!!existing}
-              value={customer}
-              onChange={(e) => setCustomer(e.target.value)}
-            >
-              <option value="">Choose customer</option>
-              {people.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name}
-                </option>
-              ))}
-            </select>
-          </label>
-          <button onClick={() => setQuick(true)}>+ Add new customer</button>
-          <Field label="Second buyer (optional)" value={second} onChange={setSecond} />
-        </>
+        <Section title="Who is buying?" hint="Pick a saved customer or add a new one.">
+          <div className="sl-customer-pick">
+            <label>
+              Customer
+              <select
+                disabled={!!existing}
+                value={customer}
+                onChange={(e) => setCustomer(e.target.value)}
+              >
+                <option value="">Choose customer</option>
+                {people.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            {!existing && (
+              <button type="button" className="projects-secondary" onClick={() => setQuick(true)}>
+                <UserPlus size={15} /> Add new customer
+              </button>
+            )}
+          </div>
+          <Field
+            label="Second buyer (optional)"
+            value={second}
+            onChange={setSecond}
+            placeholder="If two people buy together"
+          />
+        </Section>
       )}
       {step === 2 && (
-        <>
-          <MoneyInput
-            label="Agreed price"
-            value={price}
-            onChange={(n) => {
-              setPrice(n);
-              if (plan === "full")
-                setRows([{ seq: 1, label: "Full payment", due_date: date, amount: n }]);
-            }}
-          />
-          <p>Discount from list price: {whole(Math.max(0, unit.list_price - price))}</p>
-          <Field label="Agreement date" type="date" value={date} onChange={setDate} />
-          <Field label="Reference (optional)" value={reference} onChange={setReference} />
-        </>
+        <Section title="Agree the price">
+          <div className="sl-price-row">
+            <MoneyInput
+              big
+              label="Agreed price"
+              value={price}
+              onChange={(n) => {
+                setPrice(n);
+                if (plan === "full")
+                  setRows([{ seq: 1, label: "Full payment", due_date: date, amount: n }]);
+              }}
+            />
+            <dl className="sl-compare">
+              <div>
+                <dt>List price</dt>
+                <dd>{whole(unit.list_price)}</dd>
+              </div>
+              <div className={discount ? "is-off" : ""}>
+                <dt>Discount from list price</dt>
+                <dd>{discount ? whole(discount) : "None"}</dd>
+              </div>
+            </dl>
+          </div>
+          <div className="sales-fields">
+            <Field label="Agreement date" type="date" value={date} onChange={setDate} />
+            <Field
+              label="Reference (optional)"
+              value={reference}
+              onChange={setReference}
+              placeholder="File or booking number"
+            />
+          </div>
+        </Section>
       )}
       {step === 3 && (
         <>
-          <div className="sales-plan-cards">
-            {(["full", "installments", "custom"] as const).map((p) => (
-              <label key={p}>
-                <input
-                  type="radio"
-                  checked={plan === p}
-                  onChange={() => {
-                    setPlan(p);
-                    if (p === "full")
-                      setRows([{ seq: 1, label: "Full payment", due_date: date, amount: price }]);
-                  }}
-                />
-                {p === "full"
-                  ? "Full payment"
-                  : p === "installments"
-                    ? "Instalments"
-                    : "Custom plan"}
-              </label>
-            ))}
-          </div>
+          <Section title="How will they pay?">
+            <div className="sales-plan-cards sl-plan-cards">
+              {(["full", "installments", "custom"] as const).map((p) => (
+                <label key={p} className={plan === p ? "is-on" : ""}>
+                  <input
+                    type="radio"
+                    checked={plan === p}
+                    onChange={() => {
+                      setPlan(p);
+                      if (p === "full")
+                        setRows([{ seq: 1, label: "Full payment", due_date: date, amount: price }]);
+                    }}
+                  />
+                  <span className="pt-icon">{planInfo[p].icon}</span>
+                  <span>
+                    <b>{planInfo[p].title}</b>
+                    <small>{planInfo[p].hint}</small>
+                  </span>
+                </label>
+              ))}
+            </div>
+          </Section>
           {plan === "installments" && (
-            <>
-              <p>
-                Split the price into smaller payments on agreed dates.{" "}
-                <span title="An instalment is one scheduled part of the sale price.">ⓘ</span>
-              </p>
-              <div className="sales-fields">
-                <MoneyInput
-                  label={percent ? "Down payment percent" : "Down payment amount"}
-                  value={down}
-                  onChange={setDown}
-                />
-                <label>
-                  <input
-                    type="checkbox"
-                    checked={percent}
-                    onChange={(e) => setPercent(e.target.checked)}
+            <Section
+              title="Instalment settings"
+              hint="Split the price into smaller payments on agreed dates. Press Preview schedule to fill the table."
+            >
+              <div className="sales-fields sl-fields-3">
+                <div className="sl-with-toggle">
+                  <MoneyInput
+                    label={percent ? "Down payment percent" : "Down payment amount"}
+                    value={down}
+                    onChange={setDown}
                   />
-                  Use percent
-                </label>
+                  <label className="sl-check">
+                    <input
+                      type="checkbox"
+                      checked={percent}
+                      onChange={(e) => setPercent(e.target.checked)}
+                    />
+                    Use percent
+                  </label>
+                </div>
                 <MoneyInput label="Number of instalments" value={count} onChange={setCount} />
-                <MoneyInput
-                  label={days ? "Days between payments" : "Months between payments"}
-                  value={interval}
-                  onChange={setInterval}
-                />
-                <label>
-                  <input
-                    type="checkbox"
-                    checked={days}
-                    onChange={(e) => setDays(e.target.checked)}
+                <div className="sl-with-toggle">
+                  <MoneyInput
+                    label={days ? "Days between payments" : "Months between payments"}
+                    value={interval}
+                    onChange={setInterval}
                   />
-                  Use days
-                </label>
+                  <label className="sl-check">
+                    <input
+                      type="checkbox"
+                      checked={days}
+                      onChange={(e) => setDays(e.target.checked)}
+                    />
+                    Use days
+                  </label>
+                </div>
                 <Field label="First due date" type="date" value={first} onChange={setFirst} />
                 <MoneyInput
                   label="On possession (optional)"
                   value={possession}
                   onChange={setPossession}
                 />
+                <div className="sl-align-end">
+                  <button type="button" className="projects-primary" onClick={generate}>
+                    Preview schedule
+                  </button>
+                </div>
               </div>
-              <button onClick={generate}>Preview schedule</button>
-            </>
+            </Section>
           )}
-          <ScheduleEditor rows={rows} onChange={setRows} />
-          <p role="status" className={difference ? "sales-overdue" : ""}>
-            Total must equal price (difference: {whole(difference)})
-          </p>
+          <Section title="Payment schedule">
+            <ScheduleEditor rows={rows} onChange={setRows} />
+            <p role="status" className={`sl-balance ${difference ? "is-bad" : "is-good"}`}>
+              {difference ? <AlertTriangle size={15} /> : <BadgeCheck size={15} />}
+              Total must equal price (difference: {whole(difference)})
+            </p>
+          </Section>
         </>
       )}
       {step === 4 && (
-        <>
-          <p>
-            <strong>{people.find((c) => c.id === customer)?.name}</strong> · {unit.unit_no}
-          </p>
-          <p>
-            Price: PKR {whole(price)} · {rows.length} planned payments
-          </p>
+        <Section title="Check and confirm">
+          <dl className="sl-review">
+            <div>
+              <dt>Customer</dt>
+              <dd>
+                <strong>{buyer?.name}</strong>
+                {second && <small> with {second}</small>}
+              </dd>
+            </div>
+            <div>
+              <dt>Unit</dt>
+              <dd>{unit.unit_no}</dd>
+            </div>
+            <div>
+              <dt>Price</dt>
+              <dd>PKR {whole(price)}</dd>
+            </div>
+            <div>
+              <dt>Plan</dt>
+              <dd>
+                {planInfo[plan].title} · {rows.length} planned payments
+              </dd>
+            </div>
+            <div>
+              <dt>Agreement date</dt>
+              <dd>{date}</dd>
+            </div>
+            {reference && (
+              <div>
+                <dt>Reference</dt>
+                <dd>{reference}</dd>
+              </div>
+            )}
+          </dl>
           <Field label="Notes (optional)" value={notes} onChange={setNotes} />
           {!existing && (
-            <label>
+            <label className="sl-check sl-check-card">
               <input
                 type="checkbox"
                 checked={initial}
@@ -520,11 +761,15 @@ export function SellUnit({
               Record the first payment now ({whole(rows[0]?.amount ?? 0)} into Bank)
             </label>
           )}
-        </>
+        </Section>
       )}
       {error && <p role="alert">{error}</p>}
-      <footer className="sales-actions">
-        {step > 1 && <button onClick={() => setStep(step - 1)}>Back</button>}
+      <Footer reason={reason}>
+        {step > 1 && (
+          <button className="projects-secondary" onClick={() => setStep(step - 1)}>
+            Back
+          </button>
+        )}
         <button
           className="projects-primary"
           disabled={!!reason || busy}
@@ -532,8 +777,7 @@ export function SellUnit({
         >
           {busy ? "Saving…" : step < 4 ? "Continue" : "Confirm sale"}
         </button>
-        {reason && <small>{reason}</small>}
-      </footer>
+      </Footer>
       {quick && (
         <AddCustomer
           close={() => setQuick(false)}
@@ -561,9 +805,8 @@ export function ReceivePayment({
 }) {
   const state = agreementStatus(agreement);
   const remaining = state.remaining + (payment?.amount ?? 0);
-  const [amount, setAmount] = useState(
-      payment?.amount ?? state.schedule.find((s) => s.remaining > 0)?.remaining ?? remaining,
-    ),
+  const next = state.schedule.find((s) => s.remaining > 0);
+  const [amount, setAmount] = useState(payment?.amount ?? next?.remaining ?? remaining),
     [date, setDate] = useState(payment?.received_on ?? today()),
     [method, setMethod] = useState(() => {
       try {
@@ -587,67 +830,114 @@ export function ReceivePayment({
       : amount > remaining
         ? `You cannot receive more than the PKR ${whole(remaining)} still owed.`
         : "";
+  const total = agreement.total_price || 1;
   return (
-    <SalesDialog money title={payment ? "Edit payment" : "Receive payment"} close={close}>
-      <p>
-        {agreement.customer_name} · Still to receive: {whole(remaining)}
-      </p>
-      <MoneyInput label="Amount received" value={amount} onChange={setAmount} />
-      <p role="status">Remaining after this payment: {whole(remaining - amount)}</p>
-      <div className="sales-fields">
-        <Field label="Date" type="date" value={date} onChange={setDate} />
-        <label>
-          Payment method
-          <select value={method} onChange={(e) => setMethod(e.target.value)}>
-            {["cash", "bank_transfer", "cheque", "online", "other"].map((m) => (
-              <option key={m} value={m}>
-                {m.replace("_", " ")}
-              </option>
-            ))}
-          </select>
-        </label>
-        <DepositSelect label="Deposited to" value={bank} onChange={setBank} />
-        <Field label="Reference" value={reference} onChange={setReference} />
-        <Field label="Notes" value={notes} onChange={setNotes} />
+    <SalesDialog
+      money
+      title={payment ? "Edit payment" : "Receive payment"}
+      icon={<HandCoins size={18} />}
+      tone="emerald"
+      size="medium"
+      close={close}
+    >
+      <div className="sl-payer">
+        <span className="pt-avatar">{initials(agreement.customer_name) || "?"}</span>
+        <div>
+          <strong>{agreement.customer_name}</strong>
+          <p>
+            Still to receive: <b>{whole(remaining)}</b> · Paid {whole(agreement.received)} of{" "}
+            {whole(agreement.total_price)}
+          </p>
+          <span className="pt-meter" aria-hidden>
+            <span style={{ width: `${pct(agreement.received, total)}%` }} />
+          </span>
+        </div>
       </div>
+      <Section title="How much came in?">
+        <MoneyInput big label="Amount received" value={amount} onChange={setAmount} />
+        <div className="sl-quick">
+          {next && next.remaining !== remaining && (
+            <button type="button" onClick={() => setAmount(next.remaining)}>
+              {next.label}: {whole(next.remaining)}
+            </button>
+          )}
+          {remaining > 0 && (
+            <button type="button" onClick={() => setAmount(remaining)}>
+              Everything left: {whole(remaining)}
+            </button>
+          )}
+        </div>
+        <p role="status" className="sl-after">
+          Remaining after this payment: <b>{whole(remaining - amount)}</b>
+        </p>
+      </Section>
+      <Section title="Payment details">
+        <div className="sales-fields">
+          <Field label="Date" type="date" value={date} onChange={setDate} />
+          <label>
+            Payment method
+            <select value={method} onChange={(e) => setMethod(e.target.value)}>
+              {["cash", "bank_transfer", "cheque", "online", "other"].map((m) => (
+                <option key={m} value={m}>
+                  {m.replace("_", " ")}
+                </option>
+              ))}
+            </select>
+          </label>
+          <DepositSelect label="Deposited to" value={bank} onChange={setBank} />
+          <Field
+            label="Reference"
+            value={reference}
+            onChange={setReference}
+            placeholder="Cheque or transfer number"
+          />
+          <div className="sl-span">
+            <Field label="Notes" value={notes} onChange={setNotes} />
+          </div>
+        </div>
+      </Section>
       {error && <p role="alert">{error}</p>}
-      <button
-        className="projects-primary"
-        disabled={!!reason || busy}
-        onClick={async () => {
-          setBusy(true);
-          try {
-            const r = await api<{ id: string }>(
-              endpoint + "/payments" + (payment ? "/" + payment.id : ""),
-              payment ? "PUT" : "POST",
-              {
-                agreement_id: agreement.id,
-                received_on: date,
-                amount,
-                method,
-                ...depositFields(bank, "deposit"),
-                reference,
-                notes,
-                expectedVoucherId: payment?.voucher_id,
-              },
-            );
+      <Footer reason={reason && <p>{reason}</p>}>
+        <button type="button" className="projects-secondary" onClick={close}>
+          Cancel
+        </button>
+        <button
+          className="projects-primary"
+          disabled={!!reason || busy}
+          onClick={async () => {
+            setBusy(true);
             try {
-              localStorage.setItem("sales:last-method", method);
-            } catch {
-              /* optional */
+              const r = await api<{ id: string }>(
+                endpoint + "/payments" + (payment ? "/" + payment.id : ""),
+                payment ? "PUT" : "POST",
+                {
+                  agreement_id: agreement.id,
+                  received_on: date,
+                  amount,
+                  method,
+                  ...depositFields(bank, "deposit"),
+                  reference,
+                  notes,
+                  expectedVoucherId: payment?.voucher_id,
+                },
+              );
+              try {
+                localStorage.setItem("sales:last-method", method);
+              } catch {
+                /* optional */
+              }
+              done(r.id, amount);
+              close();
+            } catch (e) {
+              setError(friendlyError(e));
+            } finally {
+              setBusy(false);
             }
-            done(r.id, amount);
-            close();
-          } catch (e) {
-            setError(friendlyError(e));
-          } finally {
-            setBusy(false);
-          }
-        }}
-      >
-        Save payment
-      </button>
-      {reason && <p>{reason}</p>}
+          }}
+        >
+          Save payment
+        </button>
+      </Footer>
     </SalesDialog>
   );
 }
@@ -694,13 +984,24 @@ export function Receipt({
     </article>
   ) : null;
   return (
-    <SalesDialog title="Payment receipt" close={close}>
+    <SalesDialog
+      title="Payment receipt"
+      subtitle="Print it and give it to the customer."
+      icon={<ReceiptText size={18} />}
+      tone="emerald"
+      size="medium"
+      close={close}
+    >
       {error && <p role="alert">{error}</p>}
       {data ? (
         <>
           {receipt}
           {createPortal(<div className="sales-print-root">{receipt}</div>, document.body)}
-          <button onClick={() => window.print()}>Print receipt</button>
+          <Footer>
+            <button className="projects-primary" onClick={() => window.print()}>
+              <Printer size={15} /> Print receipt
+            </button>
+          </Footer>
         </>
       ) : (
         <p>Loading receipt…</p>
@@ -734,69 +1035,145 @@ function UnitEditor({
     }),
     [error, setError] = useState(""),
     [busy, setBusy] = useState(false);
+  const rate = d.size_sqft > 0 && d.list_price > 0 ? Math.round(d.list_price / d.size_sqft) : 0;
   return (
-    <SalesDialog money title={unit ? "Edit unit" : "Add unit"} close={close}>
-      <div className="sales-fields">
-        <Field label="Unit number" value={d.unit_no} onChange={(v) => setD({ ...d, unit_no: v })} />
-        <label>
-          Type
-          <select value={d.category} onChange={(e) => setD({ ...d, category: e.target.value })}>
-            {["Flat", "Shop", "Office", "Other"].map((c) => (
-              <option key={c}>{c}</option>
-            ))}
-          </select>
-        </label>
-        <Field
-          label="Floor"
-          value={d.floor_label}
-          onChange={(v) => setD({ ...d, floor_label: v })}
-        />
-        <MoneyInput
-          label="Size (sq ft)"
-          value={d.size_sqft}
-          onChange={(v) => setD({ ...d, size_sqft: v })}
-        />
-        <MoneyInput
-          label="List price"
-          value={d.list_price}
-          onChange={(v) => setD({ ...d, list_price: v })}
-        />
-        <MoneyInput
-          label="Bedrooms"
-          value={d.bedrooms}
-          onChange={(v) => setD({ ...d, bedrooms: v })}
-        />
-        <MoneyInput
-          label="Bathrooms"
-          value={d.bathrooms}
-          onChange={(v) => setD({ ...d, bathrooms: v })}
-        />
-        <Field label="Facing" value={d.facing} onChange={(v) => setD({ ...d, facing: v })} />
-        <Field label="Notes" value={d.notes} onChange={(v) => setD({ ...d, notes: v })} />
-      </div>
+    <SalesDialog
+      money
+      title={unit ? `Edit unit · ${unit.unit_no}` : "Add unit"}
+      icon={unit ? <Pencil size={18} /> : <Building2 size={18} />}
+      tone="orange"
+      size="medium"
+      close={close}
+    >
+      <Section n={1} title="What is it?">
+        <div className="sales-fields">
+          <Field
+            label="Unit number"
+            value={d.unit_no}
+            onChange={(v) => setD({ ...d, unit_no: v })}
+            placeholder="e.g. A-101"
+          />
+          <Field
+            label="Floor"
+            value={d.floor_label}
+            onChange={(v) => setD({ ...d, floor_label: v })}
+            placeholder="e.g. Ground, 1st"
+          />
+        </div>
+        <div className="sl-type-pick" role="group" aria-label="Type">
+          {["Flat", "Shop", "Office", "Other"].map((c) => (
+            <button
+              key={c}
+              type="button"
+              aria-pressed={d.category === c}
+              onClick={() => setD({ ...d, category: c })}
+            >
+              {c}
+            </button>
+          ))}
+        </div>
+      </Section>
+      <Section n={2} title="Size and price">
+        <div className="sales-fields">
+          <MoneyInput
+            label="Size (sq ft)"
+            value={d.size_sqft}
+            onChange={(v) => setD({ ...d, size_sqft: v })}
+          />
+          <MoneyInput
+            label="List price"
+            value={d.list_price}
+            onChange={(v) => setD({ ...d, list_price: v })}
+            hint={rate ? `That is ${whole(rate)} per sq ft` : "Price asked before any discount"}
+          />
+        </div>
+      </Section>
+      <Section n={3} title="Rooms and notes" hint="Optional details shown on the unit card.">
+        <div className="sales-fields sl-fields-3">
+          <MoneyInput
+            label="Bedrooms"
+            value={d.bedrooms}
+            onChange={(v) => setD({ ...d, bedrooms: v })}
+          />
+          <MoneyInput
+            label="Bathrooms"
+            value={d.bathrooms}
+            onChange={(v) => setD({ ...d, bathrooms: v })}
+          />
+          <Field
+            label="Facing"
+            value={d.facing}
+            onChange={(v) => setD({ ...d, facing: v })}
+            placeholder="e.g. Park, Main road"
+          />
+          <div className="sl-span">
+            <Field label="Notes" value={d.notes} onChange={(v) => setD({ ...d, notes: v })} />
+          </div>
+        </div>
+      </Section>
       {error && <p role="alert">{error}</p>}
-      <button
-        className="projects-primary"
-        disabled={!d.unit_no.trim() || busy}
-        onClick={async () => {
-          setBusy(true);
-          try {
-            await api(endpoint + "/units" + (unit ? "/" + unit.id : ""), unit ? "PUT" : "POST", d);
-            done();
-            close();
-          } catch (e) {
-            setError(friendlyError(e));
-          } finally {
-            setBusy(false);
-          }
-        }}
-      >
-        Save unit
-      </button>
-      {!d.unit_no.trim() && <small>Enter a unit number to save.</small>}
+      <Footer reason={!d.unit_no.trim() && "Enter a unit number to save."}>
+        <button type="button" className="projects-secondary" onClick={close}>
+          Cancel
+        </button>
+        <button
+          className="projects-primary"
+          disabled={!d.unit_no.trim() || busy}
+          onClick={async () => {
+            setBusy(true);
+            try {
+              await api(
+                endpoint + "/units" + (unit ? "/" + unit.id : ""),
+                unit ? "PUT" : "POST",
+                d,
+              );
+              done();
+              close();
+            } catch (e) {
+              setError(friendlyError(e));
+            } finally {
+              setBusy(false);
+            }
+          }}
+        >
+          Save unit
+        </button>
+      </Footer>
     </SalesDialog>
   );
 }
+function ViewTabs<T extends string>({
+  value,
+  onChange,
+  options,
+  label,
+}: {
+  value: T;
+  onChange: (v: T) => void;
+  options: { value: T; label: string; icon: ReactNode }[];
+  label: string;
+}) {
+  return (
+    <div className="sl-switch" role="group" aria-label={label}>
+      {options.map((o) => (
+        <button
+          key={o.value}
+          type="button"
+          aria-pressed={value === o.value}
+          onClick={() => onChange(o.value)}
+        >
+          {o.icon} {o.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+const scheduleLabels: Record<string, string> = {
+  paid: "Paid",
+  partial: "Partly paid",
+  pending: "Pending",
+  overdue: "Overdue",
+};
 export function Sales({ id, manage }: { id: string; manage: boolean }) {
   const endpoint = `projects/${id}/sales`;
   const navigate = useNavigate();
@@ -804,7 +1181,8 @@ export function Sales({ id, manage }: { id: string; manage: boolean }) {
   const [sheet, setSheet] = useState<SalesSheet>(),
     [error, setError] = useState(""),
     [revision, setRevision] = useState(0),
-    [view, setView] = useState("table"),
+    [view, setView] = useState<"cards" | "floor" | "table">("cards"),
+    [customerView, setCustomerView] = useState<"cards" | "table">("cards"),
     [filter, setFilter] = useState(""),
     [category, setCategory] = useState(""),
     [floor, setFloor] = useState(""),
@@ -860,28 +1238,27 @@ export function Sales({ id, manage }: { id: string; manage: boolean }) {
   const agreement = sheet?.agreements.find((a) => a.unit_id === unit?.id && a.status === "active");
   const open = (uid: string) => setParams({ ...Object.fromEntries(params), unit: uid });
   if (!sheet) return <p role={error ? "alert" : "status"}>{error || "Loading sales…"}</p>;
-  const rows = sheet.units
-    .map((u) => {
-      const a = sheet.agreements.find((a) => a.unit_id === u.id && a.status === "active");
-      const status = a ? agreementStatus(a) : undefined;
-      return {
-        ...u,
-        agreement: a,
-        state: status,
-        status: status?.unitStatus ?? "Available",
-        customer: a?.customer_name ?? "",
-        total: a?.total_price ?? 0,
-        received: a?.received ?? 0,
-        remaining: status?.remaining ?? 0,
-      };
-    })
-    .filter(
-      (u) =>
-        (showVoided || u.is_active) &&
-        (!filter || u.status === filter) &&
-        (!category || u.category === category) &&
-        (!floor || u.floor_label === floor),
-    );
+  const allRows = sheet.units.map((u) => {
+    const a = sheet.agreements.find((a) => a.unit_id === u.id && a.status === "active");
+    const status = a ? agreementStatus(a) : undefined;
+    return {
+      ...u,
+      agreement: a,
+      state: status,
+      status: status?.unitStatus ?? "Available",
+      customer: a?.customer_name ?? "",
+      total: a?.total_price ?? 0,
+      received: a?.received ?? 0,
+      remaining: status?.remaining ?? 0,
+    };
+  });
+  const rows = allRows.filter(
+    (u) =>
+      (showVoided || u.is_active) &&
+      (!filter || u.status === filter) &&
+      (!category || u.category === category) &&
+      (!floor || u.floor_label === floor),
+  );
   const columns: GridColumn<(typeof rows)[number]>[] = [
     {
       key: "unit_no",
@@ -897,7 +1274,11 @@ export function Sales({ id, manage }: { id: string; manage: boolean }) {
       label: "Status",
       value: (u) => u.status,
       render: (u) => (
-        <span className={`sales-status status-${u.status.toLowerCase().replace(/ /g, "-")}`}>
+        <span
+          className="sl-chip"
+          style={toneStyle(statusTones[u.is_active ? u.status : "Inactive"] ?? "slate")}
+        >
+          <i />
           {u.is_active ? u.status : "Inactive"}
         </span>
       ),
@@ -921,18 +1302,26 @@ export function Sales({ id, manage }: { id: string; manage: boolean }) {
       label: "Paid %",
       value: (u) => Math.round(u.state?.percentPaid ?? 0),
       render: (u) => (
-        <progress
-          max={100}
-          value={u.state?.percentPaid ?? 0}
-          aria-label={`${u.unit_no} percent paid`}
-        />
+        <span className="sl-cell-meter">
+          <progress
+            className="pt-progress"
+            max={100}
+            value={u.state?.percentPaid ?? 0}
+            aria-label={`${u.unit_no} percent paid`}
+          />
+          <small>{Math.round(u.state?.percentPaid ?? 0)}%</small>
+        </span>
       ),
     },
     {
       key: "open",
       label: "Details",
       value: () => "",
-      render: (u) => <button onClick={() => open(u.id)}>Open</button>,
+      render: (u) => (
+        <button className="sl-open" onClick={() => open(u.id)}>
+          Open <ArrowRight size={13} />
+        </button>
+      ),
     },
   ];
   const overdue = sheet.agreements
@@ -942,344 +1331,453 @@ export function Sales({ id, manage }: { id: string; manage: boolean }) {
         .schedule.filter((s) => s.status === "overdue")
         .map((s) => ({ ...s, agreement: a })),
     );
+  const customerRows: CustomerRow[] = sheet.customers.map((c) => {
+    const aa = sheet.agreements.filter(
+      (a) => a.customer_party_id === c.id && a.status === "active",
+    );
+    return {
+      ...c,
+      units: aa.map((a) => sheet.units.find((u) => u.id === a.unit_id)?.unit_no).join(", "),
+      total: aa.reduce((s, a) => s + a.total_price, 0),
+      received: aa.reduce((s, a) => s + a.received, 0),
+      first: aa[0]?.unit_id,
+    };
+  });
+  const floors = [...new Set(sheet.units.map((u) => u.floor_label))];
+  const numbers = saleUnitNumbers(sheet.building, prefix, start);
+  const existingNumbers = new Map(
+    sheet.units
+      .filter((u) => u.source_unit_type_id)
+      .map((u) => [
+        `${u.source_unit_type_id}:${(u as { source_serial?: number }).source_serial}`,
+        u.unit_no,
+      ]),
+  );
+  const newCount = numbers.filter(
+    (n) => !existingNumbers.has(`${n.type.id}:${n.sourceSerial}`),
+  ).length;
+  const detail = agreement ? agreementStatus(agreement) : undefined;
+  const unitStatus = detail ? detail.unitStatus : "Available";
   return (
-    <div className="sales-page">
-      <header className="project-section-heading">
+    <div className="sales-page sl-page">
+      <header className="pt-head">
         <div>
           <h2>Sales</h2>
-          <p>Units, customers and money received.</p>
+          <p>Flats and shops for sale, who bought them, and the money coming in.</p>
         </div>
-        {manage && (
-          <div className="sales-actions">
-            <button onClick={() => setModal("generate")}>Generate units from Building</button>
-            <button onClick={() => setModal("unit")}>Add unit manually</button>
-            <button onClick={() => setModal("customer")}>Add customer</button>
-          </div>
-        )}
       </header>
       {error && <p role="alert">{error}</p>}
       {notice && (
-        <p role="status">
-          {notice} <Link to={`/projects/${id}/transactions`}>View in ledger</Link>
-          {receipt && <button onClick={() => setModal("receipt")}>Print receipt</button>}
-        </p>
-      )}
-      <div className="sales-summary">
-        {Object.entries({
-          "Total units": sheet.totals.total,
-          Available: sheet.totals.available,
-          "Sold or booked": sheet.totals.total - sheet.totals.available,
-          "Fully paid": sheet.totals.fullyPaid,
-          "Handed over": sheet.totals.handedOver,
-          "Total sale value": sheet.totals.saleValue,
-          "Money received": sheet.totals.received,
-          "Still to receive": sheet.totals.remaining,
-          Overdue: sheet.totals.overdue,
-        }).map(([label, value]) => (
-          <Link
-            key={label}
-            to={
-              ["Total units", "Available", "Sold or booked", "Fully paid", "Handed over"].includes(
-                label,
-              )
-                ? `?${["Total units", "Sold or booked"].includes(label) ? "" : "status=" + encodeURIComponent(label)}`
-                : `/projects/${id}/transactions?account=${label === "Total sale value" ? "4000" : label === "Money received" ? "1010" : "1100"}`
-            }
-            onClick={() => {
-              if (["Available", "Fully paid", "Handed over"].includes(label)) setFilter(label);
-              if (label === "Sold or booked") setFilter("");
-            }}
-          >
-            <span>{label}</span>
-            <strong title={whole(value)}>
-              {["Total units", "Available", "Sold or booked", "Fully paid", "Handed over"].includes(
-                label,
-              )
-                ? whole(value)
-                : formatSummaryPKR(value)}
-            </strong>
-          </Link>
-        ))}
-      </div>
-      {sheet.expectedSales && (
-        <p
-          title={`Sold ${whole(sheet.totals.saleValue)} of expected ${whole(sheet.expectedSales.min)} - ${whole(sheet.expectedSales.max)}`}
-        >
-          Sold {formatPKR(sheet.totals.saleValue)} of expected {formatPKR(sheet.expectedSales.min)}{" "}
-          - {formatPKR(sheet.expectedSales.max)} (
-          {sheet.expectedSales.min
-            ? Math.round((sheet.totals.saleValue / sheet.expectedSales.min) * 100)
-            : 0}
-          % -{" "}
-          {sheet.expectedSales.max
-            ? Math.round((sheet.totals.saleValue / sheet.expectedSales.max) * 100)
-            : 0}
-          %)
-        </p>
-      )}
-      {overdue.length > 0 && (
-        <aside className="sales-overdue">
-          <strong>
-            {overdue.length} overdue payments · PKR {whole(sheet.totals.overdue)}
-          </strong>
-          {overdue.slice(0, 5).map((s) => (
-            <button key={s.agreement.id + ":" + s.seq} onClick={() => open(s.agreement.unit_id)}>
-              {s.agreement.customer_name}: {s.label} · {whole(s.remaining)}
+        <p role="status" className="sl-notice">
+          <BadgeCheck size={16} />
+          <span>{notice}</span>
+          <Link to={`/projects/${id}/transactions`}>View in ledger</Link>
+          {receipt && (
+            <button className="projects-secondary pt-small" onClick={() => setModal("receipt")}>
+              <Printer size={14} /> Print receipt
             </button>
-          ))}
-        </aside>
+          )}
+          <button className="sl-notice-close" aria-label="Dismiss" onClick={() => setNotice("")}>
+            <XCircle size={16} />
+          </button>
+        </p>
       )}
-      {!sheet.units.length && (
-        <div className="projects-empty">
-          <p>Create sellable units from your Building details</p>
+      <SalesSummary sheet={sheet} code={id} />
+      {manage && (
+        <SalesShortcuts
+          onGenerate={() => setModal("generate")}
+          onUnit={() => setModal("unit")}
+          onCustomer={() => setModal("customer")}
+          onReceive={() => setParams({ ...Object.fromEntries(params), action: "receive" })}
+        />
+      )}
+      <OverdueList
+        total={sheet.totals.overdue}
+        open={open}
+        items={overdue.map((s) => ({
+          key: s.agreement.id + ":" + s.seq,
+          customer: s.agreement.customer_name,
+          label: s.label,
+          amount: s.remaining,
+          unitId: s.agreement.unit_id,
+          due: s.due_date,
+        }))}
+      />
+      <section className="pt-panel sp-panel sl-panel" style={toneStyle("teal")}>
+        <div className="pt-panel-head">
+          <span className="pt-icon">
+            <KeyRound size={18} />
+          </span>
+          <div>
+            <h3>Flats &amp; shops</h3>
+            <p>Every unit in this project. Click one to sell it, take a payment or see its plan.</p>
+          </div>
+          {sheet.units.length > 0 && (
+            <ViewTabs
+              label="Show units as"
+              value={view}
+              onChange={setView}
+              options={[
+                { value: "cards", label: "Cards", icon: <LayoutGrid size={14} /> },
+                { value: "floor", label: "Floors", icon: <Layers size={14} /> },
+                { value: "table", label: "Table", icon: <Table2 size={14} /> },
+              ]}
+            />
+          )}
+        </div>
+        {!sheet.units.length ? (
+          <SalesEmpty
+            manage={manage}
+            onGenerate={() => setModal("generate")}
+            onUnit={() => setModal("unit")}
+          />
+        ) : (
+          <>
+            <StatusFilter rows={allRows} value={filter} onChange={setFilter} />
+            <div className="sl-filterbar">
+              <label>
+                <span>Type</span>
+                <select value={category} onChange={(e) => setCategory(e.target.value)}>
+                  <option value="">All types</option>
+                  {["Flat", "Shop", "Office", "Other"].map((s) => (
+                    <option key={s}>{s}</option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                <span>Floor</span>
+                <select value={floor} onChange={(e) => setFloor(e.target.value)}>
+                  <option value="">All floors</option>
+                  {floors.map((s) => (
+                    <option key={s}>{s}</option>
+                  ))}
+                </select>
+              </label>
+              <label className="sl-toggle">
+                <input
+                  type="checkbox"
+                  role="switch"
+                  checked={showVoided}
+                  onChange={(e) => setShowVoided(e.target.checked)}
+                />
+                <span aria-hidden />
+                Show cancelled / inactive
+              </label>
+              <span className="sl-filter-count">
+                Showing <b>{rows.length}</b> of {allRows.filter((u) => u.is_active).length}
+              </span>
+              {(filter || category || floor) && (
+                <button
+                  type="button"
+                  className="sl-clear"
+                  onClick={() => {
+                    setFilter("");
+                    setCategory("");
+                    setFloor("");
+                  }}
+                >
+                  <Undo2 size={14} /> Clear filters
+                </button>
+              )}
+            </div>
+            {!rows.length && view !== "table" ? (
+              <p className="pt-empty-line">No units match these filters.</p>
+            ) : view === "cards" ? (
+              <UnitCards rows={rows} open={open} />
+            ) : view === "floor" ? (
+              <FloorGrid rows={rows} open={open} />
+            ) : (
+              <DataGrid
+                name="Units"
+                rows={rows}
+                columns={columns}
+                onTotal={() => {
+                  navigate(`/projects/${id}/transactions`);
+                }}
+                onChange={async (changes) => {
+                  await api(endpoint + "/units/bulk-price", "POST", {
+                    rows: changes.map((c) => ({
+                      id: c.id,
+                      version: sheet.units.find((u) => u.id === c.id)!.version,
+                      price: Number(c.value.replace(/,/g, "")),
+                    })),
+                  });
+                  setSheet(await api<SalesSheet>(endpoint));
+                }}
+                bulk={
+                  manage
+                    ? (ids, clear) => (
+                        <>
+                          <MoneyInput
+                            label="Set list price"
+                            value={bulkPrice}
+                            onChange={setBulkPrice}
+                          />
+                          <label>
+                            <input
+                              type="checkbox"
+                              checked={perSqft}
+                              onChange={(e) => setPerSqft(e.target.checked)}
+                            />
+                            Per sq ft
+                          </label>
+                          <button
+                            onClick={() =>
+                              void action("/units/bulk-price", {
+                                rows: ids.map((uid) => ({
+                                  id: uid,
+                                  version: sheet.units.find((u) => u.id === uid)!.version,
+                                  price: bulkPrice,
+                                })),
+                                perSqft,
+                              }).then(clear)
+                            }
+                          >
+                            Set price
+                          </button>
+                          <button
+                            onClick={() => {
+                              setReason(ids.join(","));
+                              setModal("deactivate");
+                            }}
+                          >
+                            Deactivate
+                          </button>
+                        </>
+                      )
+                    : undefined
+                }
+              />
+            )}
+            {view === "table" && (
+              <p className="pt-tip">
+                Tip: double-click a list price to change it, or tick rows to set many prices at
+                once.
+              </p>
+            )}
+          </>
+        )}
+      </section>
+      <section className="pt-panel sp-panel sl-panel" style={toneStyle("sky")}>
+        <div className="pt-panel-head">
+          <span className="pt-icon">
+            <Users size={18} />
+          </span>
+          <div>
+            <h3>Customers</h3>
+            <p>Everyone buying in this project, what they paid and what is left.</p>
+          </div>
+          {customerRows.length > 0 && (
+            <ViewTabs
+              label="Show customers as"
+              value={customerView}
+              onChange={setCustomerView}
+              options={[
+                { value: "cards", label: "Cards", icon: <LayoutGrid size={14} /> },
+                { value: "table", label: "Table", icon: <Table2 size={14} /> },
+              ]}
+            />
+          )}
           {manage && (
-            <button className="projects-primary" onClick={() => setModal("generate")}>
-              Generate units from Building
+            <button className="projects-primary pt-small" onClick={() => setModal("customer")}>
+              <UserPlus size={14} /> Add customer
             </button>
           )}
         </div>
-      )}
-      <div className="sales-actions">
-        <label>
-          Status
-          <select value={filter} onChange={(e) => setFilter(e.target.value)}>
-            <option value="">All</option>
-            {["Available", "Booked", "Sold", "Fully paid", "Handed over"].map((s) => (
-              <option key={s}>{s}</option>
-            ))}
-          </select>
-        </label>
-        <label>
-          Type
-          <select value={category} onChange={(e) => setCategory(e.target.value)}>
-            <option value="">All</option>
-            {["Flat", "Shop", "Office", "Other"].map((s) => (
-              <option key={s}>{s}</option>
-            ))}
-          </select>
-        </label>
-        <label>
-          Floor
-          <select value={floor} onChange={(e) => setFloor(e.target.value)}>
-            <option value="">All</option>
-            {[...new Set(sheet.units.map((u) => u.floor_label))].map((s) => (
-              <option key={s}>{s}</option>
-            ))}
-          </select>
-        </label>
-        <button onClick={() => setView(view === "table" ? "floor" : "table")}>
-          {view === "table" ? "Floor grid" : "Table"}
-        </button>
-        <label>
-          <input
-            type="checkbox"
-            checked={showVoided}
-            onChange={(e) => setShowVoided(e.target.checked)}
+        {!customerRows.length ? (
+          <p className="pt-empty-line">
+            No customers yet. Add one, then open a unit and press Sell this unit.
+          </p>
+        ) : customerView === "cards" ? (
+          <CustomerCards rows={customerRows} open={open} />
+        ) : (
+          <DataGrid
+            name="Customers"
+            rows={customerRows}
+            columns={[
+              {
+                key: "name",
+                label: "Customer",
+                value: (c) => c.name,
+                render: (c) => <button onClick={() => c.first && open(c.first)}>{c.name}</button>,
+              },
+              { key: "units", label: "Units", value: (c) => c.units },
+              {
+                key: "total",
+                label: "Total price",
+                value: (c) => c.total,
+                numeric: true,
+                total: true,
+              },
+              {
+                key: "received",
+                label: "Received",
+                value: (c) => c.received,
+                numeric: true,
+                total: true,
+              },
+              {
+                key: "remaining",
+                label: "Remaining",
+                value: (c) => c.total - c.received,
+                numeric: true,
+                total: true,
+              },
+            ]}
+            emptyAction={
+              manage && <button onClick={() => setModal("customer")}>Add customer</button>
+            }
           />
-          Show cancelled / inactive
-        </label>
-      </div>
-      {view === "table" ? (
-        <DataGrid
-          name="Units"
-          rows={rows}
-          columns={columns}
-          onTotal={() => {
-            navigate(`/projects/${id}/transactions`);
-          }}
-          onChange={async (changes) => {
-            await api(endpoint + "/units/bulk-price", "POST", {
-              rows: changes.map((c) => ({
-                id: c.id,
-                version: sheet.units.find((u) => u.id === c.id)!.version,
-                price: Number(c.value.replace(/,/g, "")),
-              })),
-            });
-            setSheet(await api<SalesSheet>(endpoint));
-          }}
-          bulk={
-            manage
-              ? (ids, clear) => (
-                  <>
-                    <MoneyInput label="Set list price" value={bulkPrice} onChange={setBulkPrice} />
-                    <label>
-                      <input
-                        type="checkbox"
-                        checked={perSqft}
-                        onChange={(e) => setPerSqft(e.target.checked)}
-                      />
-                      Per sq ft
-                    </label>
-                    <button
-                      onClick={() =>
-                        void action("/units/bulk-price", {
-                          rows: ids.map((uid) => ({
-                            id: uid,
-                            version: sheet.units.find((u) => u.id === uid)!.version,
-                            price: bulkPrice,
-                          })),
-                          perSqft,
-                        }).then(clear)
-                      }
-                    >
-                      Set price
-                    </button>
-                    <button
-                      onClick={() => {
-                        setReason(ids.join(","));
-                        setModal("deactivate");
-                      }}
-                    >
-                      Deactivate
-                    </button>
-                  </>
-                )
-              : undefined
-          }
-        />
-      ) : (
-        <div>
-          {[...new Set(rows.map((u) => u.floor_label))].map((f) => (
-            <section key={f}>
-              <h3>Floor {f || "Unspecified"}</h3>
-              <div className="sales-floor">
-                {rows
-                  .filter((u) => u.floor_label === f)
-                  .map((u) => (
-                    <button
-                      key={u.id}
-                      className={`sales-status status-${u.status.toLowerCase().replace(/ /g, "-")}`}
-                      onClick={() => open(u.id)}
-                    >
-                      <strong>{u.unit_no}</strong>
-                      <span>{u.status}</span>
-                      <span>{u.customer || whole(u.list_price)}</span>
-                    </button>
-                  ))}
-              </div>
-            </section>
-          ))}
-        </div>
-      )}
-      <h3>Customers</h3>
-      <DataGrid
-        name="Customers"
-        rows={sheet.customers.map((c) => {
-          const aa = sheet.agreements.filter(
-            (a) => a.customer_party_id === c.id && a.status === "active",
-          );
-          return {
-            ...c,
-            units: aa.map((a) => sheet.units.find((u) => u.id === a.unit_id)?.unit_no).join(", "),
-            total: aa.reduce((s, a) => s + a.total_price, 0),
-            received: aa.reduce((s, a) => s + a.received, 0),
-            first: aa[0]?.unit_id,
-          };
-        })}
-        columns={[
-          {
-            key: "name",
-            label: "Customer",
-            value: (c) => c.name,
-            render: (c) => <button onClick={() => c.first && open(c.first)}>{c.name}</button>,
-          },
-          { key: "units", label: "Units", value: (c) => c.units },
-          { key: "total", label: "Total price", value: (c) => c.total, numeric: true, total: true },
-          {
-            key: "received",
-            label: "Received",
-            value: (c) => c.received,
-            numeric: true,
-            total: true,
-          },
-          {
-            key: "remaining",
-            label: "Remaining",
-            value: (c) => c.total - c.received,
-            numeric: true,
-            total: true,
-          },
-        ]}
-        emptyAction={manage && <button onClick={() => setModal("customer")}>Add customer</button>}
-      />
+        )}
+      </section>
       {unit && (
         <SalesDialog
           title={unit.unit_no}
+          subtitle={`${unit.category} · Floor ${unit.floor_label || "—"} · ${whole(unit.size_sqft)} sq ft`}
+          icon={<KeyRound size={18} />}
+          tone={statusTones[unitStatus] ?? "teal"}
           close={() => {
             const p = new URLSearchParams(params);
             p.delete("unit");
             setParams(p);
           }}
         >
-          <div className="sales-detail">
-            <p>
-              <span
-                className={`sales-status status-${(agreement ? agreementStatus(agreement).unitStatus : "Available").toLowerCase().replace(/ /g, "-")}`}
-              >
-                {agreement ? agreementStatus(agreement).unitStatus : "Available"}
-              </span>{" "}
-              ·{" "}
-              {agreement
-                ? agreementStatus(agreement).remaining === 0
-                  ? "Fully paid"
-                  : `Remaining: ${whole(agreementStatus(agreement).remaining)}`
-                : `List price: ${whole(unit.list_price)}`}
-            </p>
-            <p>
-              {unit.category} · Floor {unit.floor_label || "—"} · {whole(unit.size_sqft)} sq ft ·{" "}
-              {unit.bedrooms} bedrooms · {unit.bathrooms} bathrooms
-            </p>
-            {manage && !agreement && (
-              <div className="sales-actions">
-                <button className="projects-primary" onClick={() => setModal("sell")}>
-                  Sell this unit
-                </button>
-                <button onClick={() => setModal("edit-unit")}>Edit unit</button>
+          <div className="sales-detail sl-detail">
+            <div className="sl-detail-status">
+              <span className="sl-chip" style={toneStyle(statusTones[unitStatus] ?? "slate")}>
+                <i />
+                {unitStatus}
+              </span>
+              <strong>
+                {agreement && detail
+                  ? detail.remaining === 0
+                    ? "Fully paid"
+                    : `Remaining: ${whole(detail.remaining)}`
+                  : `List price: ${whole(unit.list_price)}`}
+              </strong>
+            </div>
+            <dl className="pt-facts sl-facts">
+              <div>
+                <dt>
+                  <Building2 size={14} /> Type
+                </dt>
+                <dd>{unit.category}</dd>
+              </div>
+              <div>
+                <dt>
+                  <Layers size={14} /> Floor
+                </dt>
+                <dd>{unit.floor_label || "—"}</dd>
+              </div>
+              <div>
+                <dt>
+                  <Ruler size={14} /> Size
+                </dt>
+                <dd>{whole(unit.size_sqft)} sq ft</dd>
+              </div>
+              <div>
+                <dt>
+                  <KeyRound size={14} /> Rooms
+                </dt>
+                <dd>
+                  {unit.bedrooms} bedrooms · {unit.bathrooms} bathrooms
+                </dd>
+              </div>
+            </dl>
+            {!agreement && (
+              <div className="pt-empty sl-ready">
+                <span className="pt-icon pt-empty-icon">
+                  <KeyRound size={24} />
+                </span>
+                <h3>Ready to sell</h3>
+                <p>Nobody has bought this unit yet. Selling it takes three short steps.</p>
+                <ol className="pt-steps">
+                  <li>
+                    <b>1</b> Pick or add the customer
+                  </li>
+                  <li>
+                    <b>2</b> Agree the price
+                  </li>
+                  <li>
+                    <b>3</b> Choose full payment or instalments
+                  </li>
+                </ol>
               </div>
             )}
-            {agreement && (
+            {manage && !agreement && (
+              <div className="sl-detail-actions">
+                <button className="projects-primary" onClick={() => setModal("sell")}>
+                  <KeyRound size={15} /> Sell this unit
+                </button>
+                <button className="projects-secondary" onClick={() => setModal("edit-unit")}>
+                  <Pencil size={15} /> Edit unit
+                </button>
+              </div>
+            )}
+            {agreement && detail && (
               <>
-                <h3>{agreement.customer_name}</h3>
-                <div className="sales-actions">
-                  {manage && (
-                    <>
+                <div className="sl-payer">
+                  <span className="pt-avatar">{initials(agreement.customer_name) || "?"}</span>
+                  <div>
+                    <h3>{agreement.customer_name}</h3>
+                    <p>
+                      Paid <b>{whole(agreement.received)}</b> of {whole(agreement.total_price)} ·{" "}
+                      {pct(agreement.received, agreement.total_price)}%
+                      {agreement.handover_date && <> · Handed over {agreement.handover_date}</>}
+                    </p>
+                    <span className="pt-meter" aria-hidden>
+                      <span
+                        style={{ width: `${pct(agreement.received, agreement.total_price)}%` }}
+                      />
+                    </span>
+                  </div>
+                </div>
+                {manage && (
+                  <div className="sl-detail-actions">
+                    <button
+                      className="projects-primary"
+                      disabled={detail.remaining <= 0}
+                      onClick={() => {
+                        setEditingPayment(undefined);
+                        setModal("payment");
+                      }}
+                    >
+                      <HandCoins size={15} /> Receive payment
+                    </button>
+                    {!agreement.handover_date && (
+                      <button className="projects-secondary" onClick={() => setModal("edit-plan")}>
+                        <ClipboardList size={15} /> Edit payment plan
+                      </button>
+                    )}
+                    <button
+                      className="projects-secondary"
+                      onClick={() =>
+                        setModal(agreement.handover_date ? "undo-handover" : "handover")
+                      }
+                    >
+                      <KeyRound size={15} />
+                      {agreement.handover_date ? "Undo handover" : "Mark as handed over"}
+                    </button>
+                    {!agreement.handover_date && (
                       <button
-                        className="projects-primary"
-                        disabled={agreementStatus(agreement).remaining <= 0}
+                        className="projects-secondary sl-danger"
                         onClick={() => {
-                          setEditingPayment(undefined);
-                          setModal("payment");
+                          setRefund(agreement.received);
+                          setForfeit(0);
+                          setModal("cancel");
                         }}
                       >
-                        Receive payment
+                        <XCircle size={15} /> Cancel sale
                       </button>
-                      {!agreement.handover_date && (
-                        <button onClick={() => setModal("edit-plan")}>Edit payment plan</button>
-                      )}
-                      <button
-                        onClick={() =>
-                          setModal(agreement.handover_date ? "undo-handover" : "handover")
-                        }
-                      >
-                        {agreement.handover_date ? "Undo handover" : "Mark as handed over"}
-                      </button>
-                      {!agreement.handover_date && (
-                        <button
-                          onClick={() => {
-                            setRefund(agreement.received);
-                            setForfeit(0);
-                            setModal("cancel");
-                          }}
-                        >
-                          Cancel sale
-                        </button>
-                      )}
-                    </>
-                  )}
-                </div>
+                    )}
+                  </div>
+                )}
+                <h4 className="sl-detail-title">
+                  <CalendarDays size={16} /> Payment schedule
+                </h4>
                 <DataGrid
                   name="Payment schedule"
-                  rows={agreementStatus(agreement).schedule.map((s) => ({
+                  rows={detail.schedule.map((s) => ({
                     ...s,
                     id: s.id ?? String(s.seq),
                   }))}
@@ -1312,77 +1810,86 @@ export function Sales({ id, manage }: { id: string; manage: boolean }) {
                       label: "Status",
                       value: (s) => s.status,
                       render: (s) => (
-                        <span className={s.status === "overdue" ? "sales-overdue" : ""}>
-                          {
-                            (
-                              {
-                                paid: "Paid",
-                                partial: "Partly paid",
-                                pending: "Pending",
-                                overdue: "Overdue",
-                              } as Record<string, string>
-                            )[s.status]
-                          }
+                        <span className={`sl-pay-status is-${s.status}`}>
+                          {scheduleLabels[s.status]}
                         </span>
                       ),
                     },
                   ]}
                 />
-                <h3>Payments</h3>
-                {sheet.payments
-                  .filter(
-                    (p) => p.agreement_id === agreement.id && (showVoided || p.status === "posted"),
-                  )
-                  .map((p) => (
-                    <div
-                      key={p.id}
-                      className={`sales-payment ${p.status === "void" ? "sales-void" : ""}`}
-                    >
-                      <span>
-                        {receiptNumber(p.receipt_no)} · {p.received_on} · PKR {whole(p.amount)}{" "}
-                        {p.status === "void" ? "Cancelled" : ""}
-                      </span>
-                      <Link to={`/projects/${id}/transactions?voucher=${p.voucher_id}`}>
-                        View in ledger
-                      </Link>
-                      <button
-                        onClick={() => {
-                          setReceipt(p.id);
-                          setModal("receipt");
-                        }}
+                <h4 className="sl-detail-title">
+                  <ReceiptText size={16} /> Payments received
+                </h4>
+                <div className="sl-payments">
+                  {sheet.payments
+                    .filter(
+                      (p) =>
+                        p.agreement_id === agreement.id && (showVoided || p.status === "posted"),
+                    )
+                    .map((p) => (
+                      <div
+                        key={p.id}
+                        className={`sales-payment sl-payment ${p.status === "void" ? "sales-void" : ""}`}
                       >
-                        Print receipt
-                      </button>
-                      {manage && p.status === "posted" && (
-                        <>
-                          <button
-                            onClick={() => {
-                              setEditingPayment(p);
-                              setModal("payment");
-                            }}
-                          >
-                            Edit
-                          </button>
-                          <button
-                            onClick={() => {
-                              setEditingPayment(p);
-                              setReason("");
-                              setModal("void");
-                            }}
-                          >
-                            Void
-                          </button>
-                        </>
-                      )}
-                    </div>
-                  ))}
+                        <span className="pt-icon">
+                          <ReceiptText size={16} />
+                        </span>
+                        <span className="sl-payment-main">
+                          <b>PKR {whole(p.amount)}</b>
+                          <small>
+                            {receiptNumber(p.receipt_no)} · {formatDate(p.received_on)} ·{" "}
+                            {p.method.replace("_", " ")}
+                            {p.status === "void" ? " · Cancelled" : ""}
+                          </small>
+                        </span>
+                        <Link to={`/projects/${id}/transactions?voucher=${p.voucher_id}`}>
+                          View in ledger
+                        </Link>
+                        <button
+                          className="projects-secondary pt-small"
+                          onClick={() => {
+                            setReceipt(p.id);
+                            setModal("receipt");
+                          }}
+                        >
+                          <Printer size={13} /> Print receipt
+                        </button>
+                        {manage && p.status === "posted" && (
+                          <>
+                            <button
+                              className="projects-secondary pt-small"
+                              onClick={() => {
+                                setEditingPayment(p);
+                                setModal("payment");
+                              }}
+                            >
+                              Edit
+                            </button>
+                            <button
+                              className="projects-secondary pt-small sl-danger"
+                              onClick={() => {
+                                setEditingPayment(p);
+                                setReason("");
+                                setModal("void");
+                              }}
+                            >
+                              Void
+                            </button>
+                          </>
+                        )}
+                      </div>
+                    ))}
+                  {!sheet.payments.some(
+                    (p) => p.agreement_id === agreement.id && p.status === "posted",
+                  ) && <p className="pt-empty-line">No payments received yet.</p>}
+                </div>
               </>
             )}
             {showVoided &&
               sheet.agreements
                 .filter((a) => a.unit_id === unit.id && a.status === "cancelled")
                 .map((a) => (
-                  <p className="sales-void" key={a.id}>
+                  <p className="sales-void sl-cancelled" key={a.id}>
                     Cancelled sale · {a.customer_name} · {whole(a.total_price)} · Received{" "}
                     {whole(a.received)} (retained as history)
                   </p>
@@ -1391,25 +1898,40 @@ export function Sales({ id, manage }: { id: string; manage: boolean }) {
         </SalesDialog>
       )}
       {params.get("action") === "receive" && !unit && manage && (
-        <SalesDialog title="Receive payment" close={() => setParams({})}>
-          <p>Choose a customer's unit.</p>
-          {sheet.agreements
-            .filter((a) => a.status === "active" && a.received < a.total_price)
-            .map((a) => (
-              <button
-                key={a.id}
-                onClick={() => {
-                  open(a.unit_id);
-                  setEditingPayment(undefined);
-                  setModal("payment");
-                }}
-              >
-                {a.customer_name} · {sheet.units.find((u) => u.id === a.unit_id)?.unit_no} ·
-                Remaining {whole(a.total_price - a.received)}
-              </button>
-            ))}
+        <SalesDialog
+          title="Receive payment"
+          subtitle="Choose a customer's unit."
+          icon={<HandCoins size={18} />}
+          tone="emerald"
+          size="medium"
+          close={() => setParams({})}
+        >
+          <div className="sl-pick-list">
+            {sheet.agreements
+              .filter((a) => a.status === "active" && a.received < a.total_price)
+              .map((a) => (
+                <button
+                  key={a.id}
+                  onClick={() => {
+                    open(a.unit_id);
+                    setEditingPayment(undefined);
+                    setModal("payment");
+                  }}
+                >
+                  <span className="sl-mini-avatar">{initials(a.customer_name)}</span>
+                  <span>
+                    <b>{a.customer_name}</b>
+                    <small>
+                      {sheet.units.find((u) => u.id === a.unit_id)?.unit_no} · Remaining{" "}
+                      {whole(a.total_price - a.received)}
+                    </small>
+                  </span>
+                  <ArrowRight size={16} />
+                </button>
+              ))}
+          </div>
           {!sheet.agreements.some((a) => a.status === "active" && a.received < a.total_price) && (
-            <p>No unpaid sales. Sell a unit first.</p>
+            <p className="pt-empty-line">No unpaid sales. Sell a unit first.</p>
           )}
         </SalesDialog>
       )}
@@ -1452,25 +1974,60 @@ export function Sales({ id, manage }: { id: string; manage: boolean }) {
         <Receipt endpoint={endpoint} id={receipt} close={() => setModal("")} />
       )}
       {modal === "generate" && (
-        <SalesDialog title="Create units from the Building plan" close={() => setModal("")}>
-          <Field label="Number prefix (optional)" value={prefix} onChange={setPrefix} />
-          <MoneyInput label="Start number" value={start} onChange={setStart} />
-          <p>
-            Preview:{" "}
-            {saleUnitNumbers(sheet.building, prefix, start)
-              .slice(0, 5)
-              .map((u) => u.number)
-              .join(", ") || "Add unit types in Building first."}
-          </p>
-          <p>Existing units stay unchanged. Only missing units are added.</p>
-          <button
-            className="projects-primary"
-            disabled={busy || start < 1 || !sheet.building.units.some((t) => t.count > 0)}
-            onClick={() => void action("/generate-units", { prefix, start })}
+        <SalesDialog
+          title="Create units from the Building plan"
+          subtitle="Every flat and shop in the Building tab becomes a unit you can sell."
+          icon={<Building2 size={18} />}
+          tone="teal"
+          close={() => setModal("")}
+        >
+          <Section n={1} title="How should unit numbers look?">
+            <div className="sales-fields">
+              <Field
+                label="Number prefix (optional)"
+                value={prefix}
+                onChange={setPrefix}
+                placeholder="e.g. A- or Block B-"
+              />
+              <MoneyInput label="Start number" value={start} onChange={setStart} />
+            </div>
+            <div className="sl-quick">
+              <span className="sl-muted">Quick pick:</span>
+              {["", "A-", "B-"].map((p) => (
+                <button
+                  key={p || "none"}
+                  type="button"
+                  aria-pressed={prefix === p}
+                  onClick={() => setPrefix(p)}
+                >
+                  {p || "No prefix"}
+                </button>
+              ))}
+            </div>
+          </Section>
+          <Section
+            n={2}
+            title="Preview"
+            hint="Top floor first, like the real building. Existing units stay unchanged. Only missing units are added."
           >
-            Generate units
-          </button>
+            <GeneratePreview numbers={numbers} existing={existingNumbers} />
+          </Section>
           {error && <p role="alert">{error}</p>}
+          <Footer>
+            <button type="button" className="projects-secondary" onClick={() => setModal("")}>
+              Cancel
+            </button>
+            <button
+              className="projects-primary"
+              disabled={busy || start < 1 || !sheet.building.units.some((t) => t.count > 0)}
+              onClick={() => void action("/generate-units", { prefix, start })}
+            >
+              <Building2 size={15} />
+              {newCount
+                ? `Generate ${newCount} new ${newCount === 1 ? "unit" : "units"}`
+                : "Generate units"}
+            </button>
+          </Footer>
         </SalesDialog>
       )}
       {["handover", "undo-handover", "cancel", "void", "deactivate"].includes(modal) && (
@@ -1486,35 +2043,68 @@ export function Sales({ id, manage }: { id: string; manage: boolean }) {
                     ? "Handover"
                     : "Undo handover"
           }
+          icon={
+            modal === "handover" ? (
+              <KeyRound size={18} />
+            ) : modal === "undo-handover" ? (
+              <Undo2 size={18} />
+            ) : modal === "deactivate" ? (
+              <FileText size={18} />
+            ) : (
+              <XCircle size={18} />
+            )
+          }
+          tone={
+            modal === "handover"
+              ? "teal"
+              : modal === "deactivate" || modal === "undo-handover"
+                ? "slate"
+                : "rose"
+          }
+          size="medium"
           close={() => setModal("")}
         >
-          <p>
-            {modal === "cancel"
-              ? "The unit becomes available. The sale, payments, refund and retained amount stay recorded."
-              : modal === "void"
-                ? "This payment will stop counting as received. It stays in the history, crossed out."
-                : modal === "handover"
-                  ? "The unit will count as revenue. Any unpaid amount stays owed by the customer."
-                  : modal === "undo-handover"
-                    ? "The unit will no longer count as handed over. The sale and its payments stay recorded."
-                    : "Selected units will be hidden from available inventory. Units with any sale history cannot be deactivated."}
+          <p className="sl-callout">
+            <AlertTriangle size={16} />
+            <span>
+              {modal === "cancel"
+                ? "The unit becomes available. The sale, payments, refund and retained amount stay recorded."
+                : modal === "void"
+                  ? "This payment will stop counting as received. It stays in the history, crossed out."
+                  : modal === "handover"
+                    ? "The unit will count as revenue. Any unpaid amount stays owed by the customer."
+                    : modal === "undo-handover"
+                      ? "The unit will no longer count as handed over. The sale and its payments stay recorded."
+                      : "Selected units will be hidden from available inventory. Units with any sale history cannot be deactivated."}
+            </span>
           </p>
           {modal !== "deactivate" && (
-            <Field label="Date" type="date" value={actionDate} onChange={setActionDate} />
-          )}{" "}
-          {(modal === "cancel" || modal === "void") && (
-            <Field label="Reason" value={reason} onChange={setReason} />
-          )}{" "}
+            <div className="sales-fields">
+              <Field label="Date" type="date" value={actionDate} onChange={setActionDate} />
+              {(modal === "cancel" || modal === "void") && (
+                <Field label="Reason" value={reason} onChange={setReason} />
+              )}
+            </div>
+          )}
           {modal === "cancel" && (
-            <>
-              <MoneyInput label="Refund amount" value={refund} onChange={setRefund} />
-              <MoneyInput label="Amount retained" value={forfeit} onChange={setForfeit} />
-              <DepositSelect label="Refund paid from" value={paidFrom} onChange={setPaidFrom} />
-              <p>Difference: {whole((agreement?.received ?? 0) - refund - forfeit)}</p>
-            </>
+            <Section
+              title="Money already received"
+              hint={`The buyer paid ${whole(agreement?.received ?? 0)}. Split it between refund and amount kept.`}
+            >
+              <div className="sales-fields sl-fields-3">
+                <MoneyInput label="Refund amount" value={refund} onChange={setRefund} />
+                <MoneyInput label="Amount retained" value={forfeit} onChange={setForfeit} />
+                <DepositSelect label="Refund paid from" value={paidFrom} onChange={setPaidFrom} />
+              </div>
+              <p
+                className={`sl-balance ${(agreement?.received ?? 0) - refund - forfeit ? "is-bad" : "is-good"}`}
+              >
+                Difference: {whole((agreement?.received ?? 0) - refund - forfeit)}
+              </p>
+            </Section>
           )}
           {modal === "handover" && agreement?.received === 0 && (
-            <label>
+            <label className="sl-check sl-check-card">
               <input
                 type="checkbox"
                 checked={confirmZero}
@@ -1524,65 +2114,73 @@ export function Sales({ id, manage }: { id: string; manage: boolean }) {
             </label>
           )}
           {error && <p role="alert">{error}</p>}
-          <button
-            className="projects-primary"
-            disabled={
-              busy ||
-              (modal === "cancel" &&
-                (refund + forfeit !== agreement?.received || !reason.trim())) ||
-              (modal === "void" && !reason.trim()) ||
-              (modal === "handover" && agreement?.received === 0 && !confirmZero)
+          <Footer
+            reason={
+              modal === "cancel" &&
+              (refund + forfeit !== agreement?.received || !reason.trim()) &&
+              "Enter a reason; refund plus retained amount must equal money received."
             }
-            onClick={async () => {
-              if (modal === "deactivate") {
-                setBusy(true);
-                try {
-                  for (const uid of reason.split(",")) {
-                    const u = sheet.units.find((u) => u.id === uid)!;
-                    await api(endpoint + `/units/${uid}/deactivate`, "POST", {
-                      version: u.version,
-                    });
-                  }
-                  refresh();
-                  setModal("");
-                } catch (e) {
-                  setError(friendlyError(e));
-                } finally {
-                  setBusy(false);
-                }
-                return;
-              }
-              if (modal === "void" && editingPayment)
-                await action(`/payments/${editingPayment.id}/void`, {
-                  reason,
-                  expectedVoucherId: editingPayment.voucher_id,
-                });
-              else if (agreement)
-                await action(
-                  `/agreements/${agreement.id}/` +
-                    (modal === "cancel"
-                      ? "cancel"
-                      : modal === "undo-handover"
-                        ? "handover/void"
-                        : "handover"),
-                  modal === "cancel"
-                    ? {
-                        cancelled_on: actionDate,
-                        reason,
-                        refund_amount: refund,
-                        forfeited_amount: forfeit,
-                        ...depositFields(paidFrom, "refund"),
-                        version: agreement.version,
-                      }
-                    : { date: actionDate, version: agreement.version, confirmZero },
-                );
-            }}
           >
-            Confirm
-          </button>
-          {modal === "cancel" && (refund + forfeit !== agreement?.received || !reason.trim()) && (
-            <small>Enter a reason; refund plus retained amount must equal money received.</small>
-          )}
+            <button type="button" className="projects-secondary" onClick={() => setModal("")}>
+              Back
+            </button>
+            <button
+              className={`projects-primary ${modal === "cancel" || modal === "void" ? "sl-danger-fill" : ""}`}
+              disabled={
+                busy ||
+                (modal === "cancel" &&
+                  (refund + forfeit !== agreement?.received || !reason.trim())) ||
+                (modal === "void" && !reason.trim()) ||
+                (modal === "handover" && agreement?.received === 0 && !confirmZero)
+              }
+              onClick={async () => {
+                if (modal === "deactivate") {
+                  setBusy(true);
+                  try {
+                    for (const uid of reason.split(",")) {
+                      const u = sheet.units.find((u) => u.id === uid)!;
+                      await api(endpoint + `/units/${uid}/deactivate`, "POST", {
+                        version: u.version,
+                      });
+                    }
+                    refresh();
+                    setModal("");
+                  } catch (e) {
+                    setError(friendlyError(e));
+                  } finally {
+                    setBusy(false);
+                  }
+                  return;
+                }
+                if (modal === "void" && editingPayment)
+                  await action(`/payments/${editingPayment.id}/void`, {
+                    reason,
+                    expectedVoucherId: editingPayment.voucher_id,
+                  });
+                else if (agreement)
+                  await action(
+                    `/agreements/${agreement.id}/` +
+                      (modal === "cancel"
+                        ? "cancel"
+                        : modal === "undo-handover"
+                          ? "handover/void"
+                          : "handover"),
+                    modal === "cancel"
+                      ? {
+                          cancelled_on: actionDate,
+                          reason,
+                          refund_amount: refund,
+                          forfeited_amount: forfeit,
+                          ...depositFields(paidFrom, "refund"),
+                          version: agreement.version,
+                        }
+                      : { date: actionDate, version: agreement.version, confirmZero },
+                  );
+              }}
+            >
+              Confirm
+            </button>
+          </Footer>
         </SalesDialog>
       )}
     </div>
