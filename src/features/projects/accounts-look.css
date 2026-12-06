@@ -1,0 +1,193 @@
+/*
+ * Account List page (sidebar > Setup > Account List). Builds on the Partners
+ * boxes (pt-*), the All Land panels and pills (lb-*), the Reports charts and
+ * statement cards (rp-*) and the Buyers & Suppliers chart row (bs-*).
+ * Each account group has its own colour, set through --tone.
+ */
+
+.ac-page .rp-hint b {
+  font-weight: 700;
+}
+
+/* Search, empty-account toggle and open/close buttons on one line */
+.ac-filterbar {
+  flex-wrap: wrap;
+  gap: 10px;
+}
+body .app-main .ac-page .ac-toggle,
+body .app-main .ac-page .ac-expand button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  height: auto;
+  padding: 6px 14px;
+  border: 1px solid var(--border);
+  border-radius: 99px;
+  background: var(--card);
+  box-shadow: none;
+  color: var(--muted-foreground);
+  font-size: 12.5px;
+  font-weight: 700;
+}
+body .app-main .ac-page .ac-toggle[aria-pressed="true"] {
+  border-color: color-mix(in srgb, var(--c-indigo) 45%, var(--border));
+  background: var(--c-indigo-soft);
+  color: var(--c-indigo);
+}
+body .app-main .ac-page .ac-expand button:hover,
+body .app-main .ac-page .ac-toggle:hover {
+  color: var(--c-indigo);
+}
+.ac-expand {
+  display: inline-flex;
+  gap: 6px;
+}
+.ac-filterbar .sl-filter-count {
+  margin-left: auto;
+}
+
+/* The table already has the search above, so hide the grid's own copy */
+.ac-panel .grid-tools .grid-search,
+.ac-panel .grid-tools .grid-count {
+  display: none;
+}
+.ac-panel .data-grid .grid-scroll {
+  max-height: 640px;
+}
+
+/* Group rows: a coloured band with the group's icon, name and total */
+.ac-tone-teal {
+  --tone: var(--c-teal);
+  --tone-soft: var(--c-teal-soft);
+}
+.ac-tone-rose {
+  --tone: var(--c-rose);
+  --tone-soft: var(--c-rose-soft);
+}
+.ac-tone-violet {
+  --tone: var(--c-violet);
+  --tone-soft: var(--c-violet-soft);
+}
+.ac-tone-amber {
+  --tone: var(--c-amber);
+  --tone-soft: var(--c-amber-soft);
+}
+.ac-tone-orange {
+  --tone: var(--c-orange);
+  --tone-soft: var(--c-orange-soft);
+}
+.ac-tone-pink {
+  --tone: var(--c-pink);
+  --tone-soft: var(--c-pink-soft);
+}
+
+.data-grid .grid-scroll tbody tr.ac-group-row td,
+.data-grid .grid-scroll tbody tr.ac-group-row:hover td {
+  height: 42px;
+  border-top: 2px solid var(--tone);
+  background: var(--tone-soft);
+}
+body .app-main .data-grid button.ac-group-toggle,
+body .app-main .data-grid button.ac-group-toggle:hover {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 0;
+  height: auto;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--tone);
+  font-size: 13px;
+  font-weight: 800;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.ac-group-toggle > span {
+  display: inline-grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 6px;
+  background: var(--tone);
+  color: #fff;
+  font-size: 13px;
+  line-height: 1;
+}
+.ac-group-hint {
+  color: var(--muted-foreground);
+  font-size: 12px;
+  font-style: italic;
+}
+.ac-group-total {
+  color: var(--tone);
+  font-weight: 800;
+}
+
+/* Account rows */
+.ac-page .data-grid a.ac-code {
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  color: var(--c-indigo);
+}
+.ac-page .data-grid a.ac-name {
+  color: var(--foreground);
+  font-weight: 600;
+}
+.ac-page .data-grid a.ac-name:hover,
+.ac-page .data-grid a.ac-code:hover {
+  color: var(--c-indigo);
+  text-decoration: underline;
+}
+.ac-page .data-grid a.ac-balance {
+  color: var(--foreground);
+  font-weight: 700;
+}
+.ac-page .data-grid a.ac-balance.is-zero {
+  color: var(--muted-foreground);
+  font-weight: 400;
+}
+
+/* Cards view: one statement card per group */
+.ac-cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.ac-cards .rp-card {
+  height: 100%;
+}
+.ac-empty {
+  margin: 10px 0 0;
+  padding: 16px;
+  border: 1px dashed var(--border);
+  border-radius: 12px;
+  color: var(--muted-foreground);
+  font-size: 13px;
+}
+
+@media (max-width: 760px) {
+  .ac-cards {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Seven group pills share one row */
+.ac-panel .lb-pills {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+body .app-main .ac-panel .lb-pills button {
+  justify-content: center;
+  white-space: nowrap;
+}
+.ac-charts .rp-bars li {
+  grid-template-columns: minmax(0, 210px) minmax(0, 1fr) 90px;
+}
+@media (max-width: 1300px) {
+  .ac-panel .lb-pills {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
