@@ -1,0 +1,364 @@
+/*
+ * All Land page (Land List and Purchases & Payments), colourful look.
+ * Reuses the Partners boxes and panels (pt-*) and the Sales switch, chips and
+ * filter bar (sl-*). Button rules start with "body .app-main" so the older
+ * .money-page button style does not override them.
+ */
+.lb-page {
+  display: grid;
+  gap: 20px;
+  min-width: 0;
+  margin-top: 4px;
+}
+.lb-page .pt-panel {
+  border-top-color: var(--tone);
+}
+.lb-page .pt-panel-head {
+  flex-wrap: wrap;
+}
+.lb-page .pt-panel-head .pt-icon {
+  background: var(--tone-soft);
+  color: var(--tone);
+}
+.lb-notice {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: var(--c-emerald-soft);
+  color: var(--c-emerald);
+  font-size: 13px;
+  font-weight: 650;
+}
+
+/* Status pills */
+.lb-pills {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 10px;
+  margin-top: 16px;
+}
+body .app-main .lb-page .lb-pills button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 14px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--card);
+  color: var(--foreground);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition:
+    border-color 0.15s,
+    background 0.15s,
+    box-shadow 0.15s;
+}
+.lb-pills button svg {
+  color: var(--tone);
+}
+.lb-pills button b {
+  min-width: 22px;
+  padding: 0 7px;
+  border-radius: 99px;
+  background: var(--tone-soft);
+  color: var(--tone);
+  font-size: 11.5px;
+  line-height: 19px;
+}
+body .app-main .lb-page .lb-pills button:hover {
+  border-color: var(--tone);
+}
+body .app-main .lb-page .lb-pills button[aria-pressed="true"] {
+  border-color: var(--tone);
+  background: var(--tone);
+  color: #fff;
+  box-shadow: 0 6px 16px color-mix(in srgb, var(--tone) 26%, transparent);
+}
+.lb-pills button[aria-pressed="true"] svg {
+  color: #fff;
+}
+.lb-pills button[aria-pressed="true"] b {
+  background: #ffffff33;
+  color: #fff;
+}
+
+/* Search and the shared switch/clear buttons inside .money-page */
+.app-main .lb-page .lb-search {
+  position: relative;
+  flex: 0 1 340px;
+  min-width: 200px;
+}
+.lb-search svg {
+  position: absolute;
+  left: 11px;
+  color: var(--muted-foreground);
+  pointer-events: none;
+}
+.app-main .lb-search input {
+  width: 100%;
+  min-height: 34px;
+  padding: 0 12px 0 32px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--card);
+  color: var(--foreground);
+  font-size: 13px;
+}
+.app-main .lb-search input:focus {
+  outline: none;
+  border-color: var(--tone);
+}
+body .app-main .lb-page .sl-switch button {
+  min-height: 30px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+}
+body .app-main .lb-page .sl-switch button[aria-pressed="true"] {
+  background: var(--card);
+}
+body .app-main .lb-page .sl-clear {
+  min-height: 32px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 9px;
+  background: var(--card);
+}
+.lb-page .sl-filterbar {
+  margin: 14px 0;
+}
+
+/* Cards */
+.lb-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
+  gap: 14px;
+}
+.lb-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  padding: 16px 18px;
+  border: 1px solid var(--border);
+  border-top: 4px solid var(--tone);
+  border-radius: 15px;
+  background: linear-gradient(160deg, var(--tone-soft), transparent 55%), var(--card);
+  transition:
+    box-shadow 0.15s,
+    transform 0.15s;
+}
+.lb-card:hover {
+  box-shadow: 0 8px 20px color-mix(in srgb, var(--tone) 16%, transparent);
+  transform: translateY(-1px);
+}
+.lb-card header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+.lb-card header .pt-icon {
+  background: var(--tone-soft);
+  color: var(--tone);
+}
+.lb-card-title {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+.app-main .lb-card h4 {
+  margin: 0;
+  overflow: hidden;
+  font-size: 15.5px;
+  font-weight: 800;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.app-main .lb-card-title a {
+  color: var(--muted-foreground);
+  font-size: 12.5px;
+  text-decoration: none;
+}
+.app-main .lb-card-title a:hover {
+  color: var(--tone);
+  text-decoration: underline;
+}
+.lb-facts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+}
+.lb-facts.is-three {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.lb-facts > div {
+  min-width: 0;
+  padding: 9px 11px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--muted) 75%, transparent);
+}
+.lb-facts dt {
+  color: var(--muted-foreground);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+.lb-facts dd {
+  margin: 2px 0 0;
+  overflow: hidden;
+  font-size: 13.5px;
+  font-weight: 750;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.lb-facts .is-due dd {
+  color: var(--c-rose);
+}
+.lb-sale {
+  display: grid;
+  gap: 7px;
+  padding: 11px 12px;
+  border: 1px dashed color-mix(in srgb, var(--tone) 40%, var(--border));
+  border-radius: 11px;
+  font-size: 12.5px;
+}
+.lb-sale-head,
+.lb-sale-foot,
+.lb-progress > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+.lb-sale-foot {
+  color: var(--muted-foreground);
+}
+.lb-seller,
+.lb-costs {
+  margin: 0;
+  color: var(--muted-foreground);
+  font-size: 12.5px;
+}
+.lb-costs {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.lb-seller b,
+.lb-costs b {
+  color: var(--foreground);
+}
+.lb-progress {
+  display: grid;
+  gap: 6px;
+  font-size: 12.5px;
+  color: var(--muted-foreground);
+}
+.lb-progress b {
+  color: var(--tone);
+}
+.lb-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: auto;
+  padding-top: 12px;
+  border-top: 1px dashed var(--border);
+}
+body .app-main .lb-page .lb-btn {
+  display: inline-flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--card);
+  color: var(--foreground);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+}
+body .app-main .lb-page .lb-btn.is-main {
+  border-color: var(--tone);
+  background: var(--tone);
+  color: #fff;
+}
+body .app-main .lb-page .lb-btn:hover {
+  border-color: var(--tone);
+}
+.lb-empty {
+  --page-tone: var(--c-emerald);
+  --page-tone-soft: var(--c-emerald-soft);
+}
+.app-main .lb-empty a.projects-primary {
+  text-decoration: none;
+}
+.lb-page .data-grid {
+  margin: 0;
+}
+
+/* Payments dialog */
+.lb-dialog-facts {
+  margin-bottom: 14px;
+}
+.lb-table-wrap {
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+.lb-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.lb-table th {
+  padding: 9px 12px;
+  background: var(--muted);
+  color: var(--muted-foreground);
+  font-size: 11px;
+  font-weight: 750;
+  letter-spacing: 0.04em;
+  text-align: left;
+  text-transform: uppercase;
+}
+.lb-table td {
+  padding: 10px 12px;
+  border-top: 1px solid var(--border);
+}
+.lb-table .num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+}
+.lb-table tr.is-off td {
+  color: var(--muted-foreground);
+  text-decoration: line-through;
+}
+.lb-table small {
+  color: var(--c-rose);
+  font-weight: 700;
+}
+.lb-cap {
+  text-transform: capitalize;
+}
+@media (max-width: 700px) {
+  .lb-facts.is-three {
+    grid-template-columns: 1fr;
+  }
+}

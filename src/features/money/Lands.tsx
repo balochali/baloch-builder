@@ -1,8 +1,31 @@
 import { formatDate } from "@/lib/dates";
 import { areaToSqft, formatIn, formatParcelArea, type AreaValue } from "@baloch/shared";
 import { useAreaSettings } from "@/stores/areaStore";
-import { MapPin } from "lucide-react";
-import { useState } from "react";
+import {
+  Banknote,
+  CircleCheck,
+  Clock3,
+  ExternalLink,
+  FileSignature,
+  HandCoins,
+  LandPlot,
+  LayoutGrid,
+  MapPin,
+  Receipt as ReceiptIcon,
+  Ruler,
+  Search,
+  Table2,
+  Undo2,
+  Wallet,
+} from "lucide-react";
+import { useState, type ReactNode } from "react";
+import { toneStyle, type Tone } from "@/lib/tone";
+import { formatSummaryPKR } from "@/features/projects/feasibilityFormat";
+import { Line, Tile } from "@/features/projects/PartnerCards";
+import "@/features/projects/partners-look.css";
+import "@/features/projects/spending-look.css";
+import "@/features/projects/sales-look.css";
+import "./land-bank-look.css";
 import { Link } from "react-router-dom";
 import { can, type Role } from "@baloch/shared";
 import { api } from "@/data/api";
@@ -81,7 +104,14 @@ function SellLand({
     [error, setError] = useState(""),
     [busy, setBusy] = useState(false);
   return (
-    <SalesDialog title={`Sell ${parcel.name} as-is`} close={close} money>
+    <SalesDialog
+      title={`Sell ${parcel.name} as-is`}
+      subtitle="Sell this plot without building on it. Amounts are in whole rupees."
+      icon={<HandCoins size={18} />}
+      tone="emerald"
+      close={close}
+      money
+    >
       <p className="money-hint">
         {parcel.projectName} · land cost {pkr(parcel.cost)}. The sale price is booked as land sale
         revenue and the land cost moves to cost of land sold.
@@ -192,7 +222,14 @@ function SaleDetail({
     }
   };
   return (
-    <SalesDialog title={`${parcel.name} · sold to ${sale.buyer}`} close={close} money>
+    <SalesDialog
+      title={`${parcel.name} · sold to ${sale.buyer}`}
+      subtitle="Payments from the buyer, money still due, and corrections."
+      icon={<Banknote size={18} />}
+      tone="sky"
+      close={close}
+      money
+    >
       <div className="money-stats">
         <Stat label="Sale price" value={pkr(sale.salePrice)} />
         <Stat label="Received" value={pkr(sale.received)} />
@@ -292,6 +329,87 @@ function SaleDetail({
   );
 }
 
+const landTones: Record<string, Tone> = {
+  Held: "emerald",
+  "Not yet acquired": "amber",
+  Sold: "sky",
+};
+const landStatus = (p: Parcel) => (p.sale ? "Sold" : p.acquired ? "Held" : "Not yet acquired");
+const short = (n: number) => (n ? formatSummaryPKR(n) : "0");
+const pct = (part: number, total: number) =>
+  total > 0 ? Math.min(100, Math.round((part / total) * 100)) : 0;
+
+/** Pills that filter a list by status, each with a count. */
+function StatusPills({
+  options,
+  value,
+  onChange,
+  label,
+}: {
+  options: { value: string; label: string; count: number; tone: Tone; icon: ReactNode }[];
+  value: string;
+  onChange: (value: string) => void;
+  label: string;
+}) {
+  return (
+    <div className="lb-pills" role="group" aria-label={label}>
+      {options.map((o) => (
+        <button
+          key={o.value || "all"}
+          type="button"
+          aria-pressed={value === o.value}
+          style={toneStyle(o.tone)}
+          onClick={() => onChange(o.value)}
+        >
+          {o.icon} {o.label} <b>{o.count}</b>
+        </button>
+      ))}
+    </div>
+  );
+}
+function ViewSwitch({
+  view,
+  setView,
+  label,
+}: {
+  view: "cards" | "table";
+  setView: (v: "cards" | "table") => void;
+  label: string;
+}) {
+  return (
+    <div className="sl-switch" role="group" aria-label={label}>
+      <button type="button" aria-pressed={view === "cards"} onClick={() => setView("cards")}>
+        <LayoutGrid size={14} /> Cards
+      </button>
+      <button type="button" aria-pressed={view === "table"} onClick={() => setView("table")}>
+        <Table2 size={14} /> Table
+      </button>
+    </div>
+  );
+}
+function SearchBox({
+  value,
+  onChange,
+  placeholder,
+}: {
+  value: string;
+  onChange: (v: string) => void;
+  placeholder: string;
+}) {
+  return (
+    <label className="lb-search">
+      <Search size={14} aria-hidden />
+      <span className="sr-only">Search</span>
+      <input
+        type="search"
+        placeholder={placeholder}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+      />
+    </label>
+  );
+}
+
 function LandList({ role }: { role: Role }) {
   const { data, error, refresh } = useApi<{ parcels: Parcel[]; finance: boolean }>("land/overview");
   const manage = can(role, "manageProjects");
@@ -300,42 +418,65 @@ function LandList({ role }: { role: Role }) {
   const [selling, setSelling] = useState<Parcel>(),
     [viewing, setViewing] = useState<Parcel>(),
     [notice, setNotice] = useState(""),
-    [filter, setFilter] = useState("");
+    [filter, setFilter] = useState(""),
+    [text, setText] = useState(""),
+    [view, setView] = useState<"cards" | "table">("cards");
   if (!data) return <p role={error ? "alert" : "status"}>{error || "Loading land…"}</p>;
-  const status = (p: Parcel) => (p.sale ? "Sold" : p.acquired ? "Held" : "Not yet acquired");
-  const rows = data.parcels.filter((p) => !filter || status(p) === filter);
+  const status = landStatus;
+  const needle = text.trim().toLowerCase();
+  const rows = data.parcels
+    .filter((p) => !filter || status(p) === filter)
+    .filter(
+      (p) =>
+        !needle ||
+        [p.name, p.projectName, p.sale?.buyer ?? "", status(p)]
+          .join(" ")
+          .toLowerCase()
+          .includes(needle),
+    );
   const held = data.parcels.filter((p) => p.acquired && !p.sale);
   const sold = data.parcels.filter((p) => p.sale);
+  const notYet = data.parcels.filter((p) => !p.acquired && !p.sale);
+  const area = (p: Parcel) => (p.area ? formatParcelArea(p.area, areaSettings) : "—");
+  const soldFor = sold.reduce((s, p) => s + p.sale!.salePrice, 0);
+  const received = sold.reduce((s, p) => s + p.sale!.received, 0);
   const columns: GridColumn<Parcel>[] = [
-    { key: "name", label: "Land", value: (p) => p.name },
+    { key: "name", label: "Land", width: 120, value: (p) => p.name },
     {
       key: "project",
       label: "Project",
+      width: 140,
       value: (p) => p.projectName,
       render: (p) => <Link to={`/projects/${p.projectCode}/land`}>{p.projectName}</Link>,
     },
-    {
-      key: "area",
-      label: "Area",
-      value: (p) => (p.area ? formatParcelArea(p.area, areaSettings) : ""),
-    },
+    { key: "area", label: "Area", width: 160, value: (p) => (p.area ? area(p) : "") },
     {
       key: "status",
       label: "Status",
+      width: 140,
       value: status,
       render: (p) => (
-        <span className={"money-badge " + (p.sale ? "sold" : p.acquired ? "" : "open")}>
+        <span className="sl-chip" style={toneStyle(landTones[status(p)])}>
+          <i />
           {status(p)}
         </span>
       ),
     },
     ...(data.finance
       ? ([
-          { key: "cost", label: "Land cost", value: (p) => p.cost, numeric: true, total: true },
-          { key: "buyer", label: "Buyer", value: (p) => p.sale?.buyer ?? "" },
+          {
+            key: "cost",
+            label: "Land cost",
+            width: 130,
+            value: (p) => p.cost,
+            numeric: true,
+            total: true,
+          },
+          { key: "buyer", label: "Buyer", width: 130, value: (p) => p.sale?.buyer ?? "" },
           {
             key: "price",
             label: "Sale price",
+            width: 130,
             value: (p) => p.sale?.salePrice ?? 0,
             numeric: true,
             total: true,
@@ -343,6 +484,7 @@ function LandList({ role }: { role: Role }) {
           {
             key: "received",
             label: "Received",
+            width: 130,
             value: (p) => p.sale?.received ?? 0,
             numeric: true,
             total: true,
@@ -350,6 +492,7 @@ function LandList({ role }: { role: Role }) {
           {
             key: "gain",
             label: "Gain",
+            width: 120,
             value: (p) => (p.sale ? p.sale.salePrice - p.sale.costBasis : 0),
             numeric: true,
             total: true,
@@ -357,6 +500,7 @@ function LandList({ role }: { role: Role }) {
           {
             key: "actions",
             label: "Actions",
+            width: 130,
             value: () => "",
             render: (p) =>
               p.sale ? (
@@ -369,43 +513,272 @@ function LandList({ role }: { role: Role }) {
       : []),
   ];
   return (
-    <>
-      <div className="money-stats">
-        <Stat label="Land parcels" value={data.parcels.length} />
-        <Stat label="Held (acquired, unsold)" value={held.length} />
-        <Stat
+    <div className="lb-page" style={toneStyle("emerald")}>
+      {notice && (
+        <p role="status" className="lb-notice">
+          <CircleCheck size={16} /> {notice}
+        </p>
+      )}
+      <div className="pt-summary">
+        <Tile
+          tone="emerald"
+          icon={<LandPlot size={18} />}
+          label="Land parcels"
+          value={String(data.parcels.length)}
+          hint="Plots across all your projects"
+        >
+          <ul className="pt-lines">
+            <Line label="Held (acquired, unsold)" value={String(held.length)} />
+            <Line label="Not yet acquired" value={String(notYet.length)} />
+            <Line label="Sold as-is" value={String(sold.length)} />
+          </ul>
+        </Tile>
+        <Tile
+          tone="teal"
+          icon={<Ruler size={18} />}
           label="Area held"
           value={formatIn(
             held.reduce((sum, p) => sum + (p.area ? areaToSqft(p.area) : 0), 0),
             areaSettings.landUnit,
             areaSettings.marlaSqft,
           )}
-        />
-        {data.finance && (
-          <Stat label="Cost of land held" value={pkr(held.reduce((s, p) => s + p.cost, 0))} />
-        )}
-        <Stat label="Sold as-is" value={sold.length} />
-        {data.finance && (
-          <Stat
-            label="Due from land buyers"
-            value={pkr(sold.reduce((s, p) => s + p.sale!.salePrice - p.sale!.received, 0))}
+          hint="Land you own and have not sold"
+        >
+          <ul className="pt-lines">
+            <Line
+              label="All plots"
+              value={formatIn(
+                data.parcels.reduce((sum, p) => sum + (p.area ? areaToSqft(p.area) : 0), 0),
+                areaSettings.landUnit,
+                areaSettings.marlaSqft,
+              )}
+            />
+          </ul>
+        </Tile>
+        {data.finance ? (
+          <>
+            <Tile
+              tone="indigo"
+              icon={<Wallet size={18} />}
+              label="Cost of land held"
+              value={held.reduce((s, p) => s + p.cost, 0)}
+              hint="What the land you still hold cost"
+            >
+              <ul className="pt-lines">
+                <Line
+                  label="Cost of all land"
+                  value={data.parcels.reduce((s, p) => s + p.cost, 0)}
+                />
+              </ul>
+            </Tile>
+            <Tile
+              tone="sky"
+              icon={<HandCoins size={18} />}
+              label="Due from land buyers"
+              value={soldFor - received}
+              hint={
+                sold.length
+                  ? `${pct(received, soldFor)}% of land sales received`
+                  : "No land sold as-is yet"
+              }
+            >
+              {sold.length > 0 && (
+                <span className="pt-meter" aria-hidden>
+                  <span style={{ width: `${pct(received, soldFor)}%` }} />
+                </span>
+              )}
+              <ul className="pt-lines">
+                <Line label="Sold for" value={soldFor} />
+                <Line label="Received" value={received} />
+              </ul>
+            </Tile>
+          </>
+        ) : (
+          <Tile
+            tone="sky"
+            icon={<HandCoins size={18} />}
+            label="Sold as-is"
+            value={String(sold.length)}
+            hint="Plots sold without building on them"
           />
         )}
       </div>
-      <div className="money-filters">
-        <Select label="Show" value={filter} onChange={setFilter}>
-          <option value="">All land</option>
-          <option>Held</option>
-          <option>Sold</option>
-          <option>Not yet acquired</option>
-        </Select>
-      </div>
-      {notice && <p role="status">{notice}</p>}
-      <DataGrid name="Land overview" columns={columns} rows={rows} />
-      <p className="money-hint">
-        Add land and record its purchase inside a project's Land tab. Land that will not be built on
-        can be sold here as-is.
-      </p>
+      <section className="pt-panel lb-panel">
+        <div className="pt-panel-head">
+          <span className="pt-icon">
+            <MapPin size={18} />
+          </span>
+          <div>
+            <h3>Your land</h3>
+            <p>Every plot, its status and money. Sell land you will not build on as-is.</p>
+          </div>
+          <ViewSwitch view={view} setView={setView} label="Show land as" />
+        </div>
+        <StatusPills
+          label="Show"
+          value={filter}
+          onChange={setFilter}
+          options={[
+            {
+              value: "",
+              label: "All land",
+              count: data.parcels.length,
+              tone: "slate",
+              icon: <LandPlot size={14} />,
+            },
+            {
+              value: "Held",
+              label: "Held",
+              count: held.length,
+              tone: "emerald",
+              icon: <CircleCheck size={14} />,
+            },
+            {
+              value: "Not yet acquired",
+              label: "Not yet acquired",
+              count: notYet.length,
+              tone: "amber",
+              icon: <Clock3 size={14} />,
+            },
+            {
+              value: "Sold",
+              label: "Sold as-is",
+              count: sold.length,
+              tone: "sky",
+              icon: <HandCoins size={14} />,
+            },
+          ]}
+        />
+        <div className="sl-filterbar">
+          <SearchBox value={text} onChange={setText} placeholder="Search land, project or buyer…" />
+          <span className="sl-filter-count">
+            Showing <b>{rows.length}</b> of {data.parcels.length}
+          </span>
+          {(filter || text) && (
+            <button
+              type="button"
+              className="sl-clear"
+              onClick={() => {
+                setFilter("");
+                setText("");
+              }}
+            >
+              <Undo2 size={14} /> Clear filters
+            </button>
+          )}
+        </div>
+        {!data.parcels.length ? (
+          <div className="pt-empty lb-empty">
+            <span className="pt-icon pt-empty-icon">
+              <LandPlot size={24} />
+            </span>
+            <h3>No land yet</h3>
+            <p>Open a project and add its land in the Land tab. It will show here.</p>
+            <Link className="projects-primary" to="/projects">
+              Go to projects
+            </Link>
+          </div>
+        ) : !rows.length ? (
+          <p className="pt-empty-line">No land matches these filters.</p>
+        ) : view === "table" ? (
+          <DataGrid name="Land overview" columns={columns} rows={rows} />
+        ) : (
+          <div className="lb-cards">
+            {rows.map((p) => {
+              const st = status(p);
+              const sale = p.sale;
+              return (
+                <article key={p.id} className="lb-card" style={toneStyle(landTones[st])}>
+                  <header>
+                    <span className="pt-icon">
+                      <MapPin size={18} />
+                    </span>
+                    <div className="lb-card-title">
+                      <h4>{p.name}</h4>
+                      <Link to={`/projects/${p.projectCode}/land`}>{p.projectName}</Link>
+                    </div>
+                    <span className="sl-chip">
+                      <i />
+                      {st}
+                    </span>
+                  </header>
+                  <dl className="lb-facts">
+                    <div>
+                      <dt>Area</dt>
+                      <dd>{area(p)}</dd>
+                    </div>
+                    {data.finance && (
+                      <div>
+                        <dt>Land cost</dt>
+                        <dd>{p.cost ? pkr(p.cost) : "—"}</dd>
+                      </div>
+                    )}
+                    <div>
+                      <dt>Came from</dt>
+                      <dd>
+                        {p.acquisitionType === "partner_contribution" ? "Partner's land" : "Bought"}
+                      </dd>
+                    </div>
+                    {p.hasBuilding && (
+                      <div>
+                        <dt>Building</dt>
+                        <dd>Planned on it</dd>
+                      </div>
+                    )}
+                  </dl>
+                  {sale && data.finance && (
+                    <div className="lb-sale">
+                      <div className="lb-sale-head">
+                        <span>
+                          Sold to <b>{sale.buyer}</b> on {formatDate(sale.saleDate)}
+                        </span>
+                        <b>{pkr(sale.salePrice)}</b>
+                      </div>
+                      <span className="pt-meter" aria-hidden>
+                        <span style={{ width: `${pct(sale.received, sale.salePrice)}%` }} />
+                      </span>
+                      <div className="lb-sale-foot">
+                        <span>Received {pkr(sale.received)}</span>
+                        <span>
+                          {sale.salePrice - sale.received > 0
+                            ? `Due ${pkr(sale.salePrice - sale.received)}`
+                            : "Paid in full"}
+                        </span>
+                      </div>
+                    </div>
+                  )}
+                  <div className="lb-actions">
+                    <Link className="lb-btn" to={`/projects/${p.projectCode}/land`}>
+                      <ExternalLink size={14} /> Open in project
+                    </Link>
+                    {data.finance && sale ? (
+                      <button
+                        type="button"
+                        className="lb-btn is-main"
+                        onClick={() => setViewing(p)}
+                      >
+                        <Banknote size={14} /> Open sale
+                      </button>
+                    ) : data.finance && manage && p.acquired ? (
+                      <button
+                        type="button"
+                        className="lb-btn is-main"
+                        onClick={() => setSelling(p)}
+                      >
+                        <HandCoins size={14} /> Sell as-is
+                      </button>
+                    ) : null}
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        )}
+        <p className="pt-tip">
+          Add land and record its purchase inside a project's Land tab. Land that will not be built
+          on can be sold here as-is.
+        </p>
+      </section>
       {selling && options.data && (
         <SellLand
           parcel={selling}
@@ -429,7 +802,7 @@ function LandList({ role }: { role: Role }) {
           }}
         />
       )}
-    </>
+    </div>
   );
 }
 
@@ -458,68 +831,310 @@ type Purchase = {
 };
 function Purchases() {
   const { data, error } = useApi<Purchase[]>("land/purchases");
-  const [open, setOpen] = useState<Purchase>();
+  const [open, setOpen] = useState<Purchase>(),
+    [filter, setFilter] = useState(""),
+    [text, setText] = useState(""),
+    [view, setView] = useState<"cards" | "table">("cards");
   if (!data) return <p role={error ? "alert" : "status"}>{error || "Loading purchases…"}</p>;
   const posted = data.filter((p) => p.status === "posted");
+  const owed = posted.filter((p) => p.remaining > 0);
+  const done = posted.filter((p) => p.remaining <= 0);
+  const agreed = posted.reduce((s, p) => s + p.agreedPrice, 0);
+  const paid = posted.reduce((s, p) => s + p.paid, 0);
+  const remaining = posted.reduce((s, p) => s + p.remaining, 0);
+  const needle = text.trim().toLowerCase();
+  const rows = posted
+    .filter((p) => !filter || (filter === "owed" ? p.remaining > 0 : p.remaining <= 0))
+    .filter(
+      (p) =>
+        !needle || [p.parcelName, p.projectName, p.seller].join(" ").toLowerCase().includes(needle),
+    );
   return (
-    <>
-      <div className="money-stats">
-        <Stat
+    <div className="lb-page" style={toneStyle("emerald")}>
+      <div className="pt-summary">
+        <Tile
+          tone="emerald"
+          icon={<FileSignature size={18} />}
           label="Agreed land price"
-          value={pkr(posted.reduce((s, p) => s + p.agreedPrice, 0))}
-        />
-        <Stat label="Paid to sellers" value={pkr(posted.reduce((s, p) => s + p.paid, 0))} />
-        <Stat
+          value={agreed}
+          hint={`${posted.length} ${posted.length === 1 ? "purchase" : "purchases"} agreed with sellers`}
+        >
+          <ul className="pt-lines">
+            <Line label="Sellers" value={String(new Set(posted.map((p) => p.seller)).size)} />
+          </ul>
+        </Tile>
+        <Tile
+          tone="teal"
+          icon={<CircleCheck size={18} />}
+          label="Paid to sellers"
+          value={paid}
+          hint={agreed ? `${pct(paid, agreed)}% of the agreed price` : "Nothing paid yet"}
+        >
+          <span className="pt-meter" aria-hidden>
+            <span style={{ width: `${pct(paid, agreed)}%` }} />
+          </span>
+          <ul className="pt-lines">
+            <Line
+              label="Payments made"
+              value={String(
+                posted.reduce(
+                  (s, p) => s + p.payments.filter((x) => x.status === "posted").length,
+                  0,
+                ),
+              )}
+            />
+          </ul>
+        </Tile>
+        <Tile
+          tone={remaining ? "rose" : "slate"}
+          icon={<Clock3 size={18} />}
           label="Still owed to sellers"
-          value={pkr(posted.reduce((s, p) => s + p.remaining, 0))}
-          tone={posted.some((p) => p.remaining) ? "bad" : ""}
-        />
-        <Stat
+          value={remaining}
+          hint={
+            remaining
+              ? `${owed.length} ${owed.length === 1 ? "plot" : "plots"} not fully paid`
+              : "Every seller is paid in full"
+          }
+        >
+          <ul className="pt-lines">
+            <Line label="Fully paid plots" value={String(done.length)} />
+          </ul>
+        </Tile>
+        <Tile
+          tone="violet"
+          icon={<ReceiptIcon size={18} />}
           label="Registration & other costs"
-          value={pkr(posted.reduce((s, p) => s + p.costs, 0))}
+          value={posted.reduce((s, p) => s + p.costs, 0)}
+          hint="Registry, transfer, broker and similar"
         />
       </div>
-      <DataGrid
-        name="Land purchases"
-        rows={posted}
-        columns={[
-          { key: "parcel", label: "Land", value: (p) => p.parcelName },
-          {
-            key: "project",
-            label: "Project",
-            value: (p) => p.projectName,
-            render: (p) => <Link to={`/projects/${p.projectCode}/land`}>{p.projectName}</Link>,
-          },
-          { key: "seller", label: "Seller", value: (p) => p.seller },
-          { key: "date", label: "Agreement", value: (p) => p.agreementDate },
-          {
-            key: "price",
-            label: "Agreed price",
-            value: (p) => p.agreedPrice,
-            numeric: true,
-            total: true,
-          },
-          { key: "paid", label: "Paid", value: (p) => p.paid, numeric: true, total: true },
-          {
-            key: "remaining",
-            label: "Remaining",
-            value: (p) => p.remaining,
-            numeric: true,
-            total: true,
-          },
-          { key: "costs", label: "Costs", value: (p) => p.costs, numeric: true, total: true },
-          {
-            key: "open",
-            label: "Payments",
-            value: (p) => p.payments.length,
-            render: (p) => <button onClick={() => setOpen(p)}>{p.payments.length} payments</button>,
-          },
-        ]}
-      />
+      <section className="pt-panel lb-panel">
+        <div className="pt-panel-head">
+          <span className="pt-icon">
+            <FileSignature size={18} />
+          </span>
+          <div>
+            <h3>Land purchases</h3>
+            <p>Each plot you agreed to buy: what was agreed, what is paid and what is left.</p>
+          </div>
+          <ViewSwitch view={view} setView={setView} label="Show purchases as" />
+        </div>
+        <StatusPills
+          label="Show"
+          value={filter}
+          onChange={setFilter}
+          options={[
+            {
+              value: "",
+              label: "All purchases",
+              count: posted.length,
+              tone: "slate",
+              icon: <FileSignature size={14} />,
+            },
+            {
+              value: "owed",
+              label: "Still owed",
+              count: owed.length,
+              tone: "rose",
+              icon: <Clock3 size={14} />,
+            },
+            {
+              value: "paid",
+              label: "Paid in full",
+              count: done.length,
+              tone: "emerald",
+              icon: <CircleCheck size={14} />,
+            },
+          ]}
+        />
+        <div className="sl-filterbar">
+          <SearchBox
+            value={text}
+            onChange={setText}
+            placeholder="Search land, project or seller…"
+          />
+          <span className="sl-filter-count">
+            Showing <b>{rows.length}</b> of {posted.length}
+          </span>
+          {(filter || text) && (
+            <button
+              type="button"
+              className="sl-clear"
+              onClick={() => {
+                setFilter("");
+                setText("");
+              }}
+            >
+              <Undo2 size={14} /> Clear filters
+            </button>
+          )}
+        </div>
+        {!posted.length ? (
+          <div className="pt-empty lb-empty">
+            <span className="pt-icon pt-empty-icon">
+              <FileSignature size={24} />
+            </span>
+            <h3>No land purchases yet</h3>
+            <p>Record a land purchase in a project's Land tab. Its payments will show here.</p>
+            <Link className="projects-primary" to="/projects">
+              Go to projects
+            </Link>
+          </div>
+        ) : !rows.length ? (
+          <p className="pt-empty-line">No purchases match these filters.</p>
+        ) : view === "table" ? (
+          <DataGrid
+            name="Land purchases"
+            rows={rows}
+            columns={[
+              { key: "parcel", label: "Land", width: 140, value: (p) => p.parcelName },
+              {
+                key: "project",
+                label: "Project",
+                width: 150,
+                value: (p) => p.projectName,
+                render: (p) => <Link to={`/projects/${p.projectCode}/land`}>{p.projectName}</Link>,
+              },
+              { key: "seller", label: "Seller", width: 140, value: (p) => p.seller },
+              { key: "date", label: "Agreement", width: 120, value: (p) => p.agreementDate },
+              {
+                key: "price",
+                label: "Agreed price",
+                width: 130,
+                value: (p) => p.agreedPrice,
+                numeric: true,
+                total: true,
+              },
+              {
+                key: "paid",
+                label: "Paid",
+                width: 130,
+                value: (p) => p.paid,
+                numeric: true,
+                total: true,
+              },
+              {
+                key: "remaining",
+                label: "Remaining",
+                width: 130,
+                value: (p) => p.remaining,
+                numeric: true,
+                total: true,
+              },
+              {
+                key: "costs",
+                label: "Costs",
+                width: 110,
+                value: (p) => p.costs,
+                numeric: true,
+                total: true,
+              },
+              {
+                key: "open",
+                label: "Payments",
+                width: 130,
+                value: (p) => p.payments.length,
+                render: (p) => (
+                  <button onClick={() => setOpen(p)}>{p.payments.length} payments</button>
+                ),
+              },
+            ]}
+          />
+        ) : (
+          <div className="lb-cards">
+            {rows.map((p) => {
+              const full = p.remaining <= 0;
+              return (
+                <article
+                  key={p.id}
+                  className="lb-card"
+                  style={toneStyle(full ? "emerald" : "rose")}
+                >
+                  <header>
+                    <span className="pt-icon">
+                      <MapPin size={18} />
+                    </span>
+                    <div className="lb-card-title">
+                      <h4>{p.parcelName}</h4>
+                      <Link to={`/projects/${p.projectCode}/land`}>{p.projectName}</Link>
+                    </div>
+                    <span className="sl-chip">
+                      <i />
+                      {full ? "Paid in full" : "Still owed"}
+                    </span>
+                  </header>
+                  <p className="lb-seller">
+                    Bought from <b>{p.seller || "—"}</b>
+                    {p.agreementDate && <> · agreed {formatDate(p.agreementDate)}</>}
+                  </p>
+                  <div className="lb-progress">
+                    <div>
+                      <span>Paid</span>
+                      <b>{pct(p.paid, p.agreedPrice)}%</b>
+                    </div>
+                    <span className="pt-meter" aria-hidden>
+                      <span style={{ width: `${pct(p.paid, p.agreedPrice)}%` }} />
+                    </span>
+                  </div>
+                  <dl className="lb-facts is-three">
+                    <div>
+                      <dt>Agreed</dt>
+                      <dd title={pkr(p.agreedPrice)}>{short(p.agreedPrice)}</dd>
+                    </div>
+                    <div>
+                      <dt>Paid</dt>
+                      <dd title={pkr(p.paid)}>{short(p.paid)}</dd>
+                    </div>
+                    <div className={full ? undefined : "is-due"}>
+                      <dt>Left to pay</dt>
+                      <dd title={pkr(p.remaining)}>{short(p.remaining)}</dd>
+                    </div>
+                  </dl>
+                  {p.costs > 0 && (
+                    <p className="lb-costs">
+                      <ReceiptIcon size={13} /> Registration and other costs: <b>{pkr(p.costs)}</b>
+                    </p>
+                  )}
+                  <div className="lb-actions">
+                    <Link className="lb-btn" to={`/projects/${p.projectCode}/land`}>
+                      <ExternalLink size={14} /> Open in project
+                    </Link>
+                    <button type="button" className="lb-btn is-main" onClick={() => setOpen(p)}>
+                      <Banknote size={14} /> {p.payments.length}{" "}
+                      {p.payments.length === 1 ? "payment" : "payments"}
+                    </button>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        )}
+      </section>
       {open && (
-        <SalesDialog title={`${open.parcelName} payments`} close={() => setOpen(undefined)}>
-          <div className="money-table-scroll">
-            <table className="money-table">
+        <SalesDialog
+          title={`${open.parcelName} payments`}
+          subtitle={`Paid to ${open.seller || "the seller"} for ${open.projectName}. Record or correct payments in the project's Land tab.`}
+          icon={<Banknote size={18} />}
+          tone="emerald"
+          size="medium"
+          close={() => setOpen(undefined)}
+        >
+          <dl className="lb-facts is-three lb-dialog-facts">
+            <div>
+              <dt>Agreed</dt>
+              <dd>{pkr(open.agreedPrice)}</dd>
+            </div>
+            <div>
+              <dt>Paid</dt>
+              <dd>{pkr(open.paid)}</dd>
+            </div>
+            <div className={open.remaining > 0 ? "is-due" : undefined}>
+              <dt>Left to pay</dt>
+              <dd>{pkr(open.remaining)}</dd>
+            </div>
+          </dl>
+          <div className="lb-table-wrap">
+            <table className="lb-table">
               <thead>
                 <tr>
                   <th>Date</th>
@@ -536,21 +1151,23 @@ function Purchases() {
                   </tr>
                 )}
                 {open.payments.map((x) => (
-                  <tr key={x.id} className={x.status === "void" ? "sales-void" : ""}>
-                    <td>{x.paidOn}</td>
-                    <td>{x.sources.replace(/_/g, " ")}</td>
-                    <td>{x.reference}</td>
+                  <tr key={x.id} className={x.status === "void" ? "is-off" : ""}>
+                    <td>{formatDate(x.paidOn)}</td>
+                    <td className="lb-cap">{x.sources.replace(/_/g, " ")}</td>
+                    <td>{x.reference || "—"}</td>
                     <td>{x.voucherId}</td>
-                    <td className="num">{pkr(x.amount)}</td>
+                    <td className="num">
+                      {pkr(x.amount)}
+                      {x.status === "void" && <small> Cancelled</small>}
+                    </td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
-          <p className="money-hint">Record or correct payments in the project's Land tab.</p>
         </SalesDialog>
       )}
-    </>
+    </div>
   );
 }
 function LandDocuments({ role }: { role: Role }) {
