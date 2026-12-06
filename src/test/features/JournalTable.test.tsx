@@ -4,7 +4,7 @@ import { expect, it } from "vitest";
 import type { JournalRow } from "@baloch/shared";
 import { JournalTable } from "@/features/projects/FundingUI";
 
-it("shows an entry as one card, and groups its lines in the table and shows its narration only once", () => {
+it("shows an entry as one row and one card, and groups its lines in the table and shows its narration only once", () => {
   const base = {
     voucherId: "JV-0001",
     date: "2026-11-08",
@@ -21,11 +21,15 @@ it("shows an entry as one card, and groups its lines in the table and shows its 
       <JournalTable lines={lines} />
     </MemoryRouter>,
   );
-  // Entries view: one card for the whole entry, with both sides.
+  // Plain table: one row per entry, with where the money came from and went to.
   expect(screen.getAllByText(/Partner contribution/)).toHaveLength(1);
-  expect(screen.getByText("Came from")).toBeInTheDocument();
-  expect(screen.getByText("Went to")).toBeInTheDocument();
-  fireEvent.click(screen.getByRole("button", { name: /Table/ }));
+  expect(screen.getByRole("columnheader", { name: /Came from/ })).toBeInTheDocument();
+  expect(screen.getByRole("columnheader", { name: /Went to/ })).toBeInTheDocument();
+  // Cards view: one card for the whole entry, with both sides.
+  fireEvent.click(screen.getByRole("button", { name: /Cards/ }));
+  expect(screen.getAllByText(/Partner contribution/)).toHaveLength(1);
+  expect(document.querySelectorAll(".mf-side-title")).toHaveLength(2);
+  fireEvent.click(screen.getByRole("button", { name: /Accountant/ }));
   const group = screen.getByRole("switch", { name: "Group lines by entry" });
   expect(group).toBeChecked();
   expect(screen.getAllByText(/Partner contribution/)).toHaveLength(1);

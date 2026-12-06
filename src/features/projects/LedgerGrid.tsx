@@ -1,9 +1,12 @@
 import {
   ArrowDownLeft,
   ArrowLeftRight,
+  ArrowRight,
   ArrowUpRight,
   BookOpen,
+  CalendarDays,
   CircleAlert,
+  Info,
   Landmark,
   LayoutList,
   ListTree,
@@ -22,6 +25,8 @@ import { DataGrid, whole, type GridColumn } from "@/components/grid/DataGrid";
 import { formatDate } from "@/lib/dates";
 import { toneStyle, type Tone } from "@/lib/tone";
 import { Line, Tile } from "./PartnerCards";
+import { formatSummaryPKR } from "./feasibilityFormat";
+import { MoneyCharts } from "./MoneyCharts";
 import "./partners-look.css";
 import "./spending-look.css";
 import "./sales-look.css";
@@ -30,11 +35,51 @@ import "./money-look.css";
 /** Cash in hand, bank and any other 10xx cash account. */
 const isCash = (code: string) => code.startsWith("10");
 type Kind = "in" | "out" | "other";
-const kinds: Record<Kind, { label: string; tone: Tone; icon: typeof ArrowDownLeft }> = {
-  in: { label: "Money in", tone: "emerald", icon: ArrowDownLeft },
-  out: { label: "Money out", tone: "rose", icon: ArrowUpRight },
-  other: { label: "No cash moved", tone: "slate", icon: ArrowLeftRight },
-};
+const kinds: Record<Kind, { label: string; tone: Tone; icon: typeof ArrowDownLeft; hint: string }> =
+  {
+    in: {
+      label: "Money in",
+      tone: "emerald",
+      icon: ArrowDownLeft,
+      hint: "Money that came into your bank or cash: buyer payments, partner money, loans taken.",
+    },
+    out: {
+      label: "Money out",
+      tone: "rose",
+      icon: ArrowUpRight,
+      hint: "Money paid from your bank or cash: land, materials, thekedars, loan repayments.",
+    },
+    other: {
+      label: "No cash moved",
+      tone: "slate",
+      icon: ArrowLeftRight,
+      hint: "Entries where no bank or cash changed, such as a bill to pay later or land a partner gave.",
+    },
+  };
+const allHint = "Every saved entry, newest first. Pick a tab to see only money in or money out.";
+
+type Period = "" | "month" | "last" | "year";
+const periods: { value: Period; label: string }[] = [
+  { value: "", label: "All time" },
+  { value: "month", label: "This month" },
+  { value: "last", label: "Last month" },
+  { value: "year", label: "This year" },
+];
+const localDay = () => new Date().toLocaleDateString("en-CA");
+function inPeriod(date: string, period: Period) {
+  if (!period) return true;
+  const now = localDay();
+  if (period === "month") return date.startsWith(now.slice(0, 7));
+  if (period === "year") return date.startsWith(now.slice(0, 4));
+  const d = new Date(Number(now.slice(0, 4)), Number(now.slice(5, 7)) - 2, 1);
+  const last = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+  return date.startsWith(last);
+}
+const monthName = (key: string) =>
+  new Date(Number(key.slice(0, 4)), Number(key.slice(5, 7)) - 1, 1).toLocaleDateString("en-GB", {
+    month: "long",
+    year: "numeric",
+  });
 type Entry = {
   id: string;
   date: string;
@@ -48,7 +93,8 @@ type Entry = {
   reversal: boolean;
   lines: JournalRow[];
 };
-const viewKey = "bb-money-view";
+const viewKey = "bb-money-view2";
+type View = "table" | "cards" | "lines";
 
 /** Turns journal lines into one entry per voucher, in plain words. */
 function toEntries(lines: JournalRow[]): Entry[] {
@@ -220,7 +266,7 @@ function EntryCard({
       <div className="mf-flow">
         {side("Came from", from, "credit")}
         <span className="mf-arrow" aria-hidden>
-          <ArrowLeftRight size={15} />
+          <ArrowRight size={15} />
         </span>
         {side("Went to", to, "debit")}
       </div>
@@ -274,12 +320,15 @@ export function LedgerGrid({
     [voided, setVoided] = useState(false),
     [account, setAccount] = useState(() => params.get("account") ?? ""),
     [direction, setDirection] = useState<"" | Kind>(""),
+    [period, setPeriod] = useState<Period>(""),
+    [project, setProject] = useState(""),
     [text, setText] = useState(""),
-    [view, setView] = useState<"cards" | "table">(() => {
+    [view, setView] = useState<View>(() => {
       try {
-        return localStorage.getItem(viewKey) === "table" ? "table" : "cards";
+        const saved = localStorage.getItem(viewKey);
+        return saved === "cards" || saved === "lines" ? saved : "table";
       } catch {
-        return "cards";
+        return "table";
       }
     });
   useEffect(() => {
@@ -290,7 +339,12 @@ export function LedgerGrid({
     }
   }, [view]);
   const voucher = params.get("voucher");
-  const all = lines.filter(
+  const projectOf = (l: JournalRow) => l.projectName || l.projectCode || "";
+  const projects = [...new Set(lines.map(projectOf).filter(Boolean))].sort();
+  const scoped = lines.filter(
+    (l) => inPeriod(l.date, period) && (!project || projectOf(l) === project),
+  );
+  const all = scoped.filter(
     (l) =>
       (voided || (l.status === "posted" && !l.reversalOf)) && (!voucher || l.voucherId === voucher),
   );
@@ -432,7 +486,82 @@ export function LedgerGrid({
         ]
       : []),
   ];
-  const filtered = !!(account || direction || text);
+  const names = (rows: JournalRow[]) => rows.map((l) => l.accountName).join(", ");
+  const plainColumns: GridColumn<Entry>[] = [
+    { key: "date", label: "Date", width: 100, value: (e) => e.date },
+    {
+      key: "kind",
+      label: "Type",
+      width: 120,
+      value: (e) => kinds[e.kind].label,
+      render: (e) => (
+        <span className="sl-chip" style={toneStyle(kinds[e.kind].tone)}>
+          <i />
+          {e.cancelled ? "Cancelled" : e.reversal ? "Cancels an entry" : kinds[e.kind].label}
+        </span>
+      ),
+    },
+    {
+      key: "details",
+      label: "Details",
+      width: 195,
+      value: (e) => e.narration,
+      render: (e) => (
+        <span className={"mf-cell-details" + (e.cancelled ? " sales-void" : "")}>
+          {e.narration || "Entry " + e.id}
+          <small>
+            {e.id}
+            {e.party ? " · " + e.party : ""}
+            {e.kind === "other" ? " · no cash moved, " + whole(e.amount) : ""}
+          </small>
+        </span>
+      ),
+    },
+    {
+      key: "from",
+      label: "Came from",
+      width: 135,
+      value: (e) => names(e.lines.filter((l) => l.credit > 0)),
+    },
+    {
+      key: "to",
+      label: "Went to",
+      width: 135,
+      value: (e) => names(e.lines.filter((l) => l.debit > 0)),
+    },
+    ...(inProject
+      ? []
+      : [{ key: "project", label: "Project", width: 110, value: (e: Entry) => e.project }]),
+    {
+      key: "in",
+      label: "Money in",
+      width: 110,
+      value: (e) => (e.kind === "in" ? e.amount : 0),
+      render: (e) => (e.kind === "in" ? <b className="mf-num-in">+ {whole(e.amount)}</b> : ""),
+      numeric: true,
+      total: true,
+    },
+    {
+      key: "out",
+      label: "Money out",
+      width: 110,
+      value: (e) => (e.kind === "out" ? e.amount : 0),
+      render: (e) => (e.kind === "out" ? <b className="mf-num-out">− {whole(e.amount)}</b> : ""),
+      numeric: true,
+      total: true,
+    },
+  ];
+  const chartEntries = toEntries(
+    scoped.filter((l) => l.status === "posted" && !l.reversalOf),
+  ).filter((e) => !account || e.lines.some((l) => l.accountCode === account));
+  const filtered = !!(account || direction || text || period || project);
+  const months = shown.reduce<{ key: string; items: Entry[] }[]>((list, e) => {
+    const key = e.date.slice(0, 7);
+    const last = list[list.length - 1];
+    if (last && last.key === key) last.items.push(e);
+    else list.push({ key, items: [e] });
+    return list;
+  }, []);
   return (
     <section className="mf-page" style={toneStyle("amber")}>
       {inProject && (
@@ -444,7 +573,8 @@ export function LedgerGrid({
           {actions && <div className="mf-head-actions">{actions}</div>}
         </div>
       )}
-      <MoneySummary lines={lines} />
+      <MoneySummary lines={scoped} />
+      <MoneyCharts entries={chartEntries} />
       <section className="pt-panel sp-panel mf-panel">
         <div className="pt-panel-head">
           <span className="pt-icon">
@@ -453,17 +583,22 @@ export function LedgerGrid({
           <div>
             <h3>Transactions</h3>
             <p>
-              {view === "cards"
-                ? "One card per entry: where the money came from and where it went."
-                : "Accountant view: every line of every entry, with debit and credit."}
+              {view === "table"
+                ? "One row per entry: where the money came from, where it went, and how much."
+                : view === "cards"
+                  ? "One card per entry, grouped by month."
+                  : "Accountant view: every line of every entry, with debit and credit."}
             </p>
           </div>
           <div className="sl-switch" role="group" aria-label="Show transactions as">
-            <button type="button" aria-pressed={view === "cards"} onClick={() => setView("cards")}>
-              <LayoutList size={14} /> Entries
-            </button>
             <button type="button" aria-pressed={view === "table"} onClick={() => setView("table")}>
               <Table2 size={14} /> Table
+            </button>
+            <button type="button" aria-pressed={view === "cards"} onClick={() => setView("cards")}>
+              <LayoutList size={14} /> Cards
+            </button>
+            <button type="button" aria-pressed={view === "lines"} onClick={() => setView("lines")}>
+              <BookOpen size={14} /> Accountant
             </button>
           </div>
         </div>
@@ -485,6 +620,10 @@ export function LedgerGrid({
             );
           })}
         </div>
+        <p className="mf-kind-hint" style={toneStyle(direction ? kinds[direction].tone : "amber")}>
+          <Info size={15} aria-hidden />
+          {direction ? kinds[direction].hint : allHint}
+        </p>
         <div className="sl-filterbar mf-filterbar">
           {view === "cards" && (
             <label className="mf-search">
@@ -499,6 +638,37 @@ export function LedgerGrid({
             </label>
           )}
           <label>
+            <span>
+              <CalendarDays size={14} aria-hidden /> When
+            </span>
+            <select
+              className="mf-small-select"
+              value={period}
+              onChange={(e) => setPeriod(e.target.value as Period)}
+            >
+              {periods.map((p) => (
+                <option key={p.value} value={p.value}>
+                  {p.label}
+                </option>
+              ))}
+            </select>
+          </label>
+          {!inProject && projects.length > 0 && (
+            <label>
+              <span>Project</span>
+              <select
+                className="mf-small-select"
+                value={project}
+                onChange={(e) => setProject(e.target.value)}
+              >
+                <option value="">All projects</option>
+                {projects.map((p) => (
+                  <option key={p}>{p}</option>
+                ))}
+              </select>
+            </label>
+          )}
+          <label>
             <span>Account</span>
             <select value={account} onChange={(e) => setAccount(e.target.value)}>
               <option value="">All accounts</option>
@@ -509,7 +679,7 @@ export function LedgerGrid({
               ))}
             </select>
           </label>
-          {view === "table" && (
+          {view === "lines" && (
             <Toggle checked={group} onChange={setGroup}>
               Group lines by entry
             </Toggle>
@@ -532,6 +702,8 @@ export function LedgerGrid({
                 setAccount("");
                 setDirection("");
                 setText("");
+                setPeriod("");
+                setProject("");
               }}
             >
               <Undo2 size={14} /> Clear filters
@@ -550,17 +722,50 @@ export function LedgerGrid({
             </span>
           </p>
         )}
-        {view === "cards" ? (
+        {view === "table" ? (
+          <DataGrid
+            name="Entries plain"
+            columns={plainColumns}
+            rows={shown}
+            emptyAction={emptyAction}
+            rowClassName={(e) => (e.cancelled || e.reversal ? "mf-row-void" : undefined)}
+          />
+        ) : view === "cards" ? (
           shown.length ? (
-            <div className="mf-entries">
-              {shown.map((entry) => (
-                <EntryCard
-                  key={entry.id}
-                  entry={entry}
-                  pick={setAccount}
-                  showProject={!inProject}
-                />
-              ))}
+            <div className="mf-months">
+              {months.map((m) => {
+                const sum = (k: Kind) =>
+                  m.items.filter((e) => e.kind === k).reduce((t, e) => t + e.amount, 0);
+                return (
+                  <section key={m.key} className="mf-month" aria-label={monthName(m.key)}>
+                    <header className="mf-month-head">
+                      <span className="pt-icon" aria-hidden>
+                        <CalendarDays size={16} />
+                      </span>
+                      <h4>{monthName(m.key)}</h4>
+                      <span className="mf-month-count">
+                        {m.items.length} {m.items.length === 1 ? "entry" : "entries"}
+                      </span>
+                      <span className="mf-month-sum is-in" title={whole(sum("in"))}>
+                        <ArrowDownLeft size={13} aria-hidden /> In {formatSummaryPKR(sum("in"))}
+                      </span>
+                      <span className="mf-month-sum is-out" title={whole(sum("out"))}>
+                        <ArrowUpRight size={13} aria-hidden /> Out {formatSummaryPKR(sum("out"))}
+                      </span>
+                    </header>
+                    <div className="mf-entries">
+                      {m.items.map((entry) => (
+                        <EntryCard
+                          key={entry.id}
+                          entry={entry}
+                          pick={setAccount}
+                          showProject={!inProject}
+                        />
+                      ))}
+                    </div>
+                  </section>
+                );
+              })}
             </div>
           ) : (
             <div className="pt-empty mf-empty">
@@ -603,7 +808,7 @@ export function GlobalLedger() {
         icon={<BookOpen size={16} />}
         eyebrow="Money"
         title="All Entries"
-        description="Every saved entry in date order. For each entry, the Debit side and the Credit side are always equal."
+        description="Every amount that came in, went out or moved between accounts, newest first. Each entry shows where the money came from and where it went."
       />
       {lines ? (
         <LedgerGrid key={params.toString()} lines={lines} />
