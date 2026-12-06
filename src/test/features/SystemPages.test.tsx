@@ -130,7 +130,7 @@ it("opens the version 3 screens: dashboard, settings, partners and land document
   fireEvent.click(tabs().getByRole("link", { name: "Users" }));
   expect(await screen.findByText("ali@example.test")).toBeInTheDocument();
   fireEvent.click(tabs().getByRole("link", { name: "Closing" }));
-  expect(await screen.findByText("2026-06-30")).toBeInTheDocument();
+  expect((await screen.findAllByText("30 Jun 2026")).length).toBeGreaterThan(0);
   fireEvent.click(tabs().getByRole("link", { name: "Password" }));
   expect(await screen.findByLabelText(/Current password/i)).toBeInTheDocument();
   fireEvent.click(nav().getByRole("link", { name: "Partners" }));
