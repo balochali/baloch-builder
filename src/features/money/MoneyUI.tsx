@@ -956,7 +956,10 @@ export function EntryList({
 export function StatementTable({
   lines,
   showAccount = false,
+  labels = { debit: "Debit", credit: "Credit" },
 }: {
+  /** Column names for the two sides, e.g. "Money in" / "Money out" for a cash or bank account. */
+  labels?: { debit: string; credit: string };
   lines: {
     id: string;
     voucherId: string;
@@ -983,8 +986,8 @@ export function StatementTable({
             <th>Entry no.</th>
             <th>Details</th>
             {showAccount && <th>Account</th>}
-            <th className="num">Debit</th>
-            <th className="num">Credit</th>
+            <th className="num">{labels.debit}</th>
+            <th className="num">{labels.credit}</th>
             <th className="num">Balance</th>
           </tr>
         </thead>

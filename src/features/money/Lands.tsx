@@ -340,7 +340,7 @@ const pct = (part: number, total: number) =>
   total > 0 ? Math.min(100, Math.round((part / total) * 100)) : 0;
 
 /** Pills that filter a list by status, each with a count. */
-function StatusPills({
+export function StatusPills({
   options,
   value,
   onChange,
@@ -367,7 +367,7 @@ function StatusPills({
     </div>
   );
 }
-function ViewSwitch({
+export function ViewSwitch({
   view,
   setView,
   label,
@@ -387,7 +387,7 @@ function ViewSwitch({
     </div>
   );
 }
-function SearchBox({
+export function SearchBox({
   value,
   onChange,
   placeholder,
