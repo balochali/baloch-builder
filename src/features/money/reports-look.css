@@ -1,0 +1,466 @@
+/*
+ * Reports page, colourful look: period chips, summary boxes, charts drawn
+ * with plain bars, and statements as cards with a share bar per account.
+ * Button rules start with "body .app-main" so the older .money-page button
+ * style does not override them.
+ */
+.rp-page {
+  display: grid;
+  gap: 18px;
+  min-width: 0;
+}
+.rp-page > * {
+  min-width: 0;
+}
+.rp-page .pt-panel {
+  border-top-color: var(--tone, var(--page-tone));
+}
+.app-main .rp-page .projects-secondary {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* Filters */
+.rp-filters {
+  display: grid;
+  gap: 12px;
+  padding: 14px 18px;
+}
+.rp-filter-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.rp-filter-head b {
+  display: block;
+  font-size: 14.5px;
+}
+.rp-filter-head small {
+  color: var(--muted-foreground);
+  font-size: 12.5px;
+}
+.rp-filter-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+}
+.rp-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+body .app-main .rp-presets button {
+  min-height: 36px;
+  padding: 0 14px;
+  border: 1px solid var(--border);
+  border-radius: 99px;
+  background: var(--card);
+  color: var(--foreground);
+  font-size: 13px;
+  font-weight: 650;
+  cursor: pointer;
+}
+body .app-main .rp-presets button:hover {
+  border-color: var(--page-tone);
+}
+body .app-main .rp-presets button[aria-pressed="true"] {
+  border-color: var(--page-tone);
+  background: var(--page-tone);
+  color: #fff;
+}
+.rp-fields {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.rp-fields label {
+  display: grid;
+  gap: 4px;
+  color: var(--muted-foreground);
+  font-size: 12px;
+  font-weight: 650;
+}
+.app-main .rp-fields input,
+.app-main .rp-fields select {
+  min-height: 38px;
+  padding: 0 10px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--card);
+  color: var(--foreground);
+  font-size: 13.5px;
+}
+.app-main .rp-fields input:focus,
+.app-main .rp-fields select:focus {
+  border-color: var(--page-tone);
+  outline: 0;
+  box-shadow: 0 0 0 3px var(--page-tone-soft);
+}
+
+/* Hint line */
+.rp-hint {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: var(--tone-soft);
+  font-size: 13px;
+}
+.rp-hint svg {
+  flex: none;
+  color: var(--tone);
+}
+
+/* Layout */
+.rp-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+  gap: 16px;
+  align-items: start;
+}
+.rp-split.is-even {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.rp-stack-cards {
+  display: grid;
+  gap: 16px;
+}
+.rp-table .data-grid {
+  margin: 0;
+}
+
+/* Statement cards */
+.rp-card .pt-panel-head {
+  align-items: flex-start;
+}
+.rp-card-total {
+  color: var(--tone);
+  font-size: 20px;
+  font-weight: 850;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.rp-lines {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.rp-lines li {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(60px, 1fr) auto 40px;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  font-size: 13.5px;
+}
+.rp-lines li:nth-child(odd) {
+  background: color-mix(in srgb, var(--muted) 55%, transparent);
+}
+.app-main .rp-lines a {
+  overflow: hidden;
+  color: var(--foreground);
+  font-weight: 650;
+  text-decoration: none;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.app-main .rp-lines a:hover {
+  color: var(--tone);
+  text-decoration: underline;
+}
+.rp-lines li > span:first-child {
+  font-weight: 650;
+}
+.rp-share,
+.rp-bar-track {
+  height: 8px;
+  overflow: hidden;
+  border-radius: 99px;
+  background: color-mix(in srgb, var(--muted) 90%, transparent);
+}
+.rp-share > span,
+.rp-bar-track > span {
+  display: block;
+  height: 100%;
+  border-radius: 99px;
+}
+.rp-lines b,
+.rp-bars b {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.rp-lines small,
+.rp-bars small {
+  color: var(--muted-foreground);
+  text-align: right;
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+}
+.rp-page .is-negative {
+  color: var(--c-rose);
+}
+.rp-page .is-positive {
+  color: var(--c-emerald);
+}
+.rp-card-foot {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 10px;
+  padding: 11px 12px;
+  border-top: 2px solid var(--tone-soft);
+  border-radius: 0 0 10px 10px;
+  background: linear-gradient(100deg, var(--tone-soft), transparent 85%);
+  font-weight: 750;
+}
+.rp-card-foot b {
+  color: var(--tone);
+  font-variant-numeric: tabular-nums;
+}
+.rp-nothing {
+  margin: 4px 0;
+  padding: 18px;
+  border: 1px dashed var(--border);
+  border-radius: 12px;
+  color: var(--muted-foreground);
+  text-align: center;
+  font-size: 13px;
+}
+
+/* Charts */
+.rp-chart .pt-panel-head {
+  flex-wrap: wrap;
+}
+.rp-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 12.5px;
+  font-weight: 650;
+}
+.rp-legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.rp-legend i,
+.rp-bar-label i {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+}
+.rp-bars {
+  display: grid;
+  gap: 14px;
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.rp-bars li {
+  display: grid;
+  grid-template-columns: minmax(0, 170px) minmax(0, 1fr) 90px;
+  align-items: center;
+  gap: 12px;
+  font-size: 13px;
+}
+.rp-bars li small {
+  grid-column: 2 / -1;
+  text-align: left;
+}
+.rp-bar-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  overflow: hidden;
+  font-weight: 650;
+  white-space: nowrap;
+}
+.rp-bar-track {
+  height: 14px;
+}
+.rp-equation {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 18px;
+  padding: 12px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--muted) 60%, transparent);
+  font-size: 13px;
+}
+.rp-equation > span:not(.rp-op) {
+  padding: 5px 11px;
+  border-radius: 99px;
+  background: var(--card);
+  box-shadow: 0 1px 4px #091a3012;
+}
+.rp-equation b {
+  margin-left: 4px;
+  font-variant-numeric: tabular-nums;
+}
+.rp-op {
+  display: inline-grid;
+  place-items: center;
+  color: var(--muted-foreground);
+  font-weight: 800;
+}
+.rp-stack {
+  display: grid;
+  grid-template-columns: 100px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px 14px;
+  margin-top: 6px;
+}
+.rp-stack-label {
+  color: var(--muted-foreground);
+  font-size: 12.5px;
+  font-weight: 700;
+}
+.rp-stack-bar {
+  display: flex;
+  gap: 2px;
+  height: 34px;
+  overflow: hidden;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--muted) 80%, transparent);
+}
+.rp-stack-bar > span {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  padding: 0 10px;
+  overflow: hidden;
+  color: #fff;
+  font-size: 12.5px;
+  font-weight: 750;
+  white-space: nowrap;
+}
+.rp-results {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.rp-results > div {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 2px 12px;
+  padding: 16px 20px;
+  border: 1px solid var(--border);
+  border-left: 5px solid var(--tone);
+  border-radius: 14px;
+  background: linear-gradient(100deg, var(--tone-soft), transparent 80%), var(--card);
+}
+.rp-results span {
+  font-size: 15px;
+  font-weight: 800;
+}
+.rp-results small {
+  grid-row: 2;
+  color: var(--muted-foreground);
+  font-size: 12.5px;
+}
+.rp-results b {
+  grid-row: 1 / 3;
+  grid-column: 2;
+  color: var(--tone);
+  font-size: 22px;
+  font-weight: 850;
+  font-variant-numeric: tabular-nums;
+}
+
+/* By project chart */
+.rp-projects {
+  display: grid;
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.rp-projects li {
+  display: grid;
+  grid-template-columns: minmax(0, 220px) minmax(0, 1fr);
+  align-items: center;
+  gap: 16px;
+}
+.rp-project-name {
+  display: grid;
+  font-weight: 750;
+}
+.app-main .rp-project-name a {
+  color: var(--foreground);
+  text-decoration: none;
+}
+.rp-project-name small {
+  font-size: 12px;
+  font-weight: 650;
+}
+.rp-project-bars {
+  display: grid;
+  gap: 5px;
+}
+.rp-project-bars > span {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 90px;
+  align-items: center;
+  gap: 10px;
+  font-size: 12.5px;
+}
+.rp-project-bars > span > span {
+  display: block;
+  height: 12px;
+  min-width: 2px;
+  border-radius: 0 6px 6px 0;
+}
+.rp-project-bars b {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.rp-table small {
+  color: var(--muted-foreground);
+}
+
+@media (max-width: 1100px) {
+  .rp-split,
+  .rp-split.is-even,
+  .rp-results {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media print {
+  .rp-filters,
+  .rp-hint {
+    display: none;
+  }
+}
+.rp-stacked {
+  display: grid;
+  gap: 16px;
+}
+.rp-stacked .rp-bars {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 36px;
+}
+.rp-table a small {
+  display: inline;
+  margin-left: 6px;
+}
+@media (max-width: 1100px) {
+  .rp-stacked .rp-bars {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
