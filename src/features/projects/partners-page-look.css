@@ -1,0 +1,437 @@
+/*
+ * Partners page (sidebar > Partners) and the Add / Edit partner dialog.
+ * Builds on the Partners boxes (pt-*), the All Land cards (lb-*) and the
+ * Reports charts (rp-*). The dialog lives outside .app-main (it is rendered in
+ * a portal) and is also opened from Feasibility, Land and Funding, so its
+ * rules stand alone.
+ */
+
+/* ---------- Add / Edit partner dialog ---------- */
+.pm-dialog {
+  --tone: var(--c-sky);
+  --tone-soft: var(--c-sky-soft);
+  width: min(760px, calc(100vw - 32px));
+  max-width: min(760px, calc(100vw - 32px));
+}
+[role="dialog"][data-slot="dialog-content"].pm-dialog.pm-dialog {
+  /* The shared dialog rule sets a gold top line with !important. */
+  border-top: 4px solid var(--tone) !important;
+}
+.pm-dialog .project-modal-actions {
+  position: sticky;
+  bottom: -22px;
+  z-index: 1;
+  margin: 0 -22px -22px;
+  padding: 14px 22px;
+  border-top: 1px solid var(--border);
+  background: var(--background);
+}
+.pm-dialog-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--border);
+}
+.pm-dialog-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  background: var(--tone-soft);
+  color: var(--tone);
+}
+.pm-dialog-head p {
+  margin: 4px 0 0;
+}
+.pm-form {
+  display: grid;
+  gap: 14px;
+}
+.pm-steps {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.pm-step {
+  min-width: 0;
+  margin: 0;
+  padding: 12px 16px 14px;
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--tone);
+  border-radius: 14px;
+  background: linear-gradient(100deg, var(--tone-soft), transparent 55%);
+}
+.pm-step legend {
+  display: flex;
+  float: left;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  margin-bottom: 10px;
+  padding: 0;
+}
+.pm-step legend > span:last-child {
+  display: grid;
+}
+.pm-step legend small {
+  color: var(--muted-foreground);
+  font-size: 12px;
+}
+.pm-step-no {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 99px;
+  background: var(--tone);
+  color: #fff;
+  font-size: 12.5px;
+  font-weight: 800;
+}
+.pm-fields {
+  display: grid;
+  clear: both;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 14px;
+}
+.pm-fields label {
+  display: grid;
+  gap: 5px;
+  font-size: 12.5px;
+  font-weight: 650;
+}
+.pm-fields select {
+  height: 36px;
+  padding: 0 10px;
+  border: 1px solid var(--input, var(--border));
+  border-radius: 8px;
+  background: var(--background);
+  color: var(--foreground);
+}
+.pm-fields input[readonly] {
+  background: var(--muted);
+  color: var(--muted-foreground);
+}
+
+/* ---------- Page ---------- */
+.pm-page .pt-summary.is-three {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.pm-avatar {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 99px;
+  background: var(--tone);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 800;
+  box-shadow: 0 6px 14px color-mix(in srgb, var(--tone) 32%, transparent);
+}
+.pm-avatar.is-big {
+  width: 56px;
+  height: 56px;
+  font-size: 19px;
+}
+.pm-avatar.is-small {
+  width: 26px;
+  height: 26px;
+  font-size: 10.5px;
+  box-shadow: none;
+}
+.pm-sub {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--muted-foreground);
+  font-size: 12.5px;
+}
+.app-main .pm-card h4 a {
+  color: inherit;
+  text-decoration: none;
+}
+.app-main .pm-card h4 a:hover {
+  color: var(--tone);
+  text-decoration: underline;
+}
+.pm-status.is-active {
+  --tone: var(--c-emerald);
+  --tone-soft: var(--c-emerald-soft);
+}
+.pm-status.is-exited {
+  --tone: var(--c-slate);
+  --tone-soft: var(--c-slate-soft);
+}
+.pm-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  margin: 0;
+  color: var(--muted-foreground);
+  font-size: 12.5px;
+}
+.pm-foot b {
+  color: var(--foreground);
+}
+body .app-main .pm-add-card {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 6px;
+  min-height: 220px;
+  padding: 18px;
+  border: 2px dashed color-mix(in srgb, var(--c-sky) 45%, var(--border));
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--c-sky-soft) 60%, transparent);
+  color: var(--c-sky);
+  font: inherit;
+  cursor: pointer;
+}
+body .app-main .pm-add-card:hover {
+  background: var(--c-sky-soft);
+}
+.pm-add-card span {
+  color: var(--muted-foreground);
+  font-size: 12.5px;
+}
+.pm-empty {
+  margin-top: 8px;
+}
+
+/* Profile */
+.pm-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  gap: 18px;
+}
+.pm-profile .pt-panel-head p {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.pm-facts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.pm-facts li {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+.pm-facts li > span:last-child {
+  display: grid;
+  min-width: 0;
+}
+.pm-facts small {
+  color: var(--muted-foreground);
+  font-size: 11.5px;
+}
+.pm-facts b {
+  overflow-wrap: anywhere;
+  font-size: 13.5px;
+  font-weight: 650;
+}
+.pm-fact-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 10px;
+  background: var(--tone-soft);
+  color: var(--tone);
+}
+.pm-notes {
+  display: flex;
+  gap: 8px;
+  margin: 12px 0 0;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--c-amber-soft);
+  font-size: 13px;
+}
+.pm-notes svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--c-amber);
+}
+.pm-docs {
+  display: flex;
+  flex-direction: column;
+}
+.pm-doc-list {
+  display: grid;
+  gap: 8px;
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+}
+.pm-doc-list li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+.pm-doc-list li > span {
+  flex: 1;
+  overflow: hidden;
+  font-weight: 650;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pm-drop {
+  display: flex;
+  position: relative;
+  align-items: center;
+  gap: 12px;
+  margin-top: auto;
+  padding: 16px;
+  border: 2px dashed color-mix(in srgb, var(--tone) 40%, var(--border));
+  border-radius: 14px;
+  background: var(--tone-soft);
+  cursor: pointer;
+}
+.pm-drop > svg {
+  color: var(--tone);
+}
+.pm-drop > span {
+  display: grid;
+}
+.pm-drop small {
+  color: var(--muted-foreground);
+}
+.pm-drop input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+/* Paid-in chart: paid and still-to-pay segments on one track per partner */
+.pm-progress-bars {
+  display: grid;
+  gap: 14px;
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.pm-progress-bars li {
+  display: grid;
+  grid-template-columns: minmax(0, 190px) minmax(0, 1fr) 90px;
+  align-items: center;
+  gap: 6px 12px;
+  font-size: 13px;
+}
+.pm-progress-bars li small {
+  grid-column: 2 / -1;
+  color: var(--muted-foreground);
+  font-size: 11.5px;
+}
+.pm-progress-bars b {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.pm-bar-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  overflow: hidden;
+  font-weight: 650;
+  white-space: nowrap;
+}
+.app-main .pm-bar-name a {
+  color: inherit;
+  text-decoration: none;
+}
+.app-main .pm-bar-name a:hover {
+  text-decoration: underline;
+}
+.pm-stack {
+  display: flex;
+  gap: 2px;
+  height: 14px;
+  overflow: hidden;
+  border-radius: 99px;
+  background: color-mix(in srgb, var(--muted) 90%, transparent);
+}
+.pm-stack > span {
+  height: 100%;
+}
+
+/* Statement partner picker */
+.pm-chooser {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+body .app-main .pm-chooser button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 38px;
+  padding: 0 14px 0 6px;
+  border: 1px solid var(--border);
+  border-radius: 99px;
+  background: var(--card);
+  color: var(--foreground);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 650;
+  cursor: pointer;
+}
+body .app-main .pm-chooser button[aria-checked="true"] {
+  border-color: var(--tone);
+  background: var(--tone-soft);
+  color: var(--tone);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--tone) 25%, transparent);
+}
+body .app-main .pm-page .lb-btn {
+  text-decoration: none;
+}
+
+@media (max-width: 900px) {
+  .pm-split,
+  .pm-page .pt-summary.is-three {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 600px) {
+  .pm-fields,
+  .pm-facts {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .pm-progress-bars li {
+    grid-template-columns: minmax(0, 1fr) 80px;
+  }
+  .pm-progress-bars .pm-stack {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+}
+
+body .app-main .pm-page .pt-panel-head > .lb-btn,
+body .app-main .pm-page .pm-doc-list .lb-btn {
+  flex: none;
+  margin-left: auto;
+  padding: 0 14px;
+}

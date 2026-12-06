@@ -101,7 +101,7 @@ const asOfPresets: { label: string; get: () => string }[] = [
   },
 ];
 
-function Hint({ children, tone = "teal" }: { children: ReactNode; tone?: Tone }) {
+export function Hint({ children, tone = "teal" }: { children: ReactNode; tone?: Tone }) {
   return (
     <p className="rp-hint" style={toneStyle(tone)}>
       <Info size={15} aria-hidden />
@@ -179,7 +179,7 @@ function StatementCard({
 }
 
 /** Horizontal bars with the name and value written beside each bar. */
-function Bars({
+export function Bars({
   rows,
 }: {
   rows: { label: string; value: number; color: string; note?: string }[];
@@ -212,7 +212,7 @@ function Bars({
   );
 }
 
-function ChartPanel({
+export function ChartPanel({
   title,
   hint,
   icon: Icon,
