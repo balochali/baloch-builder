@@ -1,0 +1,511 @@
+/*
+ * Add Entry page, colourful look: a "What happened?" picker with one coloured
+ * card per entry type, a form in numbered steps with a plain-words summary of
+ * what the entry does, a save bar, and a tidier entries list.
+ * Button rules start with "body .app-main" so the older .money-page button
+ * style does not override them.
+ */
+.ae-page {
+  display: grid;
+  gap: 20px;
+  min-width: 0;
+}
+.ae-page > * {
+  min-width: 0;
+}
+.ae-layout {
+  display: grid;
+  grid-template-columns: minmax(250px, 300px) minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+.ae-page .pt-panel {
+  border-top-color: var(--tone, var(--page-tone));
+}
+
+/* Step 1: What happened? */
+.ae-picker {
+  position: sticky;
+  top: 12px;
+  padding: 16px;
+}
+.ae-picker-head {
+  display: grid;
+  gap: 2px;
+  margin: 0 4px 12px;
+}
+.ae-picker-head b {
+  font-size: 15.5px;
+  font-weight: 800;
+}
+.ae-picker-head small {
+  color: var(--muted-foreground);
+  font-size: 12.5px;
+}
+.ae-kinds {
+  display: grid;
+  gap: 8px;
+}
+body .app-main .ae-kind-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 58px;
+  padding: 9px 12px;
+  border: 1px solid var(--border);
+  border-radius: 13px;
+  background: var(--card);
+  color: var(--foreground);
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color 0.15s,
+    background 0.15s,
+    box-shadow 0.15s,
+    transform 0.15s;
+}
+body .app-main .ae-kind-card:hover {
+  border-color: var(--tone);
+  transform: translateX(2px);
+}
+body .app-main .ae-kind-card[aria-pressed="true"] {
+  border-color: var(--tone);
+  background: linear-gradient(100deg, var(--tone-soft), transparent 90%), var(--card);
+  box-shadow:
+    inset 4px 0 0 var(--tone),
+    0 4px 14px #091a3014;
+}
+body .app-main .ae-kind-card:focus-visible {
+  outline: 2px solid var(--tone);
+  outline-offset: 2px;
+}
+.ae-kind-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 11px;
+  background: var(--tone-soft);
+  color: var(--tone);
+}
+.ae-kind-card[aria-pressed="true"] .ae-kind-icon {
+  background: var(--tone);
+  color: #fff;
+}
+.ae-kind-text {
+  display: grid;
+  min-width: 0;
+}
+.ae-kind-text b {
+  font-size: 14px;
+  font-weight: 750;
+}
+.ae-kind-text small {
+  overflow: hidden;
+  color: var(--muted-foreground);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The form panel */
+.ae-form-panel {
+  display: grid;
+  gap: 16px;
+  padding: 20px 22px;
+}
+.ae-form-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.ae-form-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 15px;
+  background: var(--tone);
+  color: #fff;
+  box-shadow: 0 6px 16px color-mix(in srgb, var(--tone) 35%, transparent);
+}
+.app-main .ae-form-head h2 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 800;
+}
+.ae-form-head .money-hint {
+  margin: 2px 0 0;
+  font-size: 13.5px;
+}
+.ae-flow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+  padding: 12px 14px;
+  border: 1px dashed color-mix(in srgb, var(--tone) 45%, var(--border));
+  border-radius: 13px;
+  background: var(--tone-soft);
+}
+.ae-flow-side {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 11px;
+  border-radius: 99px;
+  background: var(--card);
+  font-size: 13px;
+  font-weight: 700;
+  box-shadow: 0 1px 4px #091a3012;
+}
+.ae-flow-side svg {
+  color: var(--tone);
+}
+.ae-flow-arrow {
+  color: var(--tone);
+}
+.ae-flow small {
+  flex: 1 1 260px;
+  color: var(--muted-foreground);
+  font-size: 12.5px;
+}
+.ae-notice {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: var(--c-emerald-soft);
+  color: var(--c-emerald);
+  font-size: 13px;
+  font-weight: 650;
+}
+
+/* Numbered steps inside the form */
+.ae-form {
+  display: grid;
+  gap: 14px;
+}
+.ae-group {
+  min-width: 0;
+  margin: 0;
+  padding: 14px 16px 16px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--muted) 35%, var(--card));
+}
+.ae-group legend,
+.ae-journal-help {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 6px;
+}
+.ae-journal-help {
+  margin: 0 0 10px;
+  padding: 0;
+}
+.ae-group legend b,
+.ae-journal-help b {
+  display: block;
+  font-size: 14px;
+  font-weight: 750;
+}
+.ae-group legend small,
+.ae-journal-help small {
+  display: block;
+  color: var(--muted-foreground);
+  font-size: 12px;
+  font-weight: 500;
+}
+.ae-step {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 99px;
+  background: var(--tone);
+  color: #fff;
+  font-size: 12.5px;
+  font-weight: 800;
+}
+.ae-form .sales-fields {
+  gap: 4px 16px;
+  margin-top: 6px;
+}
+.ae-form label {
+  color: var(--muted-foreground);
+  font-size: 12.5px;
+  font-weight: 650;
+}
+.ae-page .ae-form input,
+.ae-page .ae-form select {
+  min-height: 42px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: var(--card);
+  color: var(--foreground);
+  font-size: 14px;
+  font-weight: 500;
+}
+.ae-page .ae-form input:focus,
+.ae-page .ae-form select:focus {
+  border-color: var(--tone);
+  outline: 0;
+  box-shadow: 0 0 0 3px var(--tone-soft);
+}
+
+/* Accountant entry lines */
+.ae-form .money-journal {
+  margin: 0;
+  padding: 14px 16px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--muted) 35%, var(--card));
+}
+.ae-form .money-journal table {
+  border-collapse: separate;
+  border-spacing: 0;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 11px;
+  background: var(--card);
+}
+.ae-form .money-journal th {
+  padding: 9px 10px;
+  background: var(--tone-soft);
+  color: var(--muted-foreground);
+  font-size: 11.5px;
+  font-weight: 750;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.ae-form .money-journal td {
+  padding: 7px 8px;
+}
+.ae-form .money-journal tfoot td {
+  border-bottom: 0;
+  background: color-mix(in srgb, var(--muted) 40%, var(--card));
+  font-weight: 750;
+}
+.ae-form .money-journal select,
+.ae-form .money-journal input {
+  min-height: 38px;
+  border-radius: 9px;
+}
+body .app-main .ae-form .money-journal tfoot button,
+body .app-main .ae-form .money-journal td button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 34px;
+  padding: 0 12px;
+  border: 1px solid color-mix(in srgb, var(--tone) 40%, var(--border));
+  border-radius: 9px;
+  background: var(--tone-soft);
+  color: var(--tone);
+  font-size: 12.5px;
+  font-weight: 700;
+}
+body .app-main .ae-form .money-journal tbody td button {
+  border-color: var(--border);
+  background: var(--card);
+  color: var(--c-rose);
+}
+.ae-form .money-ok,
+.ae-form .money-warn {
+  white-space: nowrap;
+}
+.ae-form .money-ok::before,
+.ae-form .money-warn::before {
+  content: "";
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 6px;
+  border-radius: 99px;
+  background: currentColor;
+}
+.ae-form .money-ok {
+  color: var(--c-emerald);
+}
+.ae-form .money-warn {
+  color: var(--c-amber);
+}
+
+/* Save bar */
+.ae-savebar {
+  justify-content: space-between;
+  margin: 0;
+  padding: 12px 14px 12px 18px;
+  border-radius: 14px;
+  background: linear-gradient(100deg, var(--tone-soft), transparent 80%), var(--muted);
+}
+.ae-save-summary {
+  display: grid;
+  gap: 1px;
+  margin: 0;
+  min-width: 0;
+}
+.ae-save-summary span,
+.ae-save-summary small {
+  color: var(--muted-foreground);
+  font-size: 12px;
+}
+.ae-save-summary b {
+  font-size: 15.5px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+body .app-main .ae-savebar .projects-primary {
+  min-height: 44px;
+  padding: 0 24px;
+  border-radius: 12px;
+  font-size: 14px;
+}
+
+/* Entries list (used on every page with an entries list) */
+.ae-list {
+  padding: 18px 20px;
+}
+.ae-list .money-section {
+  margin: 0 0 12px;
+}
+.app-main .money-section-head h2 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.ae-count {
+  padding: 2px 9px;
+  border-radius: 99px;
+  background: var(--page-tone-soft, var(--muted));
+  color: var(--page-tone, var(--foreground));
+  font-size: 12px;
+  font-weight: 750;
+}
+.app-main .money-section-head .sl-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 6px 12px;
+  border: 1px solid var(--border);
+  border-radius: 99px;
+  background: var(--card);
+  font-size: 13px;
+  font-weight: 650;
+  cursor: pointer;
+  --tone: var(--page-tone, var(--c-indigo));
+}
+.ae-kind {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  border-radius: 99px;
+  background: var(--tone-soft);
+  color: var(--tone);
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.ae-kind::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 99px;
+  background: currentColor;
+}
+body .app-main .money-row-actions button {
+  min-height: 30px;
+  padding: 0 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--card);
+  color: var(--foreground);
+  font-size: 12.5px;
+  font-weight: 650;
+}
+body .app-main .money-row-actions button:hover {
+  border-color: var(--page-tone, var(--c-indigo));
+  color: var(--page-tone, var(--c-indigo));
+}
+body .app-main .money-row-actions button + button:hover {
+  border-color: var(--c-rose);
+  color: var(--c-rose);
+}
+.ae-list > .money-hint {
+  margin: 0;
+}
+
+@media (max-width: 1100px) {
+  .ae-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ae-picker {
+    position: static;
+  }
+  .ae-kinds {
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  }
+}
+@media (max-width: 900px) {
+  .ae-page .pt-summary {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* Step titles sit inside the box, not on its border */
+.ae-group legend {
+  float: left;
+  width: 100%;
+  margin-bottom: 8px;
+  padding: 0;
+}
+.ae-group legend + .sales-fields {
+  clear: both;
+}
+body .app-main .money-section-head h2:has(.pt-icon)::before {
+  display: none;
+}
+
+/* Give the account box most of the room in accountant entry lines */
+.ae-form .money-journal table {
+  table-layout: fixed;
+}
+.ae-form .money-journal th:nth-child(1) {
+  width: 27%;
+}
+.ae-form .money-journal th:nth-child(2),
+.ae-form .money-journal th:nth-child(3) {
+  width: 15%;
+}
+.ae-form .money-journal th:nth-child(4),
+.ae-form .money-journal th:nth-child(5) {
+  width: 13%;
+}
+.ae-form .money-journal th:nth-child(6) {
+  width: 17%;
+}
+.ae-form .money-journal tfoot td:last-child {
+  font-size: 12px;
+}
+.ae-page .ae-form .money-journal table {
+  min-width: 680px;
+}
+.ae-page .ae-form .money-journal select,
+.ae-page .ae-form .money-journal input {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+}
+.ae-page .ae-form .money-journal .money-ok,
+.ae-page .ae-form .money-journal .money-warn {
+  white-space: nowrap;
+}
