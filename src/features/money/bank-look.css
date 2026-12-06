@@ -1,0 +1,213 @@
+/*
+ * Bank & Cash page, colourful look. Reuses the Partners boxes (pt-*), the
+ * All Land cards and filters (lb-*) and the Add Entry form steps (ae-*).
+ */
+.bk-page .pt-panel {
+  border-top-color: var(--tone, var(--page-tone));
+}
+.bk-page .pt-panel-head .projects-primary {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+.bk-summary-3 {
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+}
+
+/* Bank vs cash split inside the "Total money" box */
+.bk-split {
+  display: block;
+  height: 6px;
+  margin-top: 4px;
+  overflow: hidden;
+  border-radius: 99px;
+  background: var(--c-emerald);
+}
+.bk-split > span {
+  display: block;
+  height: 100%;
+  border-radius: 99px 0 0 99px;
+  background: var(--c-sky);
+}
+
+/* Account cards */
+.bk-card .lb-card-title small {
+  overflow: hidden;
+  color: var(--muted-foreground);
+  font-size: 12.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.bk-card.is-closed {
+  opacity: 0.75;
+}
+.bk-balance {
+  display: grid;
+  gap: 6px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--tone-soft);
+}
+.bk-balance > span:first-child {
+  color: var(--muted-foreground);
+  font-size: 12px;
+  font-weight: 700;
+}
+.bk-balance strong {
+  color: var(--tone);
+  font-size: 24px;
+  font-weight: 850;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+.bk-balance strong.is-negative {
+  color: var(--c-rose);
+}
+.bk-balance small {
+  color: var(--muted-foreground);
+  font-size: 12px;
+}
+.bk-balance .pt-meter {
+  background: color-mix(in srgb, var(--tone) 15%, var(--card));
+}
+
+/* Transfer rules on the left of the form */
+.bk-rules {
+  display: grid;
+  gap: 10px;
+}
+.bk-rules .ae-picker-head {
+  margin-bottom: 2px;
+}
+.bk-rule {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 11px 12px;
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--tone);
+  border-radius: 12px;
+  background: linear-gradient(100deg, var(--tone-soft), transparent 85%), var(--card);
+}
+.bk-rule .ae-kind-text small {
+  overflow: visible;
+  white-space: normal;
+}
+
+/* Account dialog */
+.bk-form {
+  display: grid;
+  gap: 14px;
+}
+.bk-types {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+body .bk-types button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 64px;
+  padding: 10px 14px;
+  border: 1px solid var(--border);
+  border-radius: 13px;
+  background: var(--card);
+  color: var(--foreground);
+  text-align: left;
+  cursor: pointer;
+}
+body .bk-types button[aria-pressed="true"] {
+  border-color: var(--tone);
+  background: linear-gradient(100deg, var(--tone-soft), transparent 90%), var(--card);
+  box-shadow: inset 4px 0 0 var(--tone);
+}
+.bk-types button[aria-pressed="true"] .ae-kind-icon {
+  background: var(--tone);
+  color: #fff;
+}
+.bk-types b,
+.bk-open b {
+  display: block;
+  font-size: 14px;
+}
+.bk-types small,
+.bk-open small {
+  display: block;
+  color: var(--muted-foreground);
+  font-size: 12px;
+  font-weight: 500;
+}
+.bk-form .sales-fields {
+  gap: 4px 16px;
+  margin-top: 6px;
+}
+.bk-form input:not([type="checkbox"]),
+.bk-form select {
+  min-height: 42px;
+  border-radius: 10px;
+}
+.bk-form .sl-toggle.bk-open {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 13px;
+  cursor: pointer;
+}
+
+/* Statement dialog */
+.bk-statement {
+  display: grid;
+  gap: 14px;
+}
+.bk-statement-boxes {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+.bk-statement-boxes > div {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 2px 8px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-top: 3px solid var(--tone);
+  border-radius: 12px;
+  background: linear-gradient(160deg, var(--tone-soft), transparent 70%), var(--card);
+}
+.bk-statement-boxes svg {
+  color: var(--tone);
+}
+.bk-statement-boxes span {
+  color: var(--muted-foreground);
+  font-size: 12.5px;
+  font-weight: 650;
+}
+.bk-statement-boxes b {
+  grid-column: 1 / -1;
+  font-size: 18px;
+  font-variant-numeric: tabular-nums;
+}
+.bk-statement .money-table-scroll {
+  border-radius: 12px;
+}
+.bk-statement .money-table th {
+  background: var(--c-sky-soft);
+  color: var(--muted-foreground);
+  font-size: 11.5px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+@media (max-width: 700px) {
+  .bk-types,
+  .bk-statement-boxes {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
