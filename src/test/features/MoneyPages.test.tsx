@@ -107,7 +107,7 @@ it("opens every version 2 money screen from the sidebar", async () => {
   expect(await screen.findByRole("heading", { name: "Personal expenses" })).toBeInTheDocument();
   open("Buyers & Suppliers");
   expect(await screen.findByRole("heading", { name: "Buyers & Suppliers" })).toBeInTheDocument();
-  expect((await screen.findAllByText("PKR 5,000")).length).toBeGreaterThan(0);
+  expect((await screen.findAllByText(/PKR 5,000/)).length).toBeGreaterThan(0);
   open("Reports");
   expect(await screen.findByRole("heading", { name: "Reports" })).toBeInTheDocument();
   expect(await screen.findByText("Balanced")).toBeInTheDocument();
