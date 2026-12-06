@@ -22,6 +22,7 @@ import type { SessionUser } from "@/data/session";
 import { AuthPage } from "@/features/auth/AuthPage";
 import { Dashboard } from "@/features/dashboard/Dashboard";
 import { AppShell } from "./layout/AppShell";
+import { AlertTriangle, Building2, LockKeyhole } from "lucide-react";
 function ServerRouter() {
   const [user, setUser] = useState<SessionUser | null>(null);
   const [setup, setSetup] = useState(false);
@@ -72,7 +73,18 @@ function ServerRouter() {
     };
   }, []);
   if (loading)
-    return <div className="min-h-screen grid place-items-center">Opening Baloch Builder…</div>;
+    return (
+      <div className="app-splash" role="status">
+        <span className="app-splash-logo" aria-hidden>
+          <Building2 size={30} />
+        </span>
+        <strong>Baloch Builder</strong>
+        <span className="app-splash-bar" aria-hidden>
+          <i />
+        </span>
+        <small>Opening Baloch Builder…</small>
+      </div>
+    );
   if (setup && !user)
     return (
       <FirstRunSetup
@@ -88,23 +100,9 @@ function ServerRouter() {
     return (
       <>
         {sessionError && (
-          <p
-            role="alert"
-            style={{
-              position: "fixed",
-              top: 0,
-              left: 0,
-              right: 0,
-              zIndex: 1000,
-              margin: 0,
-              padding: "0.75rem 1rem",
-              background: "var(--card)",
-              color: "var(--foreground)",
-              borderBottom: "1px solid var(--border)",
-              textAlign: "center",
-            }}
-          >
-            {sessionError}
+          <p role="alert" className="app-notice is-session">
+            <LockKeyhole size={16} aria-hidden />
+            <span>{sessionError}</span>
           </p>
         )}
         <AuthPage
@@ -128,7 +126,12 @@ function ServerRouter() {
     );
   return (
     <HashRouter>
-      {error && <p role="alert">{error}</p>}
+      {error && (
+        <p role="alert" className="app-notice is-error">
+          <AlertTriangle size={16} aria-hidden />
+          <span>{error}</span>
+        </p>
+      )}
       <Routes>
         <Route
           element={

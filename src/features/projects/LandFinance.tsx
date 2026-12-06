@@ -2,6 +2,7 @@ import { formatDate } from "@/lib/dates";
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import {
   ArrowRight,
+  Ban,
   FilePlus2,
   Handshake,
   Hourglass,
@@ -35,7 +36,7 @@ import {
   type LandFigures,
 } from "@baloch/shared";
 import { api } from "@/data/api";
-import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
+import { SalesDialog } from "./Sales";
 import { Input } from "@/components/ui/input";
 import { FundingTable, Money } from "./FundingUI";
 import "./land.css";
@@ -412,298 +413,302 @@ export function LandEntryModal({
           ? "contribution"
           : "purchase";
   return (
-    <Dialog
-      open
-      onOpenChange={(open) => {
-        if (!open && !busy) close();
+    <SalesDialog
+      title={`${record ? "Edit" : kind === "purchase" || kind === "contribution" ? "Record" : "Add"} ${title}`}
+      subtitle={`${parcel?.name ?? "Project-wide land cost"} · Amounts are in whole Pakistani rupees.`}
+      icon={
+        kind === "payments" ? (
+          <Wallet size={18} />
+        ) : kind === "costs" ? (
+          <Receipt size={18} />
+        ) : kind === "contribution" ? (
+          <Handshake size={18} />
+        ) : (
+          <MapPin size={18} />
+        )
+      }
+      tone={kind === "costs" ? "rose" : "emerald"}
+      size="medium"
+      className="land-entry-dialog"
+      close={() => {
+        if (!busy) close();
       }}
     >
-      <DialogContent className="project-detail-dialog land-entry-dialog">
-        <DialogTitle>
-          {record ? "Edit" : kind === "purchase" || kind === "contribution" ? "Record" : "Add"}{" "}
-          {title}
-        </DialogTitle>
-        <DialogDescription>
-          {parcel?.name ?? "Project-wide land cost"} · Amounts are in whole Pakistani rupees.
-        </DialogDescription>
-        <form onSubmit={submit}>
-          <fieldset disabled={busy} className="project-form-grid">
-            <label>
-              Date
-              <Input
-                name="date"
-                type="date"
-                required
-                defaultValue={
-                  payment?.paidOn ??
-                  cost?.paidOn ??
-                  bought?.agreementDate ??
-                  contribution?.contributedOn ??
-                  date()
-                }
-                max={maxDate}
-              />
-            </label>
-            {kind === "purchase" && (
-              <div className="site-contact-field">
-                <label>
-                  Seller
-                  <select required value={seller} onChange={(e) => setSeller(e.target.value)}>
-                    <option value="">Select seller</option>
-                    {sellers.map((s) => (
-                      <option key={s.id} value={s.id}>
-                        {s.name}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <button
-                  type="button"
-                  className="projects-secondary"
-                  onClick={() => setNewSeller(!newSeller)}
-                >
-                  Add seller
-                </button>
-                {newSeller && (
-                  <div>
-                    <Input
-                      aria-label="New seller name"
-                      value={sellerName}
-                      onChange={(e) => setSellerName(e.target.value)}
-                    />
-                    <button
-                      className="projects-secondary"
-                      type="button"
-                      disabled={!sellerName.trim()}
-                      onClick={() => void contact("seller")}
-                    >
-                      Save seller
-                    </button>
-                  </div>
-                )}
-              </div>
-            )}
-            {(kind === "purchase" || kind === "contribution") && (
+      <form onSubmit={submit}>
+        <fieldset disabled={busy} className="project-form-grid">
+          <label>
+            Date
+            <Input
+              name="date"
+              type="date"
+              required
+              defaultValue={
+                payment?.paidOn ??
+                cost?.paidOn ??
+                bought?.agreementDate ??
+                contribution?.contributedOn ??
+                date()
+              }
+              max={maxDate}
+            />
+          </label>
+          {kind === "purchase" && (
+            <div className="site-contact-field">
               <label>
-                {kind === "purchase" ? "Agreed price" : "Agreed land value"}
-                <Input
-                  name="amount"
-                  type="number"
-                  min="1"
-                  max="1000000000000"
-                  step="1"
-                  required
-                  defaultValue={bought?.agreedPrice ?? contribution?.agreedValue}
-                />
-              </label>
-            )}
-            {kind === "payments" && (
-              <label>
-                Reference
-                <Input name="reference" maxLength={120} defaultValue={payment?.reference} />
-              </label>
-            )}
-            {kind === "costs" && (
-              <label>
-                Category
-                <select name="category" defaultValue={cost?.category ?? "registration"}>
-                  {landCategories.map((c) => (
-                    <option key={c} value={c}>
-                      {landCategoryLabels[c]}
+                Seller
+                <select required value={seller} onChange={(e) => setSeller(e.target.value)}>
+                  <option value="">Select seller</option>
+                  {sellers.map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {s.name}
                     </option>
                   ))}
                 </select>
               </label>
-            )}
-            <label className="project-full">
-              Notes
-              <Input name="notes" maxLength={2000} defaultValue={record?.notes} />
+              <button
+                type="button"
+                className="projects-secondary"
+                onClick={() => setNewSeller(!newSeller)}
+              >
+                Add seller
+              </button>
+              {newSeller && (
+                <div>
+                  <Input
+                    aria-label="New seller name"
+                    value={sellerName}
+                    onChange={(e) => setSellerName(e.target.value)}
+                  />
+                  <button
+                    className="projects-secondary"
+                    type="button"
+                    disabled={!sellerName.trim()}
+                    onClick={() => void contact("seller")}
+                  >
+                    Save seller
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
+          {(kind === "purchase" || kind === "contribution") && (
+            <label>
+              {kind === "purchase" ? "Agreed price" : "Agreed land value"}
+              <Input
+                name="amount"
+                type="number"
+                min="1"
+                max="1000000000000"
+                step="1"
+                required
+                defaultValue={bought?.agreedPrice ?? contribution?.agreedValue}
+              />
             </label>
-            {(kind === "payments" || kind === "costs") && (
-              <section className="project-full land-sources">
-                <h3>Paid from</h3>
-                <p>
-                  Available: Bank <Money value={sheet.available.bank} /> · Cash{" "}
-                  <Money value={sheet.available.cash} />
-                </p>
-                {sources.map((s, i) => (
-                  <div className="land-source-row" key={i}>
+          )}
+          {kind === "payments" && (
+            <label>
+              Reference
+              <Input name="reference" maxLength={120} defaultValue={payment?.reference} />
+            </label>
+          )}
+          {kind === "costs" && (
+            <label>
+              Category
+              <select name="category" defaultValue={cost?.category ?? "registration"}>
+                {landCategories.map((c) => (
+                  <option key={c} value={c}>
+                    {landCategoryLabels[c]}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+          <label className="project-full">
+            Notes
+            <Input name="notes" maxLength={2000} defaultValue={record?.notes} />
+          </label>
+          {(kind === "payments" || kind === "costs") && (
+            <section className="project-full land-sources">
+              <h3>Paid from</h3>
+              <p>
+                Available: Bank <Money value={sheet.available.bank} /> · Cash{" "}
+                <Money value={sheet.available.cash} />
+              </p>
+              {sources.map((s, i) => (
+                <div className="land-source-row" key={i}>
+                  <label>
+                    Source {i + 1}
+                    <select
+                      value={s.sourceType}
+                      onChange={(e) =>
+                        setSources((v) =>
+                          v.map((row, n) =>
+                            n === i
+                              ? {
+                                  sourceType: e.target.value as LandSource["sourceType"],
+                                  amount: row.amount,
+                                }
+                              : row,
+                          ),
+                        )
+                      }
+                    >
+                      {landSourceTypes.map((t) => (
+                        <option key={t} value={t}>
+                          {landSourceLabels[t]}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <label>
+                    Amount {i + 1}
+                    <Input
+                      type="number"
+                      min="1"
+                      max="1000000000000"
+                      step="1"
+                      required
+                      value={s.amount || ""}
+                      onChange={(e) =>
+                        setSources((v) =>
+                          v.map((row, n) =>
+                            n === i ? { ...row, amount: Number(e.target.value) } : row,
+                          ),
+                        )
+                      }
+                    />
+                  </label>
+                  {s.sourceType === "partner_direct" && (
                     <label>
-                      Source {i + 1}
+                      Partner {i + 1}
                       <select
-                        value={s.sourceType}
+                        required
+                        value={s.partnerId ?? ""}
                         onChange={(e) =>
                           setSources((v) =>
                             v.map((row, n) =>
-                              n === i
-                                ? {
-                                    sourceType: e.target.value as LandSource["sourceType"],
-                                    amount: row.amount,
-                                  }
-                                : row,
+                              n === i ? { ...row, partnerId: e.target.value } : row,
                             ),
                           )
                         }
                       >
-                        {landSourceTypes.map((t) => (
-                          <option key={t} value={t}>
-                            {landSourceLabels[t]}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-                    <label>
-                      Amount {i + 1}
-                      <Input
-                        type="number"
-                        min="1"
-                        max="1000000000000"
-                        step="1"
-                        required
-                        value={s.amount || ""}
-                        onChange={(e) =>
-                          setSources((v) =>
-                            v.map((row, n) =>
-                              n === i ? { ...row, amount: Number(e.target.value) } : row,
-                            ),
-                          )
-                        }
-                      />
-                    </label>
-                    {s.sourceType === "partner_direct" && (
-                      <label>
-                        Partner {i + 1}
-                        <select
-                          required
-                          value={s.partnerId ?? ""}
-                          onChange={(e) =>
-                            setSources((v) =>
-                              v.map((row, n) =>
-                                n === i ? { ...row, partnerId: e.target.value } : row,
-                              ),
-                            )
-                          }
-                        >
-                          <option value="">Select linked partner</option>
-                          {sheet.partners
-                            .filter((p) => p.role !== "Owner")
-                            .map((p) => (
-                              <option key={p.id} value={p.id}>
-                                {p.name}
-                              </option>
-                            ))}
-                        </select>
-                      </label>
-                    )}
-                    {s.sourceType === "loan_direct" && (
-                      <label>
-                        Lender {i + 1}
-                        <select
-                          required
-                          value={s.lenderPartyId ?? ""}
-                          onChange={(e) =>
-                            setSources((v) =>
-                              v.map((row, n) =>
-                                n === i ? { ...row, lenderPartyId: e.target.value } : row,
-                              ),
-                            )
-                          }
-                        >
-                          <option value="">Select lender</option>
-                          {lenders.map((p) => (
+                        <option value="">Select linked partner</option>
+                        {sheet.partners
+                          .filter((p) => p.role !== "Owner")
+                          .map((p) => (
                             <option key={p.id} value={p.id}>
                               {p.name}
                             </option>
                           ))}
-                        </select>
-                      </label>
-                    )}
-                    {kind === "payments" && sources.length > 1 && (
-                      <button
-                        type="button"
-                        className="projects-secondary"
-                        aria-label={`Remove source ${i + 1}`}
-                        onClick={() => setSources((v) => v.filter((_, n) => n !== i))}
+                      </select>
+                    </label>
+                  )}
+                  {s.sourceType === "loan_direct" && (
+                    <label>
+                      Lender {i + 1}
+                      <select
+                        required
+                        value={s.lenderPartyId ?? ""}
+                        onChange={(e) =>
+                          setSources((v) =>
+                            v.map((row, n) =>
+                              n === i ? { ...row, lenderPartyId: e.target.value } : row,
+                            ),
+                          )
+                        }
                       >
-                        Remove
-                      </button>
-                    )}
-                  </div>
-                ))}
-                <div className="funding-actions ld-actions">
-                  {kind === "payments" && (
-                    <button
-                      type="button"
-                      className="projects-secondary"
-                      disabled={sources.length >= 30}
-                      onClick={() => setSources((v) => [...v, { sourceType: "bank", amount: 0 }])}
-                    >
-                      Add another source
-                    </button>
+                        <option value="">Select lender</option>
+                        {lenders.map((p) => (
+                          <option key={p.id} value={p.id}>
+                            {p.name}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
                   )}
-                  {sources.some((s) => s.sourceType === "loan_direct") && (
+                  {kind === "payments" && sources.length > 1 && (
                     <button
                       type="button"
                       className="projects-secondary"
-                      onClick={() => setNewLender(!newLender)}
+                      aria-label={`Remove source ${i + 1}`}
+                      onClick={() => setSources((v) => v.filter((_, n) => n !== i))}
                     >
-                      Add lender
+                      Remove
                     </button>
                   )}
                 </div>
-                {newLender && (
-                  <div>
-                    <Input
-                      aria-label="New lender name"
-                      value={lenderName}
-                      onChange={(e) => setLenderName(e.target.value)}
-                    />
-                    <button
-                      type="button"
-                      className="projects-secondary"
-                      disabled={!lenderName.trim()}
-                      onClick={() => void contact("lender")}
-                    >
-                      Save lender
-                    </button>
-                  </div>
+              ))}
+              <div className="funding-actions ld-actions">
+                {kind === "payments" && (
+                  <button
+                    type="button"
+                    className="projects-secondary"
+                    disabled={sources.length >= 30}
+                    onClick={() => setSources((v) => [...v, { sourceType: "bank", amount: 0 }])}
+                  >
+                    Add another source
+                  </button>
                 )}
-                <div className="land-payment-total">
-                  <strong>Payment total: {total.toLocaleString("en-PK")} PKR</strong>
-                  {kind === "payments" && (
-                    <span>
-                      Remaining after payment: {(remaining - total).toLocaleString("en-PK")} PKR
-                    </span>
-                  )}
-                  <small>
-                    {sources
-                      .filter((s) => s.amount > 0)
-                      .map(
-                        (s) => `${sourceName(s) ?? "Select source"} ${s.amount.toLocaleString()}`,
-                      )
-                      .join(" + ")}
-                  </small>
+                {sources.some((s) => s.sourceType === "loan_direct") && (
+                  <button
+                    type="button"
+                    className="projects-secondary"
+                    onClick={() => setNewLender(!newLender)}
+                  >
+                    Add lender
+                  </button>
+                )}
+              </div>
+              {newLender && (
+                <div>
+                  <Input
+                    aria-label="New lender name"
+                    value={lenderName}
+                    onChange={(e) => setLenderName(e.target.value)}
+                  />
+                  <button
+                    type="button"
+                    className="projects-secondary"
+                    disabled={!lenderName.trim()}
+                    onClick={() => void contact("lender")}
+                  >
+                    Save lender
+                  </button>
                 </div>
-                {problem && <p role="alert">{problem}</p>}
-              </section>
-            )}
-          </fieldset>
-          {error && (
-            <p role="alert" className="project-save-error">
-              {error}
-            </p>
+              )}
+              <div className="land-payment-total">
+                <strong>Payment total: {total.toLocaleString("en-PK")} PKR</strong>
+                {kind === "payments" && (
+                  <span>
+                    Remaining after payment: {(remaining - total).toLocaleString("en-PK")} PKR
+                  </span>
+                )}
+                <small>
+                  {sources
+                    .filter((s) => s.amount > 0)
+                    .map((s) => `${sourceName(s) ?? "Select source"} ${s.amount.toLocaleString()}`)
+                    .join(" + ")}
+                </small>
+              </div>
+              {problem && <p role="alert">{problem}</p>}
+            </section>
           )}
-          <div className="project-modal-actions">
-            <button type="button" className="projects-secondary" disabled={busy} onClick={close}>
-              Cancel
-            </button>
-            <button className="projects-primary" disabled={busy || !!problem}>
-              {busy ? "Saving…" : `Save ${title}`}
-            </button>
-          </div>
-        </form>
-      </DialogContent>
-    </Dialog>
+        </fieldset>
+        {error && (
+          <p role="alert" className="project-save-error">
+            {error}
+          </p>
+        )}
+        <div className="project-modal-actions">
+          <button type="button" className="projects-secondary" disabled={busy} onClick={close}>
+            Cancel
+          </button>
+          <button className="projects-primary" disabled={busy || !!problem}>
+            {busy ? "Saving…" : `Save ${title}`}
+          </button>
+        </div>
+      </form>
+    </SalesDialog>
   );
 }
 export function LandFinancePanel({
@@ -983,39 +988,37 @@ export function LandFinancePanel({
         />
       )}
       {voiding && (
-        <Dialog
-          open
-          onOpenChange={(open) => {
-            if (!open && !busy) setVoiding(undefined);
+        <SalesDialog
+          title="Cancel this entry"
+          subtitle="It stays in the history marked as cancelled, and its amount no longer counts."
+          icon={<Ban size={18} />}
+          tone="rose"
+          size="small"
+          close={() => {
+            if (!busy) setVoiding(undefined);
           }}
         >
-          <DialogContent className="project-detail-dialog">
-            <DialogTitle>Cancel this entry</DialogTitle>
-            <DialogDescription>
-              It stays in the history marked as cancelled, and its amount no longer counts.
-            </DialogDescription>
-            <form onSubmit={voidRecord}>
-              <label>
-                Reason
-                <Input name="reason" required maxLength={250} />
-              </label>
-              {error && <p role="alert">{error}</p>}
-              <div className="project-modal-actions">
-                <button
-                  type="button"
-                  className="projects-secondary"
-                  disabled={busy}
-                  onClick={() => setVoiding(undefined)}
-                >
-                  Keep it
-                </button>
-                <button className="projects-primary" disabled={busy}>
-                  Cancel entry
-                </button>
-              </div>
-            </form>
-          </DialogContent>
-        </Dialog>
+          <form onSubmit={voidRecord}>
+            <label>
+              Reason
+              <Input name="reason" required maxLength={250} />
+            </label>
+            {error && <p role="alert">{error}</p>}
+            <div className="project-modal-actions">
+              <button
+                type="button"
+                className="projects-secondary"
+                disabled={busy}
+                onClick={() => setVoiding(undefined)}
+              >
+                Keep it
+              </button>
+              <button className="projects-primary sl-danger-fill" disabled={busy}>
+                Cancel entry
+              </button>
+            </div>
+          </form>
+        </SalesDialog>
       )}
     </section>
   );

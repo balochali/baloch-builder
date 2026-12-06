@@ -1,0 +1,529 @@
+/*
+ * Shared look for every pop-up that uses SalesDialog (sl-dialog) but still
+ * carries older inner markup: project-form-grid fields, project-modal-actions
+ * buttons, plain textareas. Also the + Add menu and the Search pop-up.
+ * Loaded after colorful.css so it wins over the older gold/navy rules.
+ */
+
+/* Any dialog not yet using SalesDialog: drop the old gold top line. */
+[data-slot="dialog-content"]:not(.sl-dialog):not(.mobile-navigation) {
+  border-top: 4px solid var(--page-tone, var(--c-indigo)) !important;
+  border-radius: 18px !important;
+}
+
+/* Breathing room at the bottom of a dialog that has no button bar. */
+.sl-dialog-spacer {
+  height: 8px;
+}
+
+/* Three-step progress (New project). */
+.sl-dialog .sl-steps.sl-steps-3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+/* Fields */
+.sl-dialog fieldset.project-form-grid {
+  gap: 4px 16px;
+}
+.sl-dialog .project-form-grid label,
+.sl-dialog form > label {
+  display: grid;
+  gap: 6px;
+  margin: 6px 0;
+}
+.sl-dialog textarea {
+  min-height: 84px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 11px;
+  background: var(--background);
+  color: var(--foreground);
+  font-size: 14px;
+  resize: vertical;
+}
+.sl-dialog textarea:focus {
+  outline: none;
+  border-color: var(--tone, #4f46e5);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--tone, #4f46e5) 18%, transparent);
+}
+.sl-dialog input[type="file"] {
+  padding-top: 8px !important;
+  border-style: dashed !important;
+  background: var(--tone-soft) !important;
+  cursor: pointer;
+}
+.sl-dialog .project-form-grid > .sl-section,
+.sl-dialog .sl-section .project-form-grid {
+  margin: 0;
+}
+.sl-dialog [role="alert"] {
+  margin-block: 8px;
+  padding: 10px 12px;
+  border-radius: 11px;
+  background: var(--c-rose-soft);
+  color: var(--c-rose);
+  font-size: 13px;
+  font-weight: 600;
+}
+.sl-dialog .project-share-warning {
+  padding: 10px 12px;
+  border-radius: 11px;
+  background: var(--c-amber-soft);
+  color: var(--foreground);
+  font-size: 13px;
+}
+.sl-dialog .funding-confirmation {
+  padding: 14px 16px;
+  border: 1px solid color-mix(in srgb, var(--tone) 40%, var(--border));
+  border-radius: 14px;
+  background: var(--tone-soft);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.55;
+}
+.sl-dialog .funding-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 4px 0 8px;
+  padding: 0;
+  border: 0;
+}
+.sl-dialog .funding-options legend {
+  width: 100%;
+  margin-bottom: 6px;
+  font-size: 12.5px;
+  font-weight: 650;
+}
+.sl-dialog .funding-options label {
+  display: inline-flex !important;
+  align-items: center;
+  gap: 8px;
+  margin: 0 !important;
+  padding: 9px 14px;
+  border: 1.5px solid var(--border);
+  border-radius: 12px;
+  background: var(--card, var(--background));
+  cursor: pointer;
+}
+.sl-dialog .funding-options label:has(input:checked) {
+  border-color: var(--tone);
+  background: var(--tone-soft);
+}
+
+/* Older button rows become the same sticky footer as the new dialogs. */
+.sl-dialog .project-modal-actions {
+  position: sticky;
+  bottom: 0;
+  z-index: 6;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 10px;
+  margin: 16px -24px 0;
+  padding: 14px 24px;
+  border-top: 1px solid var(--border);
+  background: color-mix(in srgb, var(--card, var(--background)) 94%, transparent);
+  backdrop-filter: blur(8px);
+}
+.sl-dialog .project-modal-actions > :first-child {
+  margin-right: auto;
+}
+.sl-dialog .project-modal-actions button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+/* Footer that sits outside a form (e.g. after a confirm step). */
+.sl-dialog > .project-modal-actions {
+  margin-inline: 0 !important;
+}
+
+/* Lists of things to pick from (Pay seller). */
+.sl-pick-list {
+  display: grid;
+  gap: 8px;
+}
+.sl-pick-list button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 10px 14px;
+  border: 1.5px solid var(--border);
+  border-radius: 13px;
+  background: var(--card, var(--background));
+  color: var(--foreground);
+  font-size: 14px;
+  font-weight: 650;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color 0.15s,
+    background 0.15s;
+}
+.sl-pick-list button svg {
+  color: var(--tone);
+}
+.sl-pick-list button:hover,
+.sl-pick-list button:focus-visible {
+  border-color: var(--tone);
+  background: var(--tone-soft);
+}
+.sl-empty-note {
+  margin: 4px 0;
+  padding: 18px;
+  border: 1px dashed var(--border);
+  border-radius: 13px;
+  color: var(--muted-foreground);
+  font-size: 13.5px;
+  text-align: center;
+}
+
+/* Statement tables inside dialogs */
+.sl-dialog .bk-statement {
+  display: grid;
+  gap: 14px;
+  margin-bottom: 20px;
+}
+.sl-dialog .funding-table-scroll,
+.sl-dialog .site-sync-preview {
+  border: 1px solid var(--border);
+  border-radius: 13px;
+  overflow: auto;
+}
+.sl-dialog .funding-table-scroll th {
+  background: var(--tone-soft);
+  color: var(--muted-foreground);
+  font-size: 11.5px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.sl-dialog .funding-table-scroll th,
+.sl-dialog .funding-table-scroll td {
+  padding: 10px 12px;
+}
+.sl-dialog .site-sync-preview {
+  display: grid;
+  gap: 0;
+  margin-block: 0;
+  padding: 0;
+  list-style: none;
+}
+.sl-dialog .site-sync-preview li {
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--border);
+}
+.sl-dialog .site-sync-preview li:last-child {
+  border-bottom: 0;
+}
+.sl-dialog .site-sync-preview strong {
+  color: var(--tone);
+}
+.sl-dialog .site-sync-preview p {
+  margin: 2px 0 0;
+  color: var(--muted-foreground);
+  font-size: 13px;
+}
+
+/* New / edit project */
+.project-wizard-dialog .project-partner-rows {
+  display: grid;
+  gap: 10px;
+}
+.project-wizard-dialog .project-partner-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 140px auto;
+  align-items: end;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--card, var(--background));
+}
+.project-wizard-dialog .project-partner-row > span {
+  align-self: center;
+  font-weight: 700;
+}
+
+/* ---------- Search and + Add ---------- */
+.ga-dialog .ga-search-box {
+  position: relative;
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center;
+  margin: 0 0 12px;
+}
+.ga-dialog .ga-search-box > svg {
+  position: absolute;
+  left: 14px;
+  color: var(--tone);
+  pointer-events: none;
+}
+.ga-dialog .ga-search-box input {
+  flex: 1 1 auto;
+  width: 100%;
+  min-height: 52px !important;
+  padding-left: 44px !important;
+  padding-right: 72px !important;
+  border-radius: 14px !important;
+  font-size: 15.5px !important;
+}
+.ga-dialog .ga-search-box kbd {
+  position: absolute;
+  right: 12px;
+  padding: 2px 8px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: var(--muted);
+  color: var(--muted-foreground);
+  font-size: 11px;
+  font-family: inherit;
+}
+.ga-results {
+  display: grid;
+  gap: 6px;
+  margin: 0 0 8px;
+  padding: 0;
+  list-style: none;
+}
+.ga-results li button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 52px;
+  padding: 8px 14px 8px 9px;
+  border: 1px solid var(--border);
+  border-radius: 13px;
+  background: var(--card, var(--background));
+  color: var(--foreground);
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color 0.15s,
+    background 0.15s;
+}
+.ga-results li button:hover,
+.ga-results li button:focus-visible {
+  border-color: var(--tone);
+  background: var(--tone-soft);
+  outline: none;
+}
+.ga-result-label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 14px;
+  font-weight: 650;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ga-results small {
+  padding: 2px 10px;
+  border-radius: 99px;
+  background: var(--tone-soft);
+  color: var(--tone);
+  font-size: 11.5px;
+  font-weight: 700;
+  text-transform: capitalize;
+}
+.ga-result-go {
+  color: var(--muted-foreground);
+  opacity: 0;
+}
+.ga-results li button:hover .ga-result-go,
+.ga-results li button:focus-visible .ga-result-go {
+  opacity: 1;
+}
+.ga-empty {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  margin: 0 0 8px;
+  padding: 26px 16px;
+  border: 1px dashed var(--border);
+  border-radius: 14px;
+  color: var(--muted-foreground);
+  font-size: 13.5px;
+}
+.ga-empty svg {
+  color: var(--tone);
+  opacity: 0.7;
+}
+.ga-dialog .ga-project {
+  display: grid;
+  gap: 6px;
+  max-width: 360px;
+  margin: 6px 0 12px;
+}
+.ga-choices {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin: 6px 0 6px;
+}
+.ga-choice {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 72px;
+  padding: 12px 14px;
+  border: 1.5px solid var(--border);
+  border-radius: 14px;
+  background: var(--card, var(--background));
+  color: var(--foreground);
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color 0.15s,
+    background 0.15s,
+    transform 0.15s;
+}
+.ga-choice:hover,
+.ga-choice:focus-visible {
+  border-color: var(--tone);
+  background: var(--tone-soft);
+  transform: translateY(-1px);
+  outline: none;
+}
+.ga-choice > span:last-child {
+  display: grid;
+  gap: 2px;
+}
+.ga-choice b {
+  font-size: 14px;
+}
+.ga-choice small {
+  color: var(--muted-foreground);
+  font-size: 12px;
+  line-height: 1.35;
+}
+@media (max-width: 760px) {
+  .ga-choices {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .project-wizard-dialog .project-partner-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+}
+
+/* ---------- Opening screen and app-wide notices ---------- */
+.app-splash {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 12px;
+  min-height: 100vh;
+  background:
+    radial-gradient(
+      circle at 20% 15%,
+      color-mix(in srgb, var(--c-indigo) 22%, transparent),
+      transparent 45%
+    ),
+    radial-gradient(
+      circle at 85% 85%,
+      color-mix(in srgb, var(--c-teal) 20%, transparent),
+      transparent 45%
+    ),
+    var(--background);
+  color: var(--foreground);
+}
+.app-splash-logo {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  border-radius: 20px;
+  background: linear-gradient(135deg, var(--c-indigo), var(--c-teal));
+  color: #fff;
+  box-shadow: 0 14px 34px color-mix(in srgb, var(--c-indigo) 35%, transparent);
+}
+.app-splash strong {
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+.app-splash small {
+  color: var(--muted-foreground);
+  font-size: 13px;
+}
+.app-splash-bar {
+  position: relative;
+  width: 180px;
+  height: 5px;
+  overflow: hidden;
+  border-radius: 99px;
+  background: var(--muted);
+}
+.app-splash-bar i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 40%;
+  border-radius: 99px;
+  background: linear-gradient(90deg, var(--c-indigo), var(--c-teal));
+  animation: app-splash-move 1.1s ease-in-out infinite;
+}
+@keyframes app-splash-move {
+  0% {
+    left: -40%;
+  }
+  100% {
+    left: 100%;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .app-splash-bar i {
+    animation: none;
+    left: 30%;
+  }
+}
+.app-notice {
+  position: fixed;
+  top: 16px;
+  left: 50%;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: min(640px, calc(100vw - 32px));
+  margin: 0;
+  padding: 11px 16px;
+  border: 1px solid color-mix(in srgb, var(--tone) 35%, var(--border));
+  border-left: 5px solid var(--tone);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--tone-soft) 70%, var(--card));
+  color: var(--foreground);
+  font-size: 14px;
+  font-weight: 600;
+  box-shadow: 0 14px 34px #0f172a26;
+  transform: translateX(-50%);
+}
+.app-notice svg {
+  flex: none;
+  color: var(--tone);
+}
+.app-notice.is-session {
+  --tone: var(--c-amber);
+  --tone-soft: var(--c-amber-soft);
+}
+.app-notice.is-error {
+  --tone: var(--c-rose);
+  --tone-soft: var(--c-rose-soft);
+}
+
+/* Row buttons in the project's Money in / Money out tables: one tidy line. */
+.app-main .funding-actions {
+  flex-wrap: nowrap;
+  gap: 6px;
+}
+.app-main .funding-actions button {
+  min-height: 30px !important;
+  padding: 4px 11px !important;
+  border-radius: 9px !important;
+  font-size: 12.5px !important;
+  white-space: nowrap;
+}
+.app-main .funding-actions button:last-child:not(:first-child) {
+  color: var(--c-rose) !important;
+}

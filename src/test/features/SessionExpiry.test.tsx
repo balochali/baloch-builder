@@ -35,7 +35,7 @@ it("returns from a working page to unchanged login on 401 and clears the message
   });
   expect(await screen.findByRole("heading", { name: "Welcome back" })).toBeInTheDocument();
   expect(screen.getByRole("alert")).toHaveTextContent(SESSION_EXPIRED_MESSAGE);
-  expect(screen.getByRole("alert")).toHaveStyle({ position: "fixed", top: "0px" });
+  expect(screen.getByRole("alert")).toHaveClass("app-notice", "is-session");
   expect(rendered.container.children[1].outerHTML).toBe(loginStructure);
   expect(screen.queryByRole("button", { name: "Load accounts" })).not.toBeInTheDocument();
   fireEvent.change(screen.getByLabelText("Username"), { target: { value: user.email } });
