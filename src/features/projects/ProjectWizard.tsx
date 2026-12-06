@@ -1,6 +1,6 @@
 import { createNamedPartner } from "./PartnersMaster";
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { Building2, Plus, X } from "lucide-react";
+import { Building2, Check, Pencil, Plus, X } from "lucide-react";
 import {
   basicsSchema,
   budgetSchema,
@@ -13,10 +13,9 @@ import {
   type Partner,
   type Project,
 } from "@baloch/shared";
-import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import { SalesDialog, Section } from "./Sales";
 import { Input } from "@/components/ui/input";
 import { api } from "@/data/api";
-import { BuildingDrawing } from "./BuildingDrawing";
 
 type PartnerOption = { id: string; name: string };
 const titles = ["Name your project", "Project basics", "Partners & budget"];
@@ -163,281 +162,276 @@ export function ProjectWizard({
   }
   const share = budget.partners.reduce((sum, item) => sum + item.sharePercent, 0);
   return (
-    <Dialog
-      open
-      onOpenChange={(open) => {
-        if (!open && !pending.current) onClose();
+    <SalesDialog
+      title={initial && !initial.draft ? "Edit project" : "New project"}
+      subtitle={
+        step === 0
+          ? "Give the project a name. Next saves it as a draft, so nothing is lost."
+          : "These details are optional. You can change them later."
+      }
+      icon={initial && !initial.draft ? <Pencil size={18} /> : <Building2 size={18} />}
+      tone="indigo"
+      size="medium"
+      className="project-wizard-dialog"
+      close={() => {
+        if (!pending.current) onClose();
       }}
     >
-      <DialogContent className="project-create-dialog">
-        <div className="project-modal-art">
-          <BuildingDrawing />
-          <span>
-            <Building2 size={22} />
-          </span>
-        </div>
-        <div className="project-modal-content">
-          <ol className="project-steps" aria-label="Project setup progress">
-            {titles.map((title, index) => (
-              <li key={title} aria-current={step === index ? "step" : undefined}>
-                {index + 1}. {title}
-              </li>
-            ))}
-          </ol>
-          <DialogTitle>{titles[step]}</DialogTitle>
-          <DialogDescription>
-            {step === 0
-              ? "Next saves the project as a draft."
-              : "These details are optional. You can edit them later."}
-          </DialogDescription>
-          <form key={step} onSubmit={submit}>
-            <fieldset disabled={saving} className="project-form-grid">
-              {step === 0 && (
-                <>
-                  <label>
-                    Project name
-                    <Input
-                      autoFocus
-                      required
-                      maxLength={120}
-                      value={name}
-                      onChange={(e) => setName(e.target.value)}
-                      placeholder="e.g. Baloch Heights"
-                    />
-                  </label>
-                  <label>
-                    Project ID
-                    <Input readOnly value={reserved} placeholder="Reserving ID…" />
-                  </label>
-                </>
-              )}
-              {step === 1 && (
-                <>
-                  <label>
-                    Project type
-                    <select
-                      autoFocus
-                      value={basics.type ?? ""}
-                      onChange={(e) =>
-                        setBasics({ ...basics, type: (e.target.value || null) as Basics["type"] })
-                      }
-                    >
-                      <option value="">Select type</option>
-                      {projectTypes.map((t) => (
-                        <option key={t}>{t}</option>
-                      ))}
-                    </select>
-                  </label>
-                  <label>
-                    Status
-                    <select
-                      value={basics.status}
-                      onChange={(e) =>
-                        setBasics({ ...basics, status: e.target.value as Basics["status"] })
-                      }
-                    >
-                      {projectStatuses.map((t) => (
-                        <option key={t}>{t}</option>
-                      ))}
-                    </select>
-                  </label>
-                  <label>
-                    Address
-                    <Input
-                      maxLength={300}
-                      value={basics.address}
-                      onChange={(e) => setBasics({ ...basics, address: e.target.value })}
-                    />
-                  </label>
-                  <label>
-                    City
-                    <Input
-                      maxLength={120}
-                      value={basics.city}
-                      onChange={(e) => setBasics({ ...basics, city: e.target.value })}
-                    />
-                  </label>
-                  <label>
-                    Start date
-                    <Input
-                      type="date"
-                      value={basics.startDate ?? ""}
-                      onChange={(e) => setBasics({ ...basics, startDate: e.target.value || null })}
-                    />
-                  </label>
-                  <label>
-                    Expected completion
-                    <Input
-                      type="date"
-                      min={basics.startDate ?? undefined}
-                      value={basics.expectedEndDate ?? ""}
-                      onChange={(e) =>
-                        setBasics({ ...basics, expectedEndDate: e.target.value || null })
-                      }
-                    />
-                  </label>
-                </>
-              )}
-              {step === 2 && (
-                <>
-                  <label className="project-full">
-                    Estimated budget (PKR)
-                    <Input
-                      autoFocus
-                      type="number"
-                      min="0"
-                      step="any"
-                      value={budget.estimatedBudget ?? ""}
-                      onChange={(e) =>
-                        setBudget({ ...budget, estimatedBudget: optionalNumber(e.target.value) })
-                      }
-                    />
-                  </label>
-                  <div className="project-full project-partner-rows">
-                    {budget.partners.map((item, index) => (
-                      <div className="project-partner-row" key={item.partnerId}>
-                        <span>{item.name}</span>
-                        <label>
-                          Share %
-                          <Input
-                            aria-label={item.name + " share percent"}
-                            type="number"
-                            min="0"
-                            max="100"
-                            step="any"
-                            value={item.sharePercent}
-                            onChange={(e) =>
-                              changePartner(index, {
-                                ...item,
-                                sharePercent: Number(e.target.value),
-                              })
-                            }
-                          />
-                        </label>
-                        <button
-                          type="button"
-                          aria-label={"Remove " + item.name}
-                          className="projects-secondary"
-                          onClick={() =>
-                            setBudget({
-                              ...budget,
-                              partners: budget.partners.filter(
-                                (p) => p.partnerId !== item.partnerId,
-                              ),
+      <ol className="sl-steps sl-steps-3" aria-label="Project setup progress">
+        {titles.map((title, index) => (
+          <li
+            key={title}
+            aria-current={step === index ? "step" : undefined}
+            className={index < step ? "is-done" : undefined}
+          >
+            <b>{index < step ? <Check size={13} /> : index + 1}</b>
+            {title}
+          </li>
+        ))}
+      </ol>
+      <form key={step} onSubmit={submit}>
+        <Section
+          title={titles[step]}
+          hint={
+            step === 0
+              ? "What is the project called?"
+              : step === 1
+                ? "What kind of project it is, where it is and when it runs."
+                : "The rough budget, and which partners put money in and their share."
+          }
+        >
+          <fieldset disabled={saving} className="project-form-grid">
+            {step === 0 && (
+              <>
+                <label>
+                  Project name
+                  <Input
+                    autoFocus
+                    required
+                    maxLength={120}
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    placeholder="e.g. Baloch Heights"
+                  />
+                </label>
+                <label>
+                  Project ID
+                  <Input readOnly value={reserved} placeholder="Reserving ID…" />
+                </label>
+              </>
+            )}
+            {step === 1 && (
+              <>
+                <label>
+                  Project type
+                  <select
+                    autoFocus
+                    value={basics.type ?? ""}
+                    onChange={(e) =>
+                      setBasics({ ...basics, type: (e.target.value || null) as Basics["type"] })
+                    }
+                  >
+                    <option value="">Select type</option>
+                    {projectTypes.map((t) => (
+                      <option key={t}>{t}</option>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  Status
+                  <select
+                    value={basics.status}
+                    onChange={(e) =>
+                      setBasics({ ...basics, status: e.target.value as Basics["status"] })
+                    }
+                  >
+                    {projectStatuses.map((t) => (
+                      <option key={t}>{t}</option>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  Address
+                  <Input
+                    maxLength={300}
+                    value={basics.address}
+                    onChange={(e) => setBasics({ ...basics, address: e.target.value })}
+                  />
+                </label>
+                <label>
+                  City
+                  <Input
+                    maxLength={120}
+                    value={basics.city}
+                    onChange={(e) => setBasics({ ...basics, city: e.target.value })}
+                  />
+                </label>
+                <label>
+                  Start date
+                  <Input
+                    type="date"
+                    value={basics.startDate ?? ""}
+                    onChange={(e) => setBasics({ ...basics, startDate: e.target.value || null })}
+                  />
+                </label>
+                <label>
+                  Expected completion
+                  <Input
+                    type="date"
+                    min={basics.startDate ?? undefined}
+                    value={basics.expectedEndDate ?? ""}
+                    onChange={(e) =>
+                      setBasics({ ...basics, expectedEndDate: e.target.value || null })
+                    }
+                  />
+                </label>
+              </>
+            )}
+            {step === 2 && (
+              <>
+                <label className="project-full">
+                  Estimated budget (PKR)
+                  <Input
+                    autoFocus
+                    type="number"
+                    min="0"
+                    step="any"
+                    value={budget.estimatedBudget ?? ""}
+                    onChange={(e) =>
+                      setBudget({ ...budget, estimatedBudget: optionalNumber(e.target.value) })
+                    }
+                  />
+                </label>
+                <div className="project-full project-partner-rows">
+                  {budget.partners.map((item, index) => (
+                    <div className="project-partner-row" key={item.partnerId}>
+                      <span>{item.name}</span>
+                      <label>
+                        Share %
+                        <Input
+                          aria-label={item.name + " share percent"}
+                          type="number"
+                          min="0"
+                          max="100"
+                          step="any"
+                          value={item.sharePercent}
+                          onChange={(e) =>
+                            changePartner(index, {
+                              ...item,
+                              sharePercent: Number(e.target.value),
                             })
                           }
-                        >
-                          <X size={16} />
-                        </button>
-                      </div>
-                    ))}
-                    {options.length > 0 && (
-                      <label>
-                        Existing partner
-                        <select
-                          value={partnerChoice}
-                          onChange={(e) => setPartnerChoice(e.target.value)}
-                        >
-                          <option value="">Choose a partner</option>
-                          {options.map((option) => (
-                            <option key={option.id} value={option.id}>
-                              {option.name}
-                            </option>
-                          ))}
-                        </select>
-                      </label>
-                    )}
-                    {!partnerChoice && (
-                      <label>
-                        New partner name
-                        <Input
-                          maxLength={120}
-                          value={partnerName}
-                          onChange={(e) => setPartnerName(e.target.value)}
                         />
                       </label>
-                    )}
-                    <button
-                      type="button"
-                      className="projects-secondary"
-                      disabled={!partnerChoice && !partnerName.trim()}
-                      onClick={addPartner}
-                    >
-                      <Plus size={16} /> {partnerChoice ? "Add partner" : "Create new partner"}
-                    </button>
-                    {budget.partners.length > 0 && Math.abs(share - 100) > 0.001 && (
-                      <p role="status" className="project-share-warning">
-                        Shares total {Number(share.toFixed(2))}%. You can save and adjust them
-                        later.
-                      </p>
-                    )}
-                  </div>
-                </>
-              )}
-            </fieldset>
-            {error && (
-              <p role="alert" className="project-save-error">
-                {error}
-              </p>
+                      <button
+                        type="button"
+                        aria-label={"Remove " + item.name}
+                        className="projects-secondary"
+                        onClick={() =>
+                          setBudget({
+                            ...budget,
+                            partners: budget.partners.filter((p) => p.partnerId !== item.partnerId),
+                          })
+                        }
+                      >
+                        <X size={16} />
+                      </button>
+                    </div>
+                  ))}
+                  {options.length > 0 && (
+                    <label>
+                      Existing partner
+                      <select
+                        value={partnerChoice}
+                        onChange={(e) => setPartnerChoice(e.target.value)}
+                      >
+                        <option value="">Choose a partner</option>
+                        {options.map((option) => (
+                          <option key={option.id} value={option.id}>
+                            {option.name}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  )}
+                  {!partnerChoice && (
+                    <label>
+                      New partner name
+                      <Input
+                        maxLength={120}
+                        value={partnerName}
+                        onChange={(e) => setPartnerName(e.target.value)}
+                      />
+                    </label>
+                  )}
+                  <button
+                    type="button"
+                    className="projects-secondary"
+                    disabled={!partnerChoice && !partnerName.trim()}
+                    onClick={addPartner}
+                  >
+                    <Plus size={16} /> {partnerChoice ? "Add partner" : "Create new partner"}
+                  </button>
+                  {budget.partners.length > 0 && Math.abs(share - 100) > 0.001 && (
+                    <p role="status" className="project-share-warning">
+                      Shares total {Number(share.toFixed(2))}%. You can save and adjust them later.
+                    </p>
+                  )}
+                </div>
+              </>
             )}
-            {!reserved && error && (
-              <button
-                type="button"
-                className="projects-secondary"
-                onClick={() => {
-                  reservation.current = null;
-                  setError("");
-                  setRetry((v) => v + 1);
-                }}
-              >
-                Retry ID reservation
-              </button>
-            )}
-            <div className="project-modal-actions">
-              {step > 0 && (
-                <button
-                  type="button"
-                  disabled={saving}
-                  className="projects-secondary"
-                  onClick={() => {
-                    setError("");
-                    setStep(step - 1);
-                  }}
-                >
-                  Back
-                </button>
-              )}
-              <button
-                type="button"
-                disabled={saving}
-                className="projects-secondary"
-                onClick={onClose}
-              >
-                Cancel
-              </button>
-              {step === 2 && (!initial || initial.draft) && (
-                <button
-                  type="button"
-                  disabled={saving}
-                  className="projects-secondary"
-                  onClick={() => void advance(true)}
-                >
-                  Skip for now
-                </button>
-              )}
-              <button className="projects-primary" disabled={saving || !reserved || !name.trim()}>
-                {saving
-                  ? "Saving…"
-                  : step < 2
-                    ? "Next"
-                    : initial
-                      ? "Save project"
-                      : "Create project"}
-              </button>
-            </div>
-          </form>
+          </fieldset>
+        </Section>
+        {error && (
+          <p role="alert" className="project-save-error">
+            {error}
+          </p>
+        )}
+        {!reserved && error && (
+          <button
+            type="button"
+            className="projects-secondary"
+            onClick={() => {
+              reservation.current = null;
+              setError("");
+              setRetry((v) => v + 1);
+            }}
+          >
+            Retry ID reservation
+          </button>
+        )}
+        <div className="project-modal-actions">
+          {step > 0 && (
+            <button
+              type="button"
+              disabled={saving}
+              className="projects-secondary"
+              onClick={() => {
+                setError("");
+                setStep(step - 1);
+              }}
+            >
+              Back
+            </button>
+          )}
+          <button type="button" disabled={saving} className="projects-secondary" onClick={onClose}>
+            Cancel
+          </button>
+          {step === 2 && (!initial || initial.draft) && (
+            <button
+              type="button"
+              disabled={saving}
+              className="projects-secondary"
+              onClick={() => void advance(true)}
+            >
+              Skip for now
+            </button>
+          )}
+          <button className="projects-primary" disabled={saving || !reserved || !name.trim()}>
+            {saving ? "Saving…" : step < 2 ? "Next" : initial ? "Save project" : "Create project"}
+          </button>
         </div>
-      </DialogContent>
-    </Dialog>
+      </form>
+    </SalesDialog>
   );
 }

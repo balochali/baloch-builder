@@ -2,12 +2,22 @@ import { formatDate } from "@/lib/dates";
 import { Link, useSearchParams } from "react-router-dom";
 import { useEffect, useState, type FormEvent } from "react";
 import { feasibilitySchema, type MasterPartner, type MoneyEntry } from "@baloch/shared";
-import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import { SalesDialog } from "./Sales";
+import { toneStyle } from "@/lib/tone";
 import { Input } from "@/components/ui/input";
 import { api } from "@/data/api";
 import { calculateFeasibility } from "./feasibilityCalc";
 import { formatPercent } from "./feasibilityFormat";
-import { ArrowDownLeft, ArrowUpRight, Plus, Users } from "lucide-react";
+import {
+  ArrowDownLeft,
+  ArrowUpRight,
+  Ban,
+  FileText,
+  Plus,
+  UserPlus,
+  Users,
+  Wallet,
+} from "lucide-react";
 import { FundingTable, JournalTable, Metrics, Money, downloadFundingFile } from "./FundingUI";
 import {
   FundingSummary,
@@ -58,20 +68,45 @@ function Statement({
     if (row.accountCode === "3000") running += row.credit - row.debit;
     statementRows.push({ row, running });
   }
+  const paidIn = rows.reduce((s, r) => s + (r.credit || 0), 0);
+  const paidOut = rows.reduce((s, r) => s + (r.debit || 0), 0);
   return (
-    <Dialog
-      open
-      onOpenChange={(open) => {
-        if (!open) close();
-      }}
+    <SalesDialog
+      title={`${partner.name} statement`}
+      subtitle="Money this partner put in and took out on this project. The last column is what they still have in it."
+      icon={<FileText size={18} />}
+      tone="sky"
+      className="funding-statement"
+      close={close}
     >
-      <DialogContent className="project-detail-dialog funding-statement">
-        <DialogTitle>{partner.name} statement</DialogTitle>
-        <DialogDescription>
-          Contributions and payouts on this project. Running balance shows capital still held.
-        </DialogDescription>
+      <div className="bk-statement">
+        <div className="bk-statement-boxes">
+          <div style={toneStyle("emerald")}>
+            <ArrowDownLeft size={16} aria-hidden />
+            <span>Put in</span>
+            <b>
+              <Money value={paidIn} />
+            </b>
+          </div>
+          <div style={toneStyle("rose")}>
+            <ArrowUpRight size={16} aria-hidden />
+            <span>Taken out</span>
+            <b>
+              <Money value={paidOut} />
+            </b>
+          </div>
+          <div style={toneStyle("indigo")}>
+            <Wallet size={16} aria-hidden />
+            <span>Still in the project</span>
+            <b>
+              <Money
+                value={statementRows.length ? statementRows[statementRows.length - 1].running : 0}
+              />
+            </b>
+          </div>
+        </div>
         {!rows.length ? (
-          <p>No money entries yet.</p>
+          <p className="sl-empty-note">No money entries yet.</p>
         ) : (
           <FundingTable
             headers={["Date", "Entry no.", "Details", "Money in", "Money out", "Running capital"]}
@@ -96,8 +131,8 @@ function Statement({
             })}
           </FundingTable>
         )}
-      </DialogContent>
-    </Dialog>
+      </div>
+    </SalesDialog>
   );
 }
 
@@ -562,86 +597,84 @@ export function ProjectFunding({
         <Statement sheet={sheet} partner={statement} close={() => setStatement(undefined)} />
       )}
       {link && (
-        <Dialog
-          open
-          onOpenChange={(open) => {
-            if (!open && !busy) setLink(false);
+        <SalesDialog
+          title="Add partner to project"
+          subtitle="Pick someone from your partner list, or add a new person first."
+          icon={<UserPlus size={18} />}
+          tone="sky"
+          size="small"
+          close={() => {
+            if (!busy) setLink(false);
           }}
         >
-          <DialogContent className="project-detail-dialog">
-            <DialogTitle>Add partner to project</DialogTitle>
-            <DialogDescription>Choose a shared partner record or create one.</DialogDescription>
-            <form onSubmit={linkPartner}>
-              <label className="project-form-grid">
-                Partner
-                <select
-                  value={partnerId}
-                  onChange={(event) => setPartnerId(event.target.value)}
-                  required
-                >
-                  <option value="">Select partner</option>
-                  {sheet.partners
-                    .filter((p) => p.status === "Active" && !linked.some((l) => l.id === p.id))
-                    .map((p) => (
-                      <option key={p.id} value={p.id}>
-                        {p.name}
-                      </option>
-                    ))}
-                </select>
-              </label>
-              {dialogError && <p role="alert">{dialogError}</p>}
-              <div className="project-modal-actions">
-                <button
-                  type="button"
-                  className="projects-secondary"
-                  disabled={busy}
-                  onClick={() => setQuick(true)}
-                >
-                  Quick-add partner
-                </button>
-                <button className="projects-primary" disabled={busy || !partnerId}>
-                  Link partner
-                </button>
-              </div>
-            </form>
-          </DialogContent>
-        </Dialog>
+          <form onSubmit={linkPartner}>
+            <label>
+              Partner
+              <select
+                value={partnerId}
+                onChange={(event) => setPartnerId(event.target.value)}
+                required
+              >
+                <option value="">Select partner</option>
+                {sheet.partners
+                  .filter((p) => p.status === "Active" && !linked.some((l) => l.id === p.id))
+                  .map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.name}
+                    </option>
+                  ))}
+              </select>
+            </label>
+            {dialogError && <p role="alert">{dialogError}</p>}
+            <div className="project-modal-actions">
+              <button
+                type="button"
+                className="projects-secondary"
+                disabled={busy}
+                onClick={() => setQuick(true)}
+              >
+                Quick-add partner
+              </button>
+              <button className="projects-primary" disabled={busy || !partnerId}>
+                Add to project
+              </button>
+            </div>
+          </form>
+        </SalesDialog>
       )}
       {quick && <PartnerEditor close={() => setQuick(false)} onSaved={addPartner} />}
       {voiding && (
-        <Dialog
-          open
-          onOpenChange={(open) => {
-            if (!open && !busy) setVoiding(undefined);
+        <SalesDialog
+          title={`Cancel entry ${voiding.voucherId}`}
+          subtitle="The money is put back as if it never happened. The entry stays in the history, crossed out."
+          icon={<Ban size={18} />}
+          tone="rose"
+          size="small"
+          close={() => {
+            if (!busy) setVoiding(undefined);
           }}
         >
-          <DialogContent className="project-detail-dialog">
-            <DialogTitle>Cancel entry {voiding.voucherId}</DialogTitle>
-            <DialogDescription>
-              This entry stays in the history. A reversal will undo its effect on balances.
-            </DialogDescription>
-            <form onSubmit={voidEntry}>
-              <label>
-                Reason
-                <Input name="reason" required autoFocus maxLength={250} />
-              </label>
-              {dialogError && <p role="alert">{dialogError}</p>}
-              <div className="project-modal-actions">
-                <button
-                  type="button"
-                  className="projects-secondary"
-                  disabled={busy}
-                  onClick={() => setVoiding(undefined)}
-                >
-                  Keep it
-                </button>
-                <button className="projects-primary" disabled={busy}>
-                  Cancel this entry
-                </button>
-              </div>
-            </form>
-          </DialogContent>
-        </Dialog>
+          <form onSubmit={voidEntry}>
+            <label>
+              Reason
+              <Input name="reason" required autoFocus maxLength={250} />
+            </label>
+            {dialogError && <p role="alert">{dialogError}</p>}
+            <div className="project-modal-actions">
+              <button
+                type="button"
+                className="projects-secondary"
+                disabled={busy}
+                onClick={() => setVoiding(undefined)}
+              >
+                Keep it
+              </button>
+              <button className="projects-primary sl-danger-fill" disabled={busy}>
+                Cancel this entry
+              </button>
+            </div>
+          </form>
+        </SalesDialog>
       )}
     </section>
   );

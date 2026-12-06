@@ -10,7 +10,8 @@ import {
   type MoneyEntry,
   type Payout,
 } from "@baloch/shared";
-import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import { ArrowDownLeft, ArrowUpRight, Landmark } from "lucide-react";
+import { SalesDialog } from "./Sales";
 import { Input } from "@/components/ui/input";
 import { api } from "@/data/api";
 import { parsePKR, formatPKR } from "./feasibilityFormat";
@@ -73,46 +74,46 @@ export function LenderEditor({
     }
   }
   return (
-    <Dialog
-      open
-      onOpenChange={(open) => {
-        if (!open && !busy) close();
+    <SalesDialog
+      title="Add lender"
+      subtitle="The person or bank that lent money to this project. Only the name is required."
+      icon={<Landmark size={18} />}
+      tone="amber"
+      size="small"
+      close={() => {
+        if (!busy) close();
       }}
     >
-      <DialogContent className="project-detail-dialog">
-        <DialogTitle>Add lender</DialogTitle>
-        <DialogDescription>Save contact information for the loan.</DialogDescription>
-        <form onSubmit={submit}>
-          <fieldset className="project-form-grid" disabled={busy}>
-            <label>
-              Name
-              <Input name="name" autoFocus required maxLength={120} />
-            </label>
-            <label>
-              Phone
-              <Input name="phone" type="tel" maxLength={120} />
-            </label>
-            <label>
-              Address
-              <Input name="address" maxLength={500} />
-            </label>
-            <label>
-              Notes
-              <Input name="notes" maxLength={500} />
-            </label>
-          </fieldset>
-          {error && <p role="alert">{error}</p>}
-          <div className="project-modal-actions">
-            <button type="button" className="projects-secondary" disabled={busy} onClick={close}>
-              Cancel
-            </button>
-            <button className="projects-primary" disabled={busy}>
-              Save lender
-            </button>
-          </div>
-        </form>
-      </DialogContent>
-    </Dialog>
+      <form onSubmit={submit}>
+        <fieldset className="project-form-grid" disabled={busy}>
+          <label>
+            Name
+            <Input name="name" autoFocus required maxLength={120} />
+          </label>
+          <label>
+            Phone
+            <Input name="phone" type="tel" maxLength={120} />
+          </label>
+          <label>
+            Address
+            <Input name="address" maxLength={500} />
+          </label>
+          <label>
+            Notes
+            <Input name="notes" maxLength={500} />
+          </label>
+        </fieldset>
+        {error && <p role="alert">{error}</p>}
+        <div className="project-modal-actions">
+          <button type="button" className="projects-secondary" disabled={busy} onClick={close}>
+            Cancel
+          </button>
+          <button className="projects-primary" disabled={busy}>
+            Save lender
+          </button>
+        </div>
+      </form>
+    </SalesDialog>
   );
 }
 export function MoneyEntryForm({
@@ -269,259 +270,261 @@ export function MoneyEntryForm({
   }
   return (
     <>
-      <Dialog
-        open
-        onOpenChange={(open) => {
-          if (!open && !busy) close();
+      <SalesDialog
+        title={`${entry ? "Edit" : "Add"} money ${direction}`}
+        subtitle={
+          confirmation
+            ? "Check the details below, then save."
+            : direction === "in"
+              ? "Money that came into the project. Fill in the details, then review before saving."
+              : "Money that went out of the project. Fill in the details, then review before saving."
+        }
+        icon={direction === "in" ? <ArrowDownLeft size={18} /> : <ArrowUpRight size={18} />}
+        tone={direction === "in" ? "emerald" : "rose"}
+        size="medium"
+        close={() => {
+          if (!busy) close();
         }}
       >
-        <DialogContent className="project-detail-dialog">
-          <DialogTitle>
-            {entry ? "Edit" : "Add"} money {direction}
-          </DialogTitle>
-          <DialogDescription>Review the details before saving this entry.</DialogDescription>
-          <form onSubmit={review} hidden={!!confirmation}>
-            <fieldset className="project-form-grid" disabled={busy}>
-              {direction === "in" ? (
-                <>
-                  <fieldset className="project-full funding-options">
-                    <legend>Where is the money coming from?</legend>
-                    {(Object.entries(sourceLabels) as [Funding["sourceType"], string][]).map(
-                      ([key, label]) => (
-                        <label key={key}>
-                          <input
-                            type="radio"
-                            checked={source === key}
-                            onChange={() => setSource(key)}
-                          />
-                          {label}
-                        </label>
-                      ),
-                    )}
-                    <label>Customer payments are recorded in the Sales tab</label>
-                  </fieldset>
-                  {source === "partner" && (
-                    <label>
-                      Partner
-                      <select name="partnerId" defaultValue={priorIn?.partnerId ?? ""} required>
-                        <option value="">Select partner</option>
-                        {partnerOptions
-                          .filter((p) => p.role !== "Owner")
-                          .map((p) => (
-                            <option key={p.id} value={p.id}>
-                              {p.name}
-                            </option>
-                          ))}
-                      </select>
-                    </label>
-                  )}
-                  {source === "owner" && (
-                    <p className="project-full">Money source: {owner?.name ?? "Owner"}</p>
-                  )}
-                  {source === "loan" && (
-                    <>
-                      <div className="site-contact-field">
-                        <label>
-                          Lender
-                          <select
-                            value={lenderId}
-                            onChange={(event) => setLenderId(event.target.value)}
-                            required
-                          >
-                            <option value="">Select lender</option>
-                            {sheet.lenders.map((l) => (
-                              <option key={l.id} value={l.id}>
-                                {l.name}
-                              </option>
-                            ))}
-                          </select>
-                        </label>
-                        <button
-                          type="button"
-                          className="projects-secondary"
-                          onClick={() => setAddLender(true)}
-                        >
-                          Add lender
-                        </button>
-                      </div>
-                      <label>
-                        Loan type
-                        <select
-                          name="loanType"
-                          defaultValue={priorIn?.loanTerms?.loanType ?? "Bank loan"}
-                        >
-                          <option>Bank loan</option>
-                          <option>Personal loan</option>
-                          <option>Other</option>
-                        </select>
-                      </label>
-                      <label>
-                        Markup % per year
-                        <Input
-                          name="markupPercent"
-                          type="number"
-                          min={0}
-                          max={100}
-                          step="0.01"
-                          defaultValue={priorIn?.loanTerms?.markupPercent}
+        <form onSubmit={review} hidden={!!confirmation}>
+          <fieldset className="project-form-grid" disabled={busy}>
+            {direction === "in" ? (
+              <>
+                <fieldset className="project-full funding-options">
+                  <legend>Where is the money coming from?</legend>
+                  {(Object.entries(sourceLabels) as [Funding["sourceType"], string][]).map(
+                    ([key, label]) => (
+                      <label key={key}>
+                        <input
+                          type="radio"
+                          checked={source === key}
+                          onChange={() => setSource(key)}
                         />
+                        {label}
                       </label>
-                      <label>
-                        Due date
-                        <Input
-                          name="dueDate"
-                          type="date"
-                          defaultValue={priorIn?.loanTerms?.dueDate}
-                        />
-                      </label>
-                    </>
+                    ),
                   )}
+                  <label>Customer payments are recorded in the Sales tab</label>
+                </fieldset>
+                {source === "partner" && (
                   <label>
-                    Purpose
-                    <select name="purpose" defaultValue={priorIn?.purpose ?? "General"}>
-                      <option>Land</option>
-                      <option>Construction</option>
-                      <option>General</option>
-                    </select>
-                  </label>
-                </>
-              ) : (
-                <>
-                  <label>
-                    Payment kind
-                    <select
-                      value={kind}
-                      onChange={(event) => setKind(event.target.value as Payout["kind"])}
-                    >
-                      {Object.entries(payoutLabels).map(([key, label]) => (
-                        <option key={key} value={key}>
-                          {label}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                  {kind.startsWith("loan_") ? (
-                    <label>
-                      Loan
-                      <select
-                        name="loanFundingId"
-                        defaultValue={priorOut?.loanFundingId ?? ""}
-                        required
-                      >
-                        <option value="">Select loan</option>
-                        {loans.map((loan) => {
-                          if (!isFunding(loan)) return null;
-                          const key = loan.data.loanKey ?? loan.id;
-                          return (
-                            <option key={key} value={key}>
-                              {loanLabel(key)} · {formatDate(loan.data.date)} ·{" "}
-                              {formatPKR(loanOutstanding(sheet.entries, sheet.lines, key))}{" "}
-                              outstanding
-                            </option>
-                          );
-                        })}
-                      </select>
-                    </label>
-                  ) : (
-                    <label>
-                      Partner
-                      <select name="partnerId" defaultValue={priorOut?.partnerId ?? ""} required>
-                        <option value="">Select partner</option>
-                        {partnerOptions.map((p) => (
+                    Partner
+                    <select name="partnerId" defaultValue={priorIn?.partnerId ?? ""} required>
+                      <option value="">Select partner</option>
+                      {partnerOptions
+                        .filter((p) => p.role !== "Owner")
+                        .map((p) => (
                           <option key={p.id} value={p.id}>
                             {p.name}
                           </option>
                         ))}
+                    </select>
+                  </label>
+                )}
+                {source === "owner" && (
+                  <p className="project-full">Money source: {owner?.name ?? "Owner"}</p>
+                )}
+                {source === "loan" && (
+                  <>
+                    <div className="site-contact-field">
+                      <label>
+                        Lender
+                        <select
+                          value={lenderId}
+                          onChange={(event) => setLenderId(event.target.value)}
+                          required
+                        >
+                          <option value="">Select lender</option>
+                          {sheet.lenders.map((l) => (
+                            <option key={l.id} value={l.id}>
+                              {l.name}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                      <button
+                        type="button"
+                        className="projects-secondary"
+                        onClick={() => setAddLender(true)}
+                      >
+                        Add lender
+                      </button>
+                    </div>
+                    <label>
+                      Loan type
+                      <select
+                        name="loanType"
+                        defaultValue={priorIn?.loanTerms?.loanType ?? "Bank loan"}
+                      >
+                        <option>Bank loan</option>
+                        <option>Personal loan</option>
+                        <option>Other</option>
                       </select>
                     </label>
-                  )}
-                </>
-              )}
-              <label>
-                Date
-                <Input
-                  type="date"
-                  name="date"
-                  defaultValue={entry?.data.date ?? dateToday()}
-                  required
-                />
-              </label>
-              <label>
-                Amount (PKR)
-                <Input
-                  name="amount"
-                  placeholder="e.g. 1,000,000 or 10L"
-                  defaultValue={entry?.data.amount.toLocaleString("en-PK")}
-                  required
-                />
-              </label>
-              <label>
-                {direction === "in" ? "Received into" : "Paid from"}
-                <select name="account" defaultValue={entry?.data.account ?? "company_bank"}>
-                  <option value="company_bank">Company bank</option>
-                  <option value="company_cash">Company cash</option>
-                </select>
-              </label>
-              <label>
-                Reference or cheque number
-                <Input name="refNo" defaultValue={entry?.data.refNo} maxLength={120} />
-              </label>
-              <label className="project-full">
-                Notes
-                <textarea name="notes" defaultValue={entry?.data.notes} maxLength={500} />
-              </label>
-              {direction === "in" && (
-                <label className="project-full">
-                  Attachment
-                  <Input name="attachment" type="file" />
+                    <label>
+                      Markup % per year
+                      <Input
+                        name="markupPercent"
+                        type="number"
+                        min={0}
+                        max={100}
+                        step="0.01"
+                        defaultValue={priorIn?.loanTerms?.markupPercent}
+                      />
+                    </label>
+                    <label>
+                      Due date
+                      <Input
+                        name="dueDate"
+                        type="date"
+                        defaultValue={priorIn?.loanTerms?.dueDate}
+                      />
+                    </label>
+                  </>
+                )}
+                <label>
+                  Purpose
+                  <select name="purpose" defaultValue={priorIn?.purpose ?? "General"}>
+                    <option>Land</option>
+                    <option>Construction</option>
+                    <option>General</option>
+                  </select>
                 </label>
-              )}
-            </fieldset>
+              </>
+            ) : (
+              <>
+                <label>
+                  Payment kind
+                  <select
+                    value={kind}
+                    onChange={(event) => setKind(event.target.value as Payout["kind"])}
+                  >
+                    {Object.entries(payoutLabels).map(([key, label]) => (
+                      <option key={key} value={key}>
+                        {label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                {kind.startsWith("loan_") ? (
+                  <label>
+                    Loan
+                    <select
+                      name="loanFundingId"
+                      defaultValue={priorOut?.loanFundingId ?? ""}
+                      required
+                    >
+                      <option value="">Select loan</option>
+                      {loans.map((loan) => {
+                        if (!isFunding(loan)) return null;
+                        const key = loan.data.loanKey ?? loan.id;
+                        return (
+                          <option key={key} value={key}>
+                            {loanLabel(key)} · {formatDate(loan.data.date)} ·{" "}
+                            {formatPKR(loanOutstanding(sheet.entries, sheet.lines, key))}{" "}
+                            outstanding
+                          </option>
+                        );
+                      })}
+                    </select>
+                  </label>
+                ) : (
+                  <label>
+                    Partner
+                    <select name="partnerId" defaultValue={priorOut?.partnerId ?? ""} required>
+                      <option value="">Select partner</option>
+                      {partnerOptions.map((p) => (
+                        <option key={p.id} value={p.id}>
+                          {p.name}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                )}
+              </>
+            )}
+            <label>
+              Date
+              <Input
+                type="date"
+                name="date"
+                defaultValue={entry?.data.date ?? dateToday()}
+                required
+              />
+            </label>
+            <label>
+              Amount (PKR)
+              <Input
+                name="amount"
+                placeholder="e.g. 1,000,000 or 10L"
+                defaultValue={entry?.data.amount.toLocaleString("en-PK")}
+                required
+              />
+            </label>
+            <label>
+              {direction === "in" ? "Received into" : "Paid from"}
+              <select name="account" defaultValue={entry?.data.account ?? "company_bank"}>
+                <option value="company_bank">Company bank</option>
+                <option value="company_cash">Company cash</option>
+              </select>
+            </label>
+            <label>
+              Reference or cheque number
+              <Input name="refNo" defaultValue={entry?.data.refNo} maxLength={120} />
+            </label>
+            <label className="project-full">
+              Notes
+              <textarea name="notes" defaultValue={entry?.data.notes} maxLength={500} />
+            </label>
+            {direction === "in" && (
+              <label className="project-full">
+                Attachment
+                <Input name="attachment" type="file" />
+              </label>
+            )}
+          </fieldset>
+          <div className="project-modal-actions">
+            <button type="button" className="projects-secondary" onClick={close} disabled={busy}>
+              Cancel
+            </button>
+            <button className="projects-primary" disabled={busy}>
+              Review entry
+            </button>
+          </div>
+        </form>
+        {confirmation && (
+          <>
+            <p className="funding-confirmation">{confirmation.text}</p>
+            {entry && <p>The old entry will be cancelled and replaced. It stays in the history.</p>}
+            {confirmation.warnings.map((warning) => (
+              <p key={warning} className="project-share-warning">
+                {warning}
+              </p>
+            ))}
             <div className="project-modal-actions">
-              <button type="button" className="projects-secondary" onClick={close} disabled={busy}>
-                Cancel
+              <button
+                type="button"
+                className="projects-secondary"
+                onClick={() => {
+                  setConfirmation(undefined);
+                  setError("");
+                }}
+                disabled={busy}
+              >
+                Back
               </button>
-              <button className="projects-primary" disabled={busy}>
-                Review entry
+              <button className="projects-primary" onClick={() => void save()} disabled={busy}>
+                {busy ? "Saving..." : "Save entry"}
               </button>
             </div>
-          </form>
-          {confirmation && (
-            <>
-              <p className="funding-confirmation">{confirmation.text}</p>
-              {entry && (
-                <p>The old entry will be cancelled and replaced. It stays in the history.</p>
-              )}
-              {confirmation.warnings.map((warning) => (
-                <p key={warning} className="project-share-warning">
-                  {warning}
-                </p>
-              ))}
-              <div className="project-modal-actions">
-                <button
-                  type="button"
-                  className="projects-secondary"
-                  onClick={() => {
-                    setConfirmation(undefined);
-                    setError("");
-                  }}
-                  disabled={busy}
-                >
-                  Back
-                </button>
-                <button className="projects-primary" onClick={() => void save()} disabled={busy}>
-                  {busy ? "Saving..." : "Save entry"}
-                </button>
-              </div>
-            </>
-          )}
-          {error && (
-            <p role="alert" className="project-save-error">
-              {error}
-            </p>
-          )}
-        </DialogContent>
-      </Dialog>
+          </>
+        )}
+        {error && (
+          <p role="alert" className="project-save-error">
+            {error}
+          </p>
+        )}
+      </SalesDialog>
       {addLender && (
         <LenderEditor
           endpoint={endpoint}

@@ -21,7 +21,7 @@ import {
   type SiteBuilding,
 } from "@baloch/shared";
 import { Input } from "@/components/ui/input";
-import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import { SalesDialog } from "./Sales";
 import { api } from "@/data/api";
 import { FeasibilityGrid, numberCell, numericValue, type Cell } from "./FeasibilityGrid";
 import {
@@ -665,49 +665,46 @@ export function ProjectBuilding({
         )}
       </BuildingPanel>
       {preview && (
-        <Dialog
-          open
-          onOpenChange={(open) => {
-            if (!open && !syncing) setPreview(undefined);
+        <SalesDialog
+          title="Update the Feasibility sales plan?"
+          subtitle="Only unit names, counts and sizes change. Rates and sold percentages stay as they are."
+          icon={<Calculator size={18} />}
+          tone="violet"
+          size="medium"
+          close={() => {
+            if (!syncing) setPreview(undefined);
           }}
         >
-          <DialogContent className="project-detail-dialog">
-            <DialogTitle>Review feasibility sales changes</DialogTitle>
-            <DialogDescription>
-              Only unit names, counts and sizes will change. Existing rates and sold percentages
-              will be kept.
-            </DialogDescription>
-            <ul className="site-sync-preview">
-              {preview.changes.map(({ before, after }) => (
-                <li key={after.name + ":" + after.area}>
-                  <strong>
-                    {before ? "Update" : "Add"} {after.name}
-                  </strong>
-                  <p>
-                    {before ? display(before) + " → " : ""}
-                    {display(after)}
-                  </p>
-                </li>
-              ))}
-            </ul>
-            <div className="project-modal-actions">
-              <button
-                className="projects-secondary"
-                disabled={syncing}
-                onClick={() => setPreview(undefined)}
-              >
-                Cancel
-              </button>
-              <button
-                className="projects-primary"
-                disabled={syncing || feasibilityPending}
-                onClick={() => void sync(preview.token)}
-              >
-                {syncing ? "Updating..." : "Yes, update the plan"}
-              </button>
-            </div>
-          </DialogContent>
-        </Dialog>
+          <ul className="site-sync-preview">
+            {preview.changes.map(({ before, after }) => (
+              <li key={after.name + ":" + after.area}>
+                <strong>
+                  {before ? "Update" : "Add"} {after.name}
+                </strong>
+                <p>
+                  {before ? display(before) + " → " : ""}
+                  {display(after)}
+                </p>
+              </li>
+            ))}
+          </ul>
+          <div className="project-modal-actions">
+            <button
+              className="projects-secondary"
+              disabled={syncing}
+              onClick={() => setPreview(undefined)}
+            >
+              Cancel
+            </button>
+            <button
+              className="projects-primary"
+              disabled={syncing || feasibilityPending}
+              onClick={() => void sync(preview.token)}
+            >
+              {syncing ? "Updating..." : "Yes, update the plan"}
+            </button>
+          </div>
+        </SalesDialog>
       )}
     </section>
   );

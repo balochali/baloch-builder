@@ -184,7 +184,10 @@ export function SalesDialog({
   subtitle,
   tone = "indigo",
   size,
+  className,
 }: {
+  /** Extra class names for the dialog box. */
+  className?: string;
   money?: boolean;
   title: string;
   close: () => void;
@@ -207,7 +210,7 @@ export function SalesDialog({
       }}
     >
       <DialogContent
-        className={`sales-dialog sl-dialog ${size ? "is-" + size : ""}`}
+        className={`sales-dialog sl-dialog ${size ? "is-" + size : ""} ${className ?? ""}`}
         style={toneStyle(tone)}
       >
         <header className="sl-dialog-head">

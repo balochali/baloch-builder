@@ -68,7 +68,7 @@ describe("Sales actions", () => {
       </MemoryRouter>,
     );
     fireEvent.keyDown(window, { key: "k", ctrlKey: true });
-    fireEvent.change(screen.getByPlaceholderText("Type at least two characters"), {
+    fireEvent.change(screen.getByLabelText("Find a project, unit, customer, partner or entry"), {
       target: { value: "Ali" },
     });
     await screen.findByText("A-101");

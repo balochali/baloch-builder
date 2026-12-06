@@ -546,6 +546,9 @@ function People({ rows }: { rows: PartyRow[] }) {
       {viewing && (
         <SalesDialog
           title={statement.data ? `${statement.data.party.name} statement` : "Statement"}
+          subtitle="Every bill and payment with this person, across all projects, oldest first."
+          icon={<FileText size={18} />}
+          tone="rose"
           close={() => setViewing(undefined)}
         >
           {statement.data ? (
@@ -553,9 +556,7 @@ function People({ rows }: { rows: PartyRow[] }) {
           ) : (
             <p role={statement.error ? "alert" : "status"}>{statement.error || "Loading…"}</p>
           )}
-          <p className="money-hint">
-            This is their full statement across all projects, with every bill and payment.
-          </p>
+          <div className="sl-dialog-spacer" />
         </SalesDialog>
       )}
     </section>

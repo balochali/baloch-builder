@@ -17,7 +17,9 @@ import {
   Pencil,
   Plus,
   Ruler,
+  UserPlus,
   UserRound,
+  Wallet,
 } from "lucide-react";
 import { AreaInput } from "@/components/AreaInput";
 import { useAreaSettings } from "@/stores/areaStore";
@@ -30,7 +32,7 @@ import {
   type Project,
   type SiteParty,
 } from "@baloch/shared";
-import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import { SalesDialog } from "./Sales";
 import { Input } from "@/components/ui/input";
 import { api } from "@/data/api";
 import { encodeAttachments, totalLandSqft, type SiteData } from "./projectSite";
@@ -73,50 +75,50 @@ function QuickAdd({
     }
   }
   return (
-    <Dialog
-      open
-      onOpenChange={(open) => {
-        if (!open && !busy) close();
+    <SalesDialog
+      title="Add seller"
+      subtitle="The person you bought the land from. Only the name is required."
+      icon={<UserPlus size={18} />}
+      tone="emerald"
+      size="small"
+      close={() => {
+        if (!busy) close();
       }}
     >
-      <DialogContent className="project-detail-dialog">
-        <DialogTitle>Add seller</DialogTitle>
-        <DialogDescription>Save the contact and select it for this parcel.</DialogDescription>
-        <form onSubmit={submit}>
-          <fieldset disabled={busy} className="project-form-grid">
-            <label className="project-full">
-              Name
-              <Input name="name" autoFocus required maxLength={120} />
-            </label>
-            {
-              <>
-                <label>
-                  Phone
-                  <Input name="phone" type="tel" maxLength={120} />
-                </label>
-                <label>
-                  Address
-                  <Input name="address" maxLength={500} />
-                </label>
-                <label className="project-full">
-                  Notes
-                  <Input name="notes" maxLength={500} />
-                </label>
-              </>
-            }
-          </fieldset>
-          {error && <p role="alert">{error}</p>}
-          <div className="project-modal-actions">
-            <button className="projects-secondary" type="button" onClick={close} disabled={busy}>
-              Cancel
-            </button>
-            <button className="projects-primary" disabled={busy}>
-              {busy ? "Saving..." : "Save seller"}
-            </button>
-          </div>
-        </form>
-      </DialogContent>
-    </Dialog>
+      <form onSubmit={submit}>
+        <fieldset disabled={busy} className="project-form-grid">
+          <label className="project-full">
+            Name
+            <Input name="name" autoFocus required maxLength={120} />
+          </label>
+          {
+            <>
+              <label>
+                Phone
+                <Input name="phone" type="tel" maxLength={120} />
+              </label>
+              <label>
+                Address
+                <Input name="address" maxLength={500} />
+              </label>
+              <label className="project-full">
+                Notes
+                <Input name="notes" maxLength={500} />
+              </label>
+            </>
+          }
+        </fieldset>
+        {error && <p role="alert">{error}</p>}
+        <div className="project-modal-actions">
+          <button className="projects-secondary" type="button" onClick={close} disabled={busy}>
+            Cancel
+          </button>
+          <button className="projects-primary" disabled={busy}>
+            {busy ? "Saving..." : "Save seller"}
+          </button>
+        </div>
+      </form>
+    </SalesDialog>
   );
 }
 
@@ -226,25 +228,29 @@ export function ProjectLand({
   return (
     <section className="project-site">
       {manage && actionParams.get("action") === "pay-seller" && finance.sheet && (
-        <Dialog
-          open
-          onOpenChange={(o) => {
-            if (!o) setActionParams({});
-          }}
+        <SalesDialog
+          title="Pay seller"
+          subtitle="Choose the plot you are paying for."
+          icon={<Wallet size={18} />}
+          tone="emerald"
+          size="small"
+          close={() => setActionParams({})}
         >
-          <DialogContent>
-            <DialogTitle>Pay seller</DialogTitle>
-            <DialogDescription>Choose the purchase you want to pay.</DialogDescription>
+          <div className="sl-pick-list">
             {finance.sheet.purchases
               .filter((p) => p.status === "posted")
               .map((p) => (
-                <button key={p.id} onClick={() => setPayParcel(p.parcelId)}>
-                  {site.parcels.find((x) => x.id === p.parcelId)?.name ?? "Purchase"}
+                <button key={p.id} type="button" onClick={() => setPayParcel(p.parcelId)}>
+                  <MapPin size={16} aria-hidden />
+                  <span>{site.parcels.find((x) => x.id === p.parcelId)?.name ?? "Purchase"}</span>
                 </button>
               ))}
-            {!finance.sheet.purchases.length && <p>Add a land purchase first.</p>}
-          </DialogContent>
-        </Dialog>
+          </div>
+          {!finance.sheet.purchases.length && (
+            <p className="sl-empty-note">Add a land purchase first.</p>
+          )}
+          <div className="sl-dialog-spacer" />
+        </SalesDialog>
       )}
       {payParcel && finance.sheet && (
         <LandEntryModal
@@ -432,137 +438,135 @@ export function ProjectLand({
         })}
       </div>
       {editing !== undefined && (
-        <Dialog
-          open
-          onOpenChange={(open) => {
-            if (!open && !saving) setEditing(undefined);
+        <SalesDialog
+          title={editing ? "Edit plot" : "Add land"}
+          subtitle="Where the plot is, how big it is, who it came from, and its papers."
+          icon={editing ? <Pencil size={18} /> : <MapPin size={18} />}
+          tone="emerald"
+          size="medium"
+          close={() => {
+            if (!saving) setEditing(undefined);
           }}
         >
-          <DialogContent className="project-detail-dialog">
-            <DialogTitle>{editing ? "Edit plot" : "Add land"}</DialogTitle>
-            <DialogDescription>
-              Record the parcel’s location, ownership and documents.
-            </DialogDescription>
-            <form onSubmit={submit}>
-              <fieldset className="project-form-grid" disabled={saving}>
-                <label>
-                  Parcel name / plot number
-                  <Input
-                    name="name"
-                    defaultValue={editing?.name}
-                    maxLength={500}
-                    required
-                    autoFocus
-                  />
-                </label>
-                <label>
-                  Address / location
-                  <Input name="address" defaultValue={editing?.address} maxLength={500} />
-                </label>
-                <label className="project-full">
-                  Map link
-                  <Input
-                    name="mapLink"
-                    type="url"
-                    defaultValue={editing?.mapLink}
-                    placeholder="https://"
-                  />
-                </label>
-                <AreaInput key={editing?.id ?? "new"} initial={editing?.area} required />
-                <label>
-                  Acquisition type
-                  <select
-                    value={acquisition}
-                    onChange={(e) => setAcquisition(e.target.value as typeof acquisition)}
-                  >
-                    <option value="purchase">Purchased from seller</option>
-                    <option value="partner_contribution">Contributed by partner</option>
-                  </select>
-                </label>
-                <div className="site-contact-field">
-                  {acquisition === "purchase" ? (
-                    <label>
-                      Seller
-                      <select value={seller} onChange={(e) => setSeller(e.target.value)} required>
-                        <option value="">Select seller</option>
-                        {site.sellers.map((s) => (
-                          <option key={s.id} value={s.id}>
-                            {s.name}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-                  ) : (
-                    <label>
-                      Partner
-                      <select value={partner} onChange={(e) => setPartner(e.target.value)} required>
-                        <option value="">Select partner</option>
-                        {partners.map((p) => (
-                          <option key={p.id} value={p.id}>
-                            {p.name}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-                  )}
-                  <button
-                    className="projects-secondary"
-                    type="button"
-                    onClick={() => setQuick(acquisition === "purchase" ? "seller" : "partner")}
-                  >
-                    {acquisition === "purchase" ? "Add seller" : "Create new partner"}
-                  </button>
-                </div>
-                <label>
-                  Stage
-                  <select name="stage" defaultValue={editing?.stage ?? "Identified"}>
-                    {parcelStages.map((stage) => (
-                      <option key={stage}>{stage}</option>
-                    ))}
-                  </select>
-                </label>
-                <label>
-                  Agreement or registry reference
-                  <Input name="agreementRef" defaultValue={editing?.agreementRef} maxLength={500} />
-                </label>
-                <label>
-                  Agreement date
-                  <Input name="agreementDate" type="date" defaultValue={editing?.agreementDate} />
-                </label>
-                <label>
-                  Plot facing / corner
-                  <Input name="facing" defaultValue={editing?.facing} maxLength={500} />
-                </label>
-                <label className="project-full">
-                  Notes
-                  <textarea name="notes" defaultValue={editing?.notes} maxLength={500} />
-                </label>
-                <label className="project-full">
-                  Attachments
-                  <Input name="files" type="file" multiple />
-                </label>
-              </fieldset>
-              {error && (
-                <p role="alert" className="project-save-error">
-                  {error}
-                </p>
-              )}
-              <div className="project-modal-actions">
-                <button
-                  type="button"
-                  className="projects-secondary"
-                  disabled={saving}
-                  onClick={() => setEditing(undefined)}
+          <form onSubmit={submit}>
+            <fieldset className="project-form-grid" disabled={saving}>
+              <label>
+                Parcel name / plot number
+                <Input
+                  name="name"
+                  defaultValue={editing?.name}
+                  maxLength={500}
+                  required
+                  autoFocus
+                />
+              </label>
+              <label>
+                Address / location
+                <Input name="address" defaultValue={editing?.address} maxLength={500} />
+              </label>
+              <label className="project-full">
+                Map link
+                <Input
+                  name="mapLink"
+                  type="url"
+                  defaultValue={editing?.mapLink}
+                  placeholder="https://"
+                />
+              </label>
+              <AreaInput key={editing?.id ?? "new"} initial={editing?.area} required />
+              <label>
+                Acquisition type
+                <select
+                  value={acquisition}
+                  onChange={(e) => setAcquisition(e.target.value as typeof acquisition)}
                 >
-                  Cancel
-                </button>
-                <button className="projects-primary" disabled={saving}>
-                  {saving ? "Saving..." : "Save parcel"}
+                  <option value="purchase">Purchased from seller</option>
+                  <option value="partner_contribution">Contributed by partner</option>
+                </select>
+              </label>
+              <div className="site-contact-field">
+                {acquisition === "purchase" ? (
+                  <label>
+                    Seller
+                    <select value={seller} onChange={(e) => setSeller(e.target.value)} required>
+                      <option value="">Select seller</option>
+                      {site.sellers.map((s) => (
+                        <option key={s.id} value={s.id}>
+                          {s.name}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                ) : (
+                  <label>
+                    Partner
+                    <select value={partner} onChange={(e) => setPartner(e.target.value)} required>
+                      <option value="">Select partner</option>
+                      {partners.map((p) => (
+                        <option key={p.id} value={p.id}>
+                          {p.name}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                )}
+                <button
+                  className="projects-secondary"
+                  type="button"
+                  onClick={() => setQuick(acquisition === "purchase" ? "seller" : "partner")}
+                >
+                  {acquisition === "purchase" ? "Add seller" : "Create new partner"}
                 </button>
               </div>
-            </form>
-          </DialogContent>
-        </Dialog>
+              <label>
+                Stage
+                <select name="stage" defaultValue={editing?.stage ?? "Identified"}>
+                  {parcelStages.map((stage) => (
+                    <option key={stage}>{stage}</option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                Agreement or registry reference
+                <Input name="agreementRef" defaultValue={editing?.agreementRef} maxLength={500} />
+              </label>
+              <label>
+                Agreement date
+                <Input name="agreementDate" type="date" defaultValue={editing?.agreementDate} />
+              </label>
+              <label>
+                Plot facing / corner
+                <Input name="facing" defaultValue={editing?.facing} maxLength={500} />
+              </label>
+              <label className="project-full">
+                Notes
+                <textarea name="notes" defaultValue={editing?.notes} maxLength={500} />
+              </label>
+              <label className="project-full">
+                Attachments
+                <Input name="files" type="file" multiple />
+              </label>
+            </fieldset>
+            {error && (
+              <p role="alert" className="project-save-error">
+                {error}
+              </p>
+            )}
+            <div className="project-modal-actions">
+              <button
+                type="button"
+                className="projects-secondary"
+                disabled={saving}
+                onClick={() => setEditing(undefined)}
+              >
+                Cancel
+              </button>
+              <button className="projects-primary" disabled={saving}>
+                {saving ? "Saving..." : "Save parcel"}
+              </button>
+            </div>
+          </form>
+        </SalesDialog>
       )}
       {quick === "seller" && (
         <QuickAdd
