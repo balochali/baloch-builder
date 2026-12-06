@@ -1,0 +1,179 @@
+/*
+ * Buyers & Suppliers page (sidebar > Buyers & Suppliers): Buyers, Suppliers and
+ * Thekedars tabs. Builds on the Partners boxes (pt-*), the All Land cards (lb-*),
+ * the Reports charts (rp-*) and the Partners page cards (pm-*). --tone is the
+ * tab's colour: teal for buyers, amber for suppliers, orange for thekedars.
+ */
+
+.bs-page {
+  display: grid;
+  gap: 18px;
+}
+
+/* Two charts side by side, the same height */
+.bs-charts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+  align-items: stretch;
+}
+.bs-charts .rp-chart {
+  height: 100%;
+}
+.bs-chart-empty {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 10px 0 0;
+  padding: 16px;
+  border: 1px dashed color-mix(in srgb, var(--c-emerald) 40%, var(--border));
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--c-emerald-soft) 60%, transparent);
+  color: var(--muted-foreground);
+  font-size: 13px;
+}
+.bs-chart-empty svg {
+  flex: none;
+  color: var(--c-emerald);
+}
+
+/* Names open the statement: look like links */
+body .app-main .bs-page button.bs-name,
+body .app-main .bs-page button.bs-name:hover {
+  min-height: 0;
+  height: auto;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  white-space: normal;
+  color: var(--tone);
+  font: inherit;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+}
+body .app-main .bs-page button.bs-name:hover {
+  text-decoration: underline;
+}
+body .app-main .bs-page .pm-card h4 button.bs-name {
+  color: var(--foreground);
+  font-size: inherit;
+}
+body .app-main .bs-page .pm-card h4 button.bs-name:hover {
+  color: var(--tone);
+}
+.bs-page .pm-card h4 {
+  overflow: visible;
+  white-space: normal;
+  text-overflow: clip;
+}
+
+/* Status chip colour comes from its own --tone */
+.bs-chip {
+  white-space: nowrap;
+}
+
+/* Card amounts: an open amount takes its colour */
+.bs-page .lb-facts > div.bs-open {
+  background: var(--tone-soft);
+}
+.bs-page .lb-facts > div.bs-open dd {
+  color: var(--tone);
+}
+.bs-details {
+  display: grid;
+  gap: 5px;
+  margin: 0;
+  padding: 0;
+  color: var(--muted-foreground);
+  font-size: 12.5px;
+  list-style: none;
+}
+.bs-details li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.bs-details svg {
+  flex: none;
+}
+
+/* The add card follows the tab colour instead of the Partners sky */
+body .app-main .bs-page .bs-add-card {
+  border-color: color-mix(in srgb, var(--tone) 45%, var(--border));
+  background: color-mix(in srgb, var(--tone-soft) 60%, transparent);
+  color: var(--tone);
+}
+body .app-main .bs-page .bs-add-card:hover {
+  background: var(--tone-soft);
+}
+
+/* Table action buttons with icons */
+body .app-main .bs-row-actions button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+/* Hero buttons sit side by side */
+.money-page .page-hero-actions .projects-primary {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Statement dialog */
+.bs-statement {
+  display: grid;
+  gap: 14px;
+  padding-bottom: 20px;
+}
+.bs-mini {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+.bs-mini > div {
+  display: grid;
+  gap: 3px;
+  padding: 12px 14px;
+  border: 1px solid color-mix(in srgb, var(--tone) 25%, var(--border));
+  border-left: 4px solid var(--tone);
+  border-radius: 12px;
+  background: linear-gradient(100deg, var(--tone-soft), transparent 70%);
+}
+.bs-mini span {
+  color: var(--muted-foreground);
+  font-size: 12px;
+  font-weight: 650;
+}
+.bs-mini b {
+  color: var(--tone);
+  font-size: 18px;
+  font-variant-numeric: tabular-nums;
+}
+.bs-statement .rp-hint {
+  margin: 0;
+}
+
+/* Dialog form spacing */
+.bs-form {
+  display: grid;
+  gap: 4px;
+}
+
+@media (max-width: 900px) {
+  .bs-charts {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 600px) {
+  .bs-mini {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

@@ -93,7 +93,7 @@ export function MoneyInput({
     </label>
   );
 }
-function Field({
+export function Field({
   label,
   value,
   onChange,
@@ -225,7 +225,7 @@ export function SalesDialog({
   );
 }
 /** A titled group of fields inside a dialog. */
-function Section({
+export function Section({
   n,
   title,
   hint,
@@ -248,7 +248,7 @@ function Section({
   );
 }
 /** Buttons pinned to the bottom of a dialog, with the reason a save is blocked. */
-function Footer({ reason, children }: { reason?: ReactNode; children: ReactNode }) {
+export function Footer({ reason, children }: { reason?: ReactNode; children: ReactNode }) {
   return (
     <footer className="sl-dialog-foot">
       <span className="sl-foot-reason">{reason}</span>
