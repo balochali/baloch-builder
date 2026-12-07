@@ -1,4 +1,5 @@
 import { registerSetup } from "./setup";
+import { registerDrive } from "./driveRoutes";
 import { registerLand } from "./landRoutes";
 import { registerSales } from "./salesRoutes";
 import { registerFunding } from "./funding";
@@ -312,6 +313,7 @@ export async function buildApp(options: { trustProxy?: string } = {}) {
   registerMoney(app);
   registerLandSales(app);
   registerSystem(app);
+  registerDrive(app);
   const webRoot = process.env.WEB_ROOT ?? fileURLToPath(new URL("../../dist/", import.meta.url));
   if (existsSync(webRoot)) await app.register(fastifyStatic, { root: webRoot, wildcard: false });
   return app;

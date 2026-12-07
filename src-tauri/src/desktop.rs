@@ -310,6 +310,12 @@ impl Runtime {
             .map_err(err)?;
         self.log.lock().unwrap().write(&out.stderr);
         if !out.status.success() {
+            // Google Drive problems (no internet, expired sign-in) are worth showing as-is.
+            if action.starts_with("drive-") {
+                if let Some(reason) = drive_reason(&String::from_utf8_lossy(&out.stderr)) {
+                    return Err(reason);
+                }
+            }
             return Err(format!(
                 "{action} failed. See {}",
                 self.data.join("logs/desktop.log").display()
@@ -543,7 +549,42 @@ impl Drop for Runtime {
         self.stop()
     }
 }
+/// The reason line that desktop.mjs prints just before its generic failure line.
+fn drive_reason(stderr: &str) -> Option<String> {
+    let lines: Vec<&str> = stderr
+        .lines()
+        .map(str::trim)
+        .filter(|l| !l.is_empty())
+        .collect();
+    let end = lines
+        .iter()
+        .position(|l| l.starts_with("Desktop operation failed"))?;
+    let reason = lines.get(end.checked_sub(1)?)?;
+    Some(reason.chars().take(400).collect())
+}
 pub struct Desktop(pub Mutex<Option<Runtime>>);
+/// Every 30 minutes (first check two minutes after start) ask desktop.mjs whether an
+/// automatic Google Drive backup is due. It returns at once when it is not, or when
+/// automatic backups are off, so the check costs almost nothing.
+fn schedule_drive_backups(app: tauri::AppHandle) {
+    thread::spawn(move || {
+        thread::sleep(Duration::from_secs(120));
+        loop {
+            {
+                let state = app.state::<Desktop>();
+                let guard = state.0.lock();
+                if let Ok(guard) = guard {
+                    if let Some(r) = guard.as_ref() {
+                        if r.ready {
+                            let _ = r.operation("drive-auto", None);
+                        }
+                    }
+                }
+            }
+            thread::sleep(Duration::from_secs(30 * 60));
+        }
+    });
+}
 #[tauri::command]
 pub async fn desktop_data(
     state: tauri::State<'_, Desktop>,
@@ -565,6 +606,18 @@ pub async fn desktop_data(
         }
         "diagnostics" => Ok(r.diagnostics()),
         "backup" => r.operation("backup", None),
+        "drive-backup" => r.operation("drive-backup", None),
+        "drive-restore" => {
+            if confirmation.as_deref() != Some("RESTORE") {
+                return Err("Confirm the restore first".into());
+            }
+            r.stop_api();
+            let result = r.operation("drive-restore", None);
+            let restart = r.start_api();
+            r.ready = restart.is_ok();
+            restart?;
+            result
+        }
         "open" => {
             hidden("explorer.exe").arg(&r.data).spawn().map_err(err)?;
             Ok(json!({}))
@@ -620,7 +673,12 @@ pub fn initialize(app: tauri::AppHandle) {
                         }
                     }
                 }
+                let started = runtime.ready;
                 *guard = Some(runtime);
+                drop(guard);
+                if started {
+                    schedule_drive_backups(app.clone());
+                }
             }
             Err(message) => {
                 if let Some(w) = app.get_webview_window("main") {
@@ -636,6 +694,15 @@ pub fn initialize(app: tauri::AppHandle) {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn drive_reason_picks_the_line_before_the_generic_failure() {
+        let stderr = "warning: x\nNo internet connection.\nDesktop operation failed: drive-backup. Existing data and safety backups were preserved.\n";
+        assert_eq!(
+            drive_reason(stderr).as_deref(),
+            Some("No internet connection.")
+        );
+        assert_eq!(drive_reason("something else"), None);
+    }
     #[test]
     fn chooses_free_loopback_port() {
         let busy = TcpListener::bind(("127.0.0.1", 0)).unwrap();

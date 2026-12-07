@@ -189,6 +189,32 @@ async function restore(name) {
     await c.end();
   }
 }
+// Google Drive: the backup is made exactly like a local one, then packed and uploaded.
+async function drive(action) {
+  const google = await import("../../server/src/googleDrive.ts");
+  if (action === "drive-auto" && !google.isDue(await google.readConfig())) return { skipped: true };
+  if (action === "drive-backup" || action === "drive-auto") {
+    const result = await google.backupToDrive(
+      folder,
+      backup,
+      action === "drive-auto" ? "automatic" : "manual",
+    );
+    await pruneBackups(folder);
+    return result;
+  }
+  if (action === "drive-restore") {
+    const latest = await google.downloadLatest(folder);
+    try {
+      await restore(latest.name);
+    } catch (e) {
+      await google.recordRestore(latest.driveName, latest.size, latest.at, e);
+      throw e;
+    }
+    await google.recordRestore(latest.driveName, latest.size, latest.at);
+    return { name: latest.driveName };
+  }
+  throw Error("Unknown Google Drive operation");
+}
 try {
   if (request.action === "api") {
     await import("../../server/src/index.ts");
@@ -198,6 +224,7 @@ try {
     else if (request.action === "backup") result = { name: await backup() };
     else if (request.action === "restore") await restore(request.name);
     else if (request.action === "list") result = await listBackups(folder);
+    else if (request.action.startsWith("drive-")) result = await drive(request.action);
     else throw Error("Unknown operation");
     console.log(JSON.stringify(result));
   }
