@@ -1,0 +1,315 @@
+/*
+ * Settings > Backup: Google Drive backup (dr-*). Builds on the Settings panels (st-*)
+ * and the Partners boxes (pt-*).
+ */
+
+.dr-summary .pt-tile > small {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.dr-grid .st-panel .st-group {
+  margin-top: 24px;
+}
+.dr-grid .st-panel .pt-panel-head + .st-group,
+.dr-grid .st-panel .st-info + .st-group {
+  margin-top: 6px;
+}
+.dr-grid .st-info {
+  margin-bottom: 16px;
+}
+.dr-done {
+  margin-left: auto;
+  padding: 3px 10px;
+  border-radius: 99px;
+  background: var(--c-emerald-soft);
+  color: var(--c-emerald);
+  font-size: 11.5px;
+  font-weight: 750;
+  letter-spacing: 0.03em;
+  text-transform: none;
+}
+
+/* Step 1: connect */
+.dr-connect {
+  display: grid;
+  gap: 12px;
+}
+.dr-keys {
+  display: grid;
+  gap: 12px;
+}
+.dr-sub {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 0;
+  color: var(--foreground);
+  font-size: 13.5px;
+  font-weight: 600;
+}
+.st-panel .dr-sub > b {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 7px;
+  background: var(--tone-soft);
+  color: var(--tone);
+  font-size: 12px;
+  font-weight: 800;
+}
+.dr-inline {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+.dr-keys-saved {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border: 1px dashed color-mix(in srgb, var(--tone) 40%, var(--border));
+  border-radius: 12px;
+  color: var(--muted-foreground);
+  font-size: 13px;
+}
+.dr-keys-saved svg {
+  color: var(--tone);
+}
+.dr-keys-saved > span {
+  flex: 1;
+}
+body .app-main .st-page button.dr-google {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  gap: 12px;
+  height: 46px;
+  padding: 0 20px 0 6px;
+  border: 1.5px solid var(--border);
+  border-radius: 99px;
+  background: var(--card);
+  box-shadow: 0 4px 14px color-mix(in srgb, var(--c-sky) 16%, transparent);
+  color: var(--foreground);
+  font-size: 14.5px;
+  font-weight: 750;
+  cursor: pointer;
+}
+body .app-main .st-page button.dr-google:hover:not(:disabled) {
+  border-color: var(--c-sky);
+}
+.dr-g {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 99px;
+  background: conic-gradient(#ea4335 0 25%, #fbbc05 0 50%, #34a853 0 75%, #4285f4 0);
+  color: #fff;
+  font-size: 16px;
+  font-weight: 900;
+}
+.dr-waiting {
+  margin: 0;
+}
+.dr-spin {
+  animation: dr-spin 1.1s linear infinite;
+}
+@keyframes dr-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.dr-connected {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 16px;
+  border: 1px solid color-mix(in srgb, var(--c-emerald) 35%, var(--border));
+  border-radius: 14px;
+  background: linear-gradient(120deg, var(--c-emerald-soft), transparent 70%), var(--card);
+}
+.dr-connected-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 13px;
+  background: var(--c-emerald);
+  color: #fff;
+}
+.dr-connected > div:not(.dr-row-actions) {
+  flex: 1;
+  min-width: 200px;
+}
+.dr-connected b {
+  display: block;
+  font-size: 14.5px;
+  font-weight: 750;
+}
+.dr-connected small {
+  color: var(--muted-foreground);
+  font-size: 12.5px;
+}
+.dr-row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+body .app-main .st-page .st-ghost.dr-danger {
+  color: var(--c-rose);
+}
+
+/* Step 3: back up now */
+.st-actions-grid.dr-actions {
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  align-items: stretch;
+}
+.dr-what-saved {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 7px;
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: var(--muted);
+  color: var(--muted-foreground);
+  font-size: 12.5px;
+  font-weight: 650;
+}
+.dr-what-saved span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.dr-what-saved svg {
+  color: var(--c-emerald);
+}
+.dr-grid .st-notice {
+  margin-top: 12px;
+}
+
+/* Step 4: restore */
+.dr-restore {
+  display: grid;
+  gap: 8px;
+}
+.dr-restore-card {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 16px;
+  border: 1px solid color-mix(in srgb, var(--c-rose) 28%, var(--border));
+  border-radius: 14px;
+  background: linear-gradient(120deg, var(--c-rose-soft), transparent 70%), var(--card);
+}
+.dr-restore-card > svg {
+  flex: none;
+  color: var(--c-rose);
+}
+.dr-restore-card > div {
+  flex: 1;
+  min-width: 200px;
+}
+.dr-restore-card b {
+  display: block;
+  font-size: 14px;
+  font-weight: 750;
+}
+.dr-restore-card small,
+.dr-restore-note {
+  color: var(--muted-foreground);
+  font-size: 12.5px;
+}
+.dr-what {
+  display: grid;
+  gap: 8px;
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.dr-what li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px;
+  border-radius: 11px;
+  background: var(--muted);
+  font-size: 13.5px;
+}
+.dr-what li:first-child {
+  background: var(--c-rose-soft);
+  color: var(--c-rose);
+  font-weight: 650;
+}
+.dr-what svg {
+  flex: none;
+}
+
+/* Help panel */
+.dr-facts {
+  display: grid;
+  gap: 9px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.dr-facts li {
+  position: relative;
+  padding-left: 18px;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.dr-facts li::before {
+  position: absolute;
+  top: 7px;
+  left: 2px;
+  width: 7px;
+  height: 7px;
+  border-radius: 99px;
+  background: var(--tone);
+  content: "";
+}
+
+/* History table */
+.dr-cell-note {
+  display: block;
+  color: var(--muted-foreground);
+  font-size: 12px;
+}
+.dr-failed {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+.dr-failed small {
+  max-width: 420px;
+  color: var(--c-rose);
+  font-size: 12px;
+}
+.dr-file {
+  color: var(--muted-foreground);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12.5px;
+}
+
+@media (max-width: 1100px) {
+  .st-actions-grid.dr-actions {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* The restore buttons are red wherever they appear, the confirm dialog included. */
+body button.projects-primary.dr-danger-button {
+  border-color: var(--c-rose) !important;
+  background: var(--c-rose) !important;
+  box-shadow: 0 8px 20px color-mix(in srgb, var(--c-rose) 28%, transparent) !important;
+  color: #fff !important;
+}

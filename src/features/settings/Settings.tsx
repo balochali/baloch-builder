@@ -42,6 +42,7 @@ import { formatDate } from "@/lib/dates";
 import { toneStyle, type Tone } from "@/lib/tone";
 import { ChangePassword } from "@/features/auth/ChangePassword";
 import { DesktopData } from "./DesktopData";
+import { BackupBoxes, DriveBackup, type DriveStatus } from "./DriveBackup";
 import { Footer, Section, SalesDialog, friendlyError } from "@/features/projects/Sales";
 import { Tile } from "@/features/projects/PartnerCards";
 import { applyTheme, useThemeStore } from "@/stores/themeStore";
@@ -112,7 +113,7 @@ const initials = (name: string) =>
     .join("") || "?";
 
 /** A white panel with a coloured top line, an icon, a title and a one-line explanation. */
-function Panel({
+export function Panel({
   tone,
   icon,
   title,
@@ -182,7 +183,7 @@ export function SField({
 }
 
 /** A row of big buttons where exactly one is chosen. */
-function Choices<T extends string>({
+export function Choices<T extends string>({
   label,
   value,
   onChange,
@@ -231,7 +232,7 @@ function Choices<T extends string>({
 }
 
 /** A short numbered list that explains how something works. */
-function Steps({ items }: { items: ReactNode[] }) {
+export function Steps({ items }: { items: ReactNode[] }) {
   return (
     <ol className="st-steps">
       {items.map((item, i) => (
@@ -873,26 +874,29 @@ function Closing({ allowed, changed }: { allowed: boolean; changed: () => void }
   );
 }
 
-function Backup() {
+function Backup({ drive }: { drive: Parameters<typeof DriveBackup>[0]["drive"] }) {
   return (
-    <div className="st-grid">
-      <DesktopData />
-      <Panel
-        tone="teal"
-        icon={<ShieldCheck size={18} />}
-        title="Good habits"
-        hint="A backup is only useful if it is somewhere safe."
-        className="st-aside"
-      >
-        <Steps
-          items={[
-            <>Press Back up now at the end of every week.</>,
-            <>Open the folder and copy the newest backup to a USB drive or Google Drive.</>,
-            <>Before restoring, make sure nobody else is entering records.</>,
-          ]}
-        />
-      </Panel>
-    </div>
+    <>
+      <DriveBackup drive={drive} />
+      <div className="st-grid">
+        <DesktopData />
+        <Panel
+          tone="teal"
+          icon={<ShieldCheck size={18} />}
+          title="Good habits"
+          hint="A backup is only useful if it is somewhere safe."
+          className="st-aside"
+        >
+          <Steps
+            items={[
+              <>The app also keeps the newest 14 copies on this computer.</>,
+              <>Once a month, copy the newest one to a USB drive as well.</>,
+              <>Before restoring, make sure nobody else is entering records.</>,
+            ]}
+          />
+        </Panel>
+      </div>
+    </>
   );
 }
 
@@ -1053,6 +1057,7 @@ export function Settings({ role, tab }: { role: Role; tab: SettingsTab }) {
   const admin = role === "admin";
   const [revision, setRevision] = useState(0);
   const changed = () => setRevision((n) => n + 1);
+  const drive = useApi<DriveStatus>(tab === "backup" && admin ? "drive" : null);
   return (
     <section className="builder-projects money-page st-page">
       <PageHeader
@@ -1062,7 +1067,11 @@ export function Settings({ role, tab }: { role: Role; tab: SettingsTab }) {
         title="Settings"
         description="Company details, users, passwords, closing the books and backups."
       />
-      <Overview key={revision} admin={admin} role={role} />
+      {tab === "backup" && admin ? (
+        <BackupBoxes drive={drive} />
+      ) : (
+        <Overview key={revision} admin={admin} role={role} />
+      )}
       <SectionTabs to="/settings" />
       {tab === "profile" && <Profile admin={admin} changed={changed} />}
       {tab === "password" && (
@@ -1103,7 +1112,7 @@ export function Settings({ role, tab }: { role: Role; tab: SettingsTab }) {
       {tab === "closing" && <Closing allowed={can(role, "periods")} changed={changed} />}
       {tab === "backup" &&
         (admin ? (
-          <Backup />
+          <Backup drive={drive} />
         ) : (
           <p role="alert" className="pt-empty-line">
             Only the administrator manages backups.

@@ -98,10 +98,10 @@ export function DesktopData() {
           <HardDriveDownload size={18} />
         </span>
         <div>
-          <h2>Backup and restore</h2>
+          <h2>Backups on this computer</h2>
           <p>
-            Backups are available in the installed Windows app. They copy the whole database to the
-            app's data folder.
+            A copy is also saved on this computer every day the app opens, and before each update or
+            restore.
           </p>
         </div>
         {ready && (
