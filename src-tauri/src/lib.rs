@@ -24,7 +24,8 @@ pub fn run() {
                 // Never block the window thread: while first-run setup still holds the
                 // runtime, hide the window and let the startup thread stop the database
                 // and quit once it finishes.
-                match state.0.try_lock() {
+                let lock = state.0.try_lock();
+                match lock {
                     Ok(mut runtime) => {
                         runtime.take();
                     }
