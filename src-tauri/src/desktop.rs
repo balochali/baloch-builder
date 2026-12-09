@@ -8,7 +8,10 @@ use std::{
     net::TcpListener,
     path::{Path, PathBuf},
     process::{Child, Command, Stdio},
-    sync::{Arc, Mutex},
+    sync::{
+        atomic::{AtomicBool, Ordering},
+        Arc, Mutex,
+    },
     thread,
     time::Duration,
 };
@@ -137,6 +140,13 @@ impl Job {
             }
         }
         Ok(child)
+    }
+}
+impl Job {
+    fn terminate(&self) {
+        unsafe {
+            TerminateJobObject(self.0, 1);
+        }
     }
 }
 impl Drop for Job {
@@ -540,6 +550,9 @@ impl Runtime {
                 let _ = c.kill();
                 let _ = c.wait();
             }
+            // Anything still alive in the cleanup job (a postgres.exe that ignored the
+            // stop request) is ended too, so no database process outlives the app.
+            self.job.terminate();
         }
     }
     fn diagnostics(&self) -> Value {
@@ -565,6 +578,11 @@ fn drive_reason(stderr: &str) -> Option<String> {
     Some(reason.chars().take(400).collect())
 }
 pub struct Desktop(pub Mutex<Option<Runtime>>);
+/// Set when the window is closed while startup is still running.
+static QUIT: AtomicBool = AtomicBool::new(false);
+pub fn request_quit() {
+    QUIT.store(true, Ordering::SeqCst);
+}
 /// Every 30 minutes (first check two minutes after start) ask desktop.mjs whether an
 /// automatic Google Drive backup is due. It returns at once when it is not, or when
 /// automatic backups are off, so the check costs almost nothing.
@@ -675,6 +693,13 @@ pub fn initialize(app: tauri::AppHandle) {
                         }
                     }
                 }
+                if QUIT.load(Ordering::SeqCst) {
+                    // The window was closed during startup: stop everything, then quit.
+                    drop(runtime);
+                    drop(guard);
+                    app.exit(0);
+                    return;
+                }
                 let started = runtime.ready;
                 *guard = Some(runtime);
                 drop(guard);
@@ -683,6 +708,11 @@ pub fn initialize(app: tauri::AppHandle) {
                 }
             }
             Err(message) => {
+                drop(guard);
+                if QUIT.load(Ordering::SeqCst) {
+                    app.exit(0);
+                    return;
+                }
                 if let Some(w) = app.get_webview_window("main") {
                     let _ = w.eval(&format!(
                         "window.showFailure({})",

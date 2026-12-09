@@ -19,11 +19,22 @@ pub fn run() {
             Ok(())
         })
         .on_window_event(|window, event| {
-            if matches!(event, tauri::WindowEvent::CloseRequested { .. }) {
+            if let tauri::WindowEvent::CloseRequested { api, .. } = event {
                 let state = window.state::<desktop::Desktop>();
-                if let Ok(mut runtime) = state.0.lock() {
-                    runtime.take();
-                };
+                // Never block the window thread: while first-run setup still holds the
+                // runtime, hide the window and let the startup thread stop the database
+                // and quit once it finishes.
+                match state.0.try_lock() {
+                    Ok(mut runtime) => {
+                        runtime.take();
+                    }
+                    Err(std::sync::TryLockError::WouldBlock) => {
+                        desktop::request_quit();
+                        api.prevent_close();
+                        let _ = window.hide();
+                    }
+                    Err(std::sync::TryLockError::Poisoned(_)) => {}
+                }
             }
         })
         .run(tauri::generate_context!())
