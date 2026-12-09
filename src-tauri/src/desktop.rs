@@ -310,16 +310,18 @@ impl Runtime {
             .map_err(err)?;
         self.log.lock().unwrap().write(&out.stderr);
         if !out.status.success() {
+            let reason = drive_reason(&String::from_utf8_lossy(&out.stderr));
             // Google Drive problems (no internet, expired sign-in) are worth showing as-is.
             if action.starts_with("drive-") {
-                if let Some(reason) = drive_reason(&String::from_utf8_lossy(&out.stderr)) {
-                    return Err(reason);
+                if let Some(reason) = &reason {
+                    return Err(reason.clone());
                 }
             }
-            return Err(format!(
-                "{action} failed. See {}",
-                self.data.join("logs/desktop.log").display()
-            ));
+            let log = self.data.join("logs").join("desktop.log");
+            return Err(match reason {
+                Some(reason) => format!("{action} failed: {reason}. See {}", log.display()),
+                None => format!("{action} failed. See {}", log.display()),
+            });
         }
         serde_json::from_slice(&out.stdout).map_err(|_| format!("Invalid response from {action}"))
     }

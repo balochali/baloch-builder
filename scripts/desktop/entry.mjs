@@ -25,7 +25,12 @@ function executable(name, args) {
     env: { ...process.env, PGPASSWORD: new URL(process.env.ADMIN_DATABASE_URL).password },
     encoding: "utf8",
   });
-  if (r.status) throw Error(name + " failed (see desktop logs)");
+  if (r.stderr) process.stderr.write(r.stderr);
+  if (r.error) throw Error(name + " could not start: " + r.error.message);
+  if (r.status !== 0) {
+    const last = (r.stderr || "").trim().split(/\r?\n/).at(-1) || "exit code " + r.status;
+    throw Error(name + " failed: " + last);
+  }
   return r.stdout;
 }
 const auth = () => {
@@ -230,9 +235,14 @@ try {
   }
 } catch (error) {
   let detail = String(error.message ?? error);
-  for (const value of Object.values(request.env))
-    if (typeof value === "string" && value.length > 24)
+  let stack = String(error?.stack ?? "");
+  // Hide passwords, keys and connection strings, but keep folder paths readable.
+  for (const [key, value] of Object.entries(request.env))
+    if (typeof value === "string" && value.length > 24 && /URL|PASSWORD|KEY|TOKEN/.test(key)) {
+      stack = stack.replaceAll(value, "[REDACTED]");
       detail = detail.replaceAll(value, "[REDACTED]");
+    }
+  if (stack) console.error(stack.slice(0, 4000));
   console.error(detail.slice(0, 2000));
   console.error(
     "Desktop operation failed: " +
