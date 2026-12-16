@@ -8,7 +8,10 @@ use std::{
     net::TcpListener,
     path::{Path, PathBuf},
     process::{Child, Command, Stdio},
-    sync::{Arc, Mutex},
+    sync::{
+        atomic::{AtomicBool, Ordering},
+        Arc, Mutex,
+    },
     thread,
     time::Duration,
 };
@@ -137,6 +140,13 @@ impl Job {
             }
         }
         Ok(child)
+    }
+}
+impl Job {
+    fn terminate(&self) {
+        unsafe {
+            TerminateJobObject(self.0, 1);
+        }
     }
 }
 impl Drop for Job {
@@ -310,16 +320,18 @@ impl Runtime {
             .map_err(err)?;
         self.log.lock().unwrap().write(&out.stderr);
         if !out.status.success() {
+            let reason = drive_reason(&String::from_utf8_lossy(&out.stderr));
             // Google Drive problems (no internet, expired sign-in) are worth showing as-is.
             if action.starts_with("drive-") {
-                if let Some(reason) = drive_reason(&String::from_utf8_lossy(&out.stderr)) {
-                    return Err(reason);
+                if let Some(reason) = &reason {
+                    return Err(reason.clone());
                 }
             }
-            return Err(format!(
-                "{action} failed. See {}",
-                self.data.join("logs/desktop.log").display()
-            ));
+            let log = self.data.join("logs").join("desktop.log");
+            return Err(match reason {
+                Some(reason) => format!("{action} failed: {reason}. See {}", log.display()),
+                None => format!("{action} failed. See {}", log.display()),
+            });
         }
         serde_json::from_slice(&out.stdout).map_err(|_| format!("Invalid response from {action}"))
     }
@@ -538,6 +550,9 @@ impl Runtime {
                 let _ = c.kill();
                 let _ = c.wait();
             }
+            // Anything still alive in the cleanup job (a postgres.exe that ignored the
+            // stop request) is ended too, so no database process outlives the app.
+            self.job.terminate();
         }
     }
     fn diagnostics(&self) -> Value {
@@ -563,6 +578,11 @@ fn drive_reason(stderr: &str) -> Option<String> {
     Some(reason.chars().take(400).collect())
 }
 pub struct Desktop(pub Mutex<Option<Runtime>>);
+/// Set when the window is closed while startup is still running.
+static QUIT: AtomicBool = AtomicBool::new(false);
+pub fn request_quit() {
+    QUIT.store(true, Ordering::SeqCst);
+}
 /// Every 30 minutes (first check two minutes after start) ask desktop.mjs whether an
 /// automatic Google Drive backup is due. It returns at once when it is not, or when
 /// automatic backups are off, so the check costs almost nothing.
@@ -673,6 +693,13 @@ pub fn initialize(app: tauri::AppHandle) {
                         }
                     }
                 }
+                if QUIT.load(Ordering::SeqCst) {
+                    // The window was closed during startup: stop everything, then quit.
+                    drop(runtime);
+                    drop(guard);
+                    app.exit(0);
+                    return;
+                }
                 let started = runtime.ready;
                 *guard = Some(runtime);
                 drop(guard);
@@ -681,6 +708,11 @@ pub fn initialize(app: tauri::AppHandle) {
                 }
             }
             Err(message) => {
+                drop(guard);
+                if QUIT.load(Ordering::SeqCst) {
+                    app.exit(0);
+                    return;
+                }
                 if let Some(w) = app.get_webview_window("main") {
                     let _ = w.eval(&format!(
                         "window.showFailure({})",
