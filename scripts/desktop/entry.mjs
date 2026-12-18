@@ -53,6 +53,88 @@ async function backup() {
   await writeFile(target + ".json", JSON.stringify({ version: process.env.APP_VERSION }));
   return file;
 }
+// Tables that hold the user's own work. Rows seeded by migrations do not count.
+const ENTRY_TABLES = [
+  "projects",
+  "land_purchases",
+  "land_sales",
+  "parties",
+  "vouchers",
+  "journal_vouchers",
+  "money_entries",
+  "project_money_entries",
+  "project_purchases",
+  "sale_agreements",
+  "documents",
+  "attachments",
+];
+async function secureDatabase() {
+  const c = await connect();
+  await c.query("ALTER SCHEMA public OWNER TO baloch_owner");
+  await c.query("REVOKE ALL ON SCHEMA public FROM PUBLIC");
+  await c.query("REVOKE ALL ON DATABASE baloch FROM PUBLIC");
+  await c.query("GRANT CONNECT ON DATABASE baloch TO baloch_app");
+  await c.query("ALTER DATABASE baloch SET baloch.installed = 'true'");
+  return c;
+}
+async function appliedMigrations(c) {
+  const table = (await c.query("SELECT to_regclass('public.schema_migrations') present")).rows[0]
+    .present;
+  return table ? (await c.query("SELECT name, checksum FROM schema_migrations")).rows : [];
+}
+// An applied migration whose text differs from the shipped file means the data
+// folder was made by an older test build of the app.
+async function findChangedMigration(applied, files, migrationChecksums) {
+  for (const row of applied) {
+    if (!files.includes(row.name)) continue;
+    const sql = await readFile(path.join(process.env.MIGRATIONS_DIR, row.name), "utf8");
+    if (!migrationChecksums(sql).accepted.has(row.checksum)) return row.name;
+  }
+  return null;
+}
+async function countEntries(c) {
+  let total = 0;
+  for (const table of ENTRY_TABLES) {
+    if (!(await c.query("SELECT to_regclass($1) present", ["public." + table])).rows[0].present)
+      continue;
+    total += Number((await c.query("SELECT count(*) n FROM public." + table)).rows[0].n);
+  }
+  return total;
+}
+// Never deletes anything: a safety backup is made, then the old database is
+// renamed so the app can start on a fresh one. Data with real entries is left in place.
+async function setAsideOldTestData(migration) {
+  const c = await connect();
+  const entries = await countEntries(c);
+  await c.end();
+  const saved = await backup();
+  console.error(
+    "Data folder was made by an older build (" + migration + " differs). Safety backup: " + saved,
+  );
+  if (entries > 0)
+    throw Error(
+      "This computer already has Baloch Builder data from an older test version, with " +
+        entries +
+        " saved records, so it was left untouched. A safety copy was saved as " +
+        saved +
+        " in the backups folder. Please contact support before continuing. (Migration changed: " +
+        migration +
+        ")",
+    );
+  const stamp = new Date().toISOString().replace(/[-:]/g, "").replace("T", "_").slice(0, 15);
+  const kept = "baloch_old_" + stamp;
+  const admin = await connect("postgres");
+  try {
+    await admin.query(
+      "SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname='baloch' AND pid<>pg_backend_pid()",
+    );
+    await admin.query("ALTER DATABASE baloch RENAME TO " + kept);
+    await admin.query("CREATE DATABASE baloch OWNER baloch_owner");
+  } finally {
+    await admin.end();
+  }
+  console.error("Old empty test database kept as " + kept + "; starting fresh.");
+}
 async function prepare() {
   const admin = await connect("postgres");
   if (
@@ -83,21 +165,19 @@ async function prepare() {
   if (!(await admin.query("SELECT 1 FROM pg_database WHERE datname='baloch'")).rowCount)
     await admin.query("CREATE DATABASE baloch OWNER baloch_owner");
   await admin.end();
-  const c = await connect();
-  await c.query("ALTER SCHEMA public OWNER TO baloch_owner");
-  await c.query("REVOKE ALL ON SCHEMA public FROM PUBLIC");
-  await c.query("REVOKE ALL ON DATABASE baloch FROM PUBLIC");
-  await c.query("GRANT CONNECT ON DATABASE baloch TO baloch_app");
-  await c.query("ALTER DATABASE baloch SET baloch.installed = 'true'");
-  const table = (await c.query("SELECT to_regclass('public.schema_migrations') present")).rows[0]
-    .present;
-  const applied = table
-    ? (await c.query("SELECT name FROM schema_migrations")).rows.map((r) => r.name)
-    : [];
+  const { migrate, ownerPool, migrationChecksums } = await import("../../server/src/migrate.ts");
+  let c = await secureDatabase();
+  let applied = await appliedMigrations(c);
   const files = (await readdir(process.env.MIGRATIONS_DIR)).filter((n) => n.endsWith(".sql"));
-  if (applied.length && files.some((n) => !applied.includes(n))) await backup();
+  const stale = await findChangedMigration(applied, files, migrationChecksums);
+  if (stale) {
+    await c.end();
+    await setAsideOldTestData(stale);
+    c = await secureDatabase();
+    applied = await appliedMigrations(c);
+  }
+  if (applied.length && files.some((n) => !applied.some((r) => r.name === n))) await backup();
   await c.end();
-  const { migrate, ownerPool } = await import("../../server/src/migrate.ts");
   try {
     await migrate();
   } finally {
